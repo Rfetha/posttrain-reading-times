@@ -765,3 +765,88 @@ def test_load_geco_legend_multisheet_material_fallback_and_required_rt(tmp_path:
 
     with pytest.raises(KeyError, match="rt_first_pass"):
         load_geco(geco_missing_rt_dir)
+
+
+def test_load_provo_recovers_word1_from_ia_label_and_fixes_punct_and_bool(tmp_path: Path) -> None:
+    provo_dir = tmp_path / "provo"
+    provo_dir.mkdir(parents=True)
+    # Mirrors live Provo_Corpus-Eyetracking_Data.csv: IA_ID=1 has Word=NA, Word_Number=NA;
+    # Excel mangled "true" -> "TRUE"; sentence-final period appears in IA_LABEL.
+    (provo_dir / "Provo_Corpus-Eyetracking_Data.csv").write_text(
+        "Participant_ID,Text_ID,Word_Number,IA_ID,Word,IA_LABEL,IA_TOP,IA_FIRST_RUN_DWELL_TIME,IA_SKIP\n"
+        'sub1,1,NA,1,NA,"There ",100,169,0\n'
+        'sub1,1,2,2,"are","are ",100,147,0\n'
+        'sub1,1,3,3,"""three","three ",100,210,0\n'
+        'sub1,1,4,4,"TRUE","true ",150,180,0\n'
+        'sub1,1,5,5,"nationwide","nationwide. ",150,240,0\n',
+        encoding="utf-8",
+    )
+
+    rt_df, texts_df, passages_df = load_provo(provo_dir)
+    assert list(texts_df["word"]) == ["There", "are", '"three', "true", "nationwide."]
+    assert passages_df["text_full"].iloc[0] == 'There are "three true nationwide.'
+    assert len(rt_df) == 5
+    assert rt_df["is_line_initial"].tolist() == [True, False, False, True, False]
+    assert rt_df["is_line_final"].tolist() == [False, False, True, False, True]
+
+
+def test_load_geco_joins_ia_top_from_english_material_for_line_flags(tmp_path: Path) -> None:
+    geco_dir = tmp_path / "geco_iatop"
+    geco_dir.mkdir(parents=True)
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = "DATA"
+    ws.append(["PP_NR", "PART", "TRIAL", "WORD_ID", "WORD", "WORD_GAZE_DURATION", "WORD_SKIP"])
+    ws.append(["pp01", 1, 5, "1-5-1", "The", 180, 0])
+    ws.append(["pp01", 1, 5, "1-5-2", "cat", 190, 0])
+    ws.append(["pp01", 1, 5, "1-5-3", "sat", 200, 0])
+    ws.append(["pp01", 1, 5, "1-5-4", "down.", 220, 0])
+    wb.save(geco_dir / "MonolingualReadingData.xlsx")
+
+    mat_wb = openpyxl.Workbook()
+    mat_ws = mat_wb.active
+    assert mat_ws is not None
+    mat_ws.title = "ALL"
+    mat_ws.append(["WORD_ID", "WORD", "IA_TOP"])
+    mat_ws.append(["1-5-1", "The", 93])
+    mat_ws.append(["1-5-2", "cat", 93])
+    mat_ws.append(["1-5-3", "sat", 142])
+    mat_ws.append(["1-5-4", "down.", 142])
+    mat_wb.save(geco_dir / "EnglishMaterial.xlsx")
+
+    rt_df, _, _ = load_geco(geco_dir)
+    assert rt_df["is_line_initial"].tolist() == [True, False, True, False]
+    assert rt_df["is_line_final"].tolist() == [False, True, False, True]
+
+
+def test_load_meco_en_prefers_skip_over_firstrun_skip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    meco_dir = tmp_path / "meco_skip"
+    meco_dir.mkdir(parents=True)
+    (meco_dir / "joint_data_trimmed.rda").write_bytes(b"placeholder")
+
+    # Mirrors live MECO L1 joint_data_trimmed.rda where firstrun.skip=1 even on fixated words
+    # with valid firstrun.dur > 0, while `skip` matches firstrun.dur.isna() exactly.
+    fake_df = pd.DataFrame(
+        {
+            "lang": ["en", "en", "en"],
+            "uniform_id": ["en_1", "en_1", "en_1"],
+            "trialid": [1, 1, 1],
+            "ianum": [1, 2, 3],
+            "ia": ["In", "ancient", "Rome."],
+            "firstrun.dur": [154.0, np.nan, 274.0],
+            "dur": [154.0, np.nan, 274.0],
+            "skip": [0.0, 1.0, 0.0],
+            "firstrun.skip": [1.0, 1.0, 1.0],
+        }
+    )
+    monkeypatch.setattr("posttrain_rt.corpora.rdata.read_rda", lambda _p: {"joint.data": fake_df})
+
+    rt_df, _, _ = load_meco_en(meco_dir)
+    assert rt_df["skipped"].tolist() == [False, True, False]
+    assert float(rt_df["RT"].iloc[0]) == pytest.approx(154.0)
+    assert pd.isna(rt_df["RT"].iloc[1])
+    assert float(rt_df["RT"].iloc[2]) == pytest.approx(274.0)

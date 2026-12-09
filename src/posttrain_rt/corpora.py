@@ -746,8 +746,11 @@ def load_provo(
     raw = pd.read_csv(csv_path, keep_default_na=False, low_memory=False)
     subj_col = _find_col(raw.columns, ["Participant_ID", "subject_id", "participant_id"])
     text_col = _find_col(raw.columns, ["Text_ID", "text_id"])
-    wnum_col = _find_col(raw.columns, ["Word_Number", "word_number", "IA_ID", "word_id"])
-    word_col = _find_col(raw.columns, ["Word", "word", "IA_LABEL"])
+    wnum_col = _find_col(raw.columns, ["IA_ID", "Word_Number", "word_number", "word_id"])
+    word_col = _find_col(raw.columns, ["Word", "word"], required=False)
+    ia_label_col = _find_col(raw.columns, ["IA_LABEL", "ia_label"], required=False)
+    if word_col is None and ia_label_col is None:
+        raise KeyError("Provo CSV missing required word column ('Word' or 'IA_LABEL').")
     fp_col = _find_col(
         raw.columns,
         ["IA_FIRST_RUN_DWELL_TIME", "IA_GAZE_DURATION", "first_pass", "rt_first_pass"],
@@ -769,13 +772,41 @@ def load_provo(
         required=False,
     )
 
-    assert subj_col and text_col and wnum_col and word_col and fp_col
+    assert subj_col and text_col and wnum_col and fp_col
     work = raw.copy()
     work["_subj"] = _clean_id_series(work[subj_col])
     work["_text"] = _clean_id_series(work[text_col])
-    valid_word = work[word_col].notna()
-    work = work[valid_word].copy()
-    work["_word"] = work[word_col].astype(str).str.strip()
+    if word_col is not None and ia_label_col is not None:
+        resolved_words: list[str] = []
+        for raw_w, raw_lbl in zip(
+            work[word_col].tolist(), work[ia_label_col].tolist(), strict=True
+        ):
+            w_str = "" if pd.isna(raw_w) else str(raw_w).strip()
+            lbl_str = "" if pd.isna(raw_lbl) else str(raw_lbl).strip()
+            if w_str in ("", "NA", "NaN", "nan"):
+                resolved_words.append(lbl_str)
+            elif (
+                lbl_str
+                and w_str.upper() in ("TRUE", "FALSE")
+                and lbl_str.lower() == w_str.lower()
+            ):
+                resolved_words.append(lbl_str)
+            elif (
+                lbl_str
+                and lbl_str.startswith(w_str)
+                and len(lbl_str) > len(w_str)
+                and all(unicodedata.category(ch).startswith("P") for ch in lbl_str[len(w_str) :])
+            ):
+                resolved_words.append(lbl_str)
+            else:
+                resolved_words.append(w_str)
+        work["_word"] = pd.Series(resolved_words, index=work.index, dtype="object")
+    else:
+        src_word_col = word_col if word_col is not None else ia_label_col
+        assert src_word_col is not None
+        work = work[work[src_word_col].notna()].copy()
+        work["_word"] = work[src_word_col].astype(str).str.strip()
+        work = work[~work["_word"].isin({"NA", "NaN", "nan"})].copy()
     work["_wnum"] = pd.to_numeric(work[wnum_col], errors="coerce")
     work = work[(work["_word"] != "") & work["_wnum"].notna()].copy()
     work = _normalize_word_ids(work, "_text", ["_wnum"])
@@ -964,7 +995,7 @@ def load_geco(
             desired_aliases={
                 "raw_word_id": ("WORD_ID", "word_id"),
                 "word": ("WORD", "word"),
-                "line": ("WORD_LINE_NUMBER", "WORD_LINE", "LINE", "line"),
+                "line": ("WORD_LINE_NUMBER", "WORD_LINE", "LINE", "line", "IA_TOP"),
             },
             preferred_sheet="ALL",
             required_match_keys=("raw_word_id",),
@@ -1081,7 +1112,7 @@ def load_meco_en(
     )
     skip_col = _find_col(
         work.columns,
-        ["firstrun.skip", "skip", "firstrun_skip", "skipped"],
+        ["skip", "skipped", "firstrun.skip", "firstrun_skip"],
         required=False,
     )
 
