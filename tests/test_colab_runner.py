@@ -233,7 +233,10 @@ def test_colab_session_always_stops_on_normal_exit_and_exception(
     ]
 
 
-def test_colab_session_stops_on_sigterm(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_colab_session_stops_on_sigterm(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     recorded: list[list[str]] = []
 
     def fake_run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
@@ -250,14 +253,49 @@ def test_colab_session_stops_on_sigterm(monkeypatch: pytest.MonkeyPatch) -> None
     orig_sigint = signal.getsignal(signal.SIGINT)
     orig_sigterm = signal.getsignal(signal.SIGTERM)
 
-    with pytest.raises(SystemExit):
-        with ColabSession(gpu="L4", session_name="f1-sigterm", colab_bin="/usr/bin/colab"):
-            os.kill(os.getpid(), signal.SIGTERM)
+    with caplog.at_level(logging.WARNING):
+        with pytest.raises(SystemExit):
+            with ColabSession(gpu="L4", session_name="f1-sigterm", colab_bin="/usr/bin/colab"):
+                os.kill(os.getpid(), signal.SIGTERM)
 
+    assert not caplog.records
     assert signal.getsignal(signal.SIGINT) is orig_sigint
     assert signal.getsignal(signal.SIGTERM) is orig_sigterm
     stop_calls = [cmd for cmd in recorded if cmd[1] == "stop"]
     assert stop_calls == [["/usr/bin/colab", "stop", "-s", "f1-sigterm"]]
+
+
+def test_colab_session_orphan_warning_ignores_colab_status_and_flags_real_sessions(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    sessions_stdout = "[colab] No active sessions found on server.\n"
+
+    def fake_run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        del kwargs
+        if cmd[1] == "sessions":
+            return subprocess.CompletedProcess(cmd, 0, stdout=sessions_stdout, stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    with caplog.at_level(logging.WARNING):
+        with ColabSession(gpu="L4", session_name="f1-clean", colab_bin="/usr/bin/colab"):
+            pass
+    assert not caplog.records
+
+    caplog.clear()
+    sessions_stdout = (
+        "[colab] Refreshing state...\n"
+        "[?] ep-orphan | Hardware: T4 | Shape: Standard | Variant: GPU\n"
+    )
+    with caplog.at_level(logging.WARNING):
+        with ColabSession(gpu="L4", session_name="f1-orphan", colab_bin="/usr/bin/colab"):
+            pass
+    assert len(caplog.records) == 1
+    assert "orphan" in caplog.records[0].message.lower()
+    assert "ep-orphan" in caplog.records[0].message
+    assert "[colab]" not in caplog.records[0].message
 
 
 def test_colab_session_upload_dir_packages_tarball_and_ensure_olmo3_installs_when_missing(

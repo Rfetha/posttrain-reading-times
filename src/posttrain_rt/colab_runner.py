@@ -36,7 +36,7 @@ REMOTE_CODE_DIR: str = f"{REMOTE_WORK_ROOT}/code"
 REMOTE_INPUTS_DIR: str = f"{REMOTE_WORK_ROOT}/inputs"
 REMOTE_OUTPUTS_DIR: str = f"{REMOTE_WORK_ROOT}/outputs"
 
-_SESSION_LINE_RE = re.compile(r"^\s*\[[^\]]+\]\s+\S+")
+_SESSION_LINE_RE = re.compile(r"^\s*\[(?!colab\])[^\]]+\]\s+\S+.*\|\s*Hardware:")
 _SHA256_HEX_LEN: int = 64
 _TRANSFER_RETRIES: int = 2
 _TRANSFER_RETRY_DELAY_SEC: float = 2.0
