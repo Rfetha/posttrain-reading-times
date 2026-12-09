@@ -164,7 +164,7 @@ def _word_features(word: str) -> tuple[str, int, float, bool, bool, bool]:
 
 def _clean_id_series(series: pd.Series) -> pd.Series:
     def _fmt(val: object) -> str:
-        if val is None or (isinstance(val, float) and np.isnan(val)):
+        if val is None or bool(pd.isna(val)):
             return ""
         if isinstance(val, (int, np.integer)):
             return str(int(val))
@@ -181,7 +181,7 @@ def _clean_id_series(series: pd.Series) -> pd.Series:
 
 def _parse_bool_series(series: pd.Series) -> pd.Series:
     def _to_bool(val: object) -> bool:
-        if val is None or (isinstance(val, float) and np.isnan(val)):
+        if val is None or bool(pd.isna(val)):
             return False
         if isinstance(val, (bool, np.bool_)):
             return bool(val)
@@ -671,7 +671,7 @@ def _compute_line_flags(
 
     work = df.loc[valid_mask, [*group_cols, "word_id"]].copy()
     work["_line"] = line_num.loc[valid_mask].to_numpy()
-    work["_orig_idx"] = work.index.to_numpy()
+    work["_orig_idx"] = np.flatnonzero(valid_mask)
     work = work.sort_values([*group_cols, "_line", "word_id"], kind="mergesort")
 
     grp_keys = [*group_cols, "_line"]

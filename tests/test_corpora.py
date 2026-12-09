@@ -13,6 +13,9 @@ import requests
 
 from posttrain_rt.config import CleaningConfig
 from posttrain_rt.corpora import (
+    _clean_id_series,
+    _compute_line_flags,
+    _parse_bool_series,
     apply_cleaning_filters,
     build_validation_subset,
     download_corpus,
@@ -614,3 +617,34 @@ def test_prepare_corpora_cli_no_download(tmp_path: Path) -> None:
     non_skipped = provo_rt[~provo_rt["skipped"]].iloc[0]
     assert float(non_skipped["RT"]) == pytest.approx(float(non_skipped["rt_go_past"]))
     assert (diagnostics_root / "corpora_summary.csv").exists()
+
+
+def test_parse_bool_and_clean_id_handle_numpy_float32_nan_and_pd_na() -> None:
+    bool_series = pd.Series(
+        [np.float32("nan"), pd.NA, None, 0, 1, "1", "false"], dtype=object
+    )
+    parsed_bools = _parse_bool_series(bool_series)
+    assert parsed_bools.tolist() == [False, False, False, False, True, True, False]
+
+    id_series = pd.Series(
+        [np.float32("nan"), pd.NA, None, 1, 2.0, "Sub01"], dtype=object
+    )
+    cleaned_ids = _clean_id_series(id_series)
+    assert cleaned_ids.tolist() == ["", "", "", "1", "2", "Sub01"]
+
+
+def test_compute_line_flags_handles_non_contiguous_index() -> None:
+    df = pd.DataFrame(
+        {
+            "subject_id": ["S1", "S1", "S1", "S1"],
+            "text_id": ["T1", "T1", "T1", "T1"],
+            "word_id": [0, 1, 2, 3],
+            "line": [1, 1, np.nan, 2],
+        },
+        index=[10, 25, 40, 99],
+    )
+    pos, init, final = _compute_line_flags(df, ["subject_id", "text_id"], "line")
+    assert pos.index.tolist() == [10, 25, 40, 99]
+    assert pos.tolist() == [0, 1, -1, 0]
+    assert init.tolist() == [True, False, False, True]
+    assert final.tolist() == [False, True, False, True]
