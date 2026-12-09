@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Sequence
 
 import numpy as np
 import pandas as pd
@@ -193,28 +193,34 @@ def _validate_and_index_passages(
     return passage_map, group_positions
 
 
-def _iter_window_logits(
+def _forward_window_logits(
     model: PreTrainedModel,
     full_ids: Sequence[int],
-    windows: Sequence[WindowSpec],
+    win: WindowSpec,
     input_device: torch.device,
-) -> Iterator[tuple[WindowSpec, torch.Tensor, torch.Tensor]]:
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Run one window forward pass and return detached scored-slice ``(logits, targets)``."""
     with torch.inference_mode():
-        for win in windows:
-            window_ids = torch.tensor(
-                [full_ids[win.start : win.end]],
-                dtype=torch.long,
-                device=input_device,
-            )
-            outputs = model(input_ids=window_ids, use_cache=False)
-            logits_full = outputs.logits
-            del outputs
-            p_start = win.score_from - win.start - 1
-            p_end = win.end - win.start - 1
-            win_logits = logits_full[0, p_start:p_end, :]
-            win_targets = window_ids[0, win.score_from - win.start : win.end - win.start]
-            yield win, win_logits, win_targets
-            del logits_full, win_logits, win_targets, window_ids
+        window_ids = torch.tensor(
+            [full_ids[win.start : win.end]],
+            dtype=torch.long,
+            device=input_device,
+        )
+        outputs = model(input_ids=window_ids, use_cache=False)
+        logits_full = outputs.logits
+        del outputs
+
+        window_len = win.end - win.start
+        p_start = win.score_from - win.start - 1
+        p_end = window_len - 1
+        win_logits = logits_full[0, p_start:p_end, :]
+        if (p_end - p_start) < window_len:
+            win_logits = win_logits.clone()
+        del logits_full
+
+        win_targets = window_ids[0, win.score_from - win.start : window_len].clone()
+        del window_ids
+        return win_logits, win_targets
 
 
 def _score_passage_tokens(
@@ -249,12 +255,14 @@ def _score_passage_tokens(
     passage_surprisal = np.empty((passage_len, n_temps), dtype=np.float32)
     passage_entropy = np.empty((passage_len, n_temps), dtype=np.float32)
 
-    for win, win_logits, win_targets in _iter_window_logits(
-        model, full_ids, windows, input_device
-    ):
+    for win in windows:
+        win_logits, win_targets = _forward_window_logits(
+            model, full_ids, win, input_device
+        )
         win_surp, win_ent = compute_t_grid_metrics_from_logits(
             win_logits, win_targets, t_grid=temps, chunk_size=chunk_size
         )
+        del win_logits, win_targets
         p_lo = win.score_from - prefix_len
         p_hi = win.end - prefix_len
         passage_surprisal[p_lo:p_hi] = win_surp
@@ -433,9 +441,7 @@ def _extract_passage_validation_logits(
     p_word_ids = np.empty((n_kept_passage,), dtype=np.int32)
     p_abs_err = np.empty((n_kept_passage,), dtype=np.float32)
 
-    for win, win_logits, win_targets in _iter_window_logits(
-        model, full_ids, windows, input_device
-    ):
+    for win in windows:
         p_lo = win.score_from - prefix_len
         p_hi = win.end - prefix_len
         win_rel_indices: list[int] = []
@@ -455,9 +461,14 @@ def _extract_passage_validation_logits(
         if not win_rel_indices:
             continue
 
+        win_logits, win_targets = _forward_window_logits(
+            model, full_ids, win, input_device
+        )
         rel_tensor = torch.tensor(win_rel_indices, dtype=torch.long, device=win_logits.device)
         kept_logits = win_logits[rel_tensor]
         kept_targets = win_targets[rel_tensor.to(device=win_targets.device)]
+        del win_logits, win_targets, rel_tensor
+
         if p_logits_f16 is None:
             p_logits_f16 = np.empty(
                 (n_kept_passage, int(kept_logits.shape[1])), dtype=np.float16
@@ -466,9 +477,12 @@ def _extract_passage_validation_logits(
         f16_np, lp_f32_np, err_np = _compute_val_logit_chunk_outputs(
             kept_logits, kept_targets, chunk_size=256
         )
+        kept_target_ids_np = kept_targets.detach().cpu().numpy().astype(np.int32)
+        del kept_logits, kept_targets
+
         order_arr = np.asarray(win_order_positions, dtype=np.intp)
         p_logits_f16[order_arr] = f16_np
-        p_target_ids[order_arr] = kept_targets.detach().cpu().numpy().astype(np.int32)
+        p_target_ids[order_arr] = kept_target_ids_np
         p_target_lp[order_arr] = lp_f32_np
         p_word_ids[order_arr] = np.asarray(win_wids, dtype=np.int32)
         p_abs_err[order_arr] = err_np

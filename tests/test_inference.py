@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+import weakref
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,12 +16,13 @@ from transformers import BatchEncoding, Olmo2Config, Olmo2ForCausalLM
 from posttrain_rt.config import T_GRID, CheckpointSpec, temp_col_suffix
 from posttrain_rt.corpora import reconstruct_passage_offsets
 from posttrain_rt.inference import (
+    _forward_window_logits,
     compute_t_grid_metrics_from_logits,
     extract_validation_logits,
     load_model_and_tokenizer,
     score_corpus,
 )
-from posttrain_rt.token_align import align_passage_words, plan_sliding_windows
+from posttrain_rt.token_align import WindowSpec, align_passage_words, plan_sliding_windows
 
 LN2 = math.log(2.0)
 
@@ -659,3 +661,142 @@ def test_bfloat16_minimal_chat_and_interleaved_row_order() -> None:
     for _, row in scored.iterrows():
         key = (str(row["corpus"]), str(row["text_id"]), int(row["word_id"]))
         np.testing.assert_allclose(surp_by_word[key], float(row["surprisal_t1_00"]), atol=1e-5)
+
+
+def test_forward_window_logits_clones_scored_slice_and_releases_full_storage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    model = _tiny_olmo2_model(seed=2026)
+    spec = _tiny_spec()
+    tokenizer = _DeterministicTestTokenizer(vocab_size=256)
+
+    # Direct check on _forward_window_logits with a strided window (score 4 of 16 tokens).
+    full_ids = [1] + [16 + (i % 100) for i in range(30)]
+    strided_win = WindowSpec(start=4, end=20, score_from=16)
+
+    orig_forward = model.forward
+    captured_refs: list[weakref.ref[torch.Tensor]] = []
+
+    def _tracking_forward(*args: object, **kwargs: object) -> object:
+        # Before running window k+1, previous window's logits_full must already be freed.
+        for prev_ref in captured_refs:
+            assert prev_ref() is None
+        out = orig_forward(*args, **kwargs)
+        captured_refs.append(weakref.ref(out.logits))
+        return out
+
+    monkeypatch.setattr(model, "forward", _tracking_forward)
+
+    win_logits, win_targets = _forward_window_logits(
+        model, full_ids, strided_win, torch.device("cpu")
+    )
+    assert len(captured_refs) == 1
+    assert captured_refs[0]() is None  # Full [1, 16, 256] logits already freed.
+
+    scored_len = strided_win.end - strided_win.score_from
+    window_len = strided_win.end - strided_win.start
+    assert scored_len == 4
+    assert window_len == 16
+    assert win_logits.shape == (scored_len, 256)
+    assert win_targets.shape == (scored_len,)
+    assert win_logits.untyped_storage().size() == scored_len * 256 * win_logits.element_size()
+    assert win_logits.untyped_storage().size() < window_len * 256 * win_logits.element_size()
+    assert win_targets.untyped_storage().size() == scored_len * win_targets.element_size()
+    del win_logits, win_targets
+
+    # Verify multi-window score_corpus and extract_validation_logits release logits_full between
+    # every window forward pass and match an unpatched independent window reference exactly.
+    words = [
+        "alpha",
+        "bravo",
+        "charlie",
+        "delta",
+        "echo",
+        "foxtrot",
+        "golf",
+        "hotel",
+        "india",
+        "juliet",
+        "kilo",
+        "lima",
+        "mike",
+        "november",
+        "oscar",
+    ]
+    texts_df, passages_df = _build_corpus_frames([("provo", "w1", words)])
+
+    captured_refs.clear()
+    scored_tracked = score_corpus(
+        model=model,
+        tokenizer=tokenizer,  # type: ignore[arg-type]
+        spec=spec,
+        texts_df=texts_df,
+        passages_df=passages_df,
+        prompt_mode="raw",
+        t_grid=(0.5, 1.0, 2.0),
+        chunk_size=4,
+        max_len=16,
+        stride=4,
+    )
+    assert len(captured_refs) > 1
+    assert all(ref() is None for ref in captured_refs)
+
+    captured_refs.clear()
+    val_arrays, val_meta = extract_validation_logits(
+        model=model,
+        tokenizer=tokenizer,  # type: ignore[arg-type]
+        spec=spec,
+        val_texts_df=texts_df,
+        val_passages_df=passages_df,
+        prompt_mode="raw",
+        max_len=16,
+        stride=4,
+    )
+    assert len(captured_refs) > 1
+    assert all(ref() is None for ref in captured_refs)
+
+    # Restore original forward and verify multi-window numeric equivalence against manual passes.
+    monkeypatch.setattr(model, "forward", orig_forward)
+    passage_text = str(passages_df["text_full"].iloc[0])
+    alignment = align_passage_words(passage_text, texts_df, tokenizer)  # type: ignore[arg-type]
+    passage_ids = alignment.passage_token_ids
+    full_passage_ids = [spec.bos_token_id] + passage_ids
+    windows = plan_sliding_windows(
+        total_len=len(full_passage_ids), prefix_len=1, max_len=16, stride=4
+    )
+    manual_logits_parts: list[torch.Tensor] = []
+    with torch.inference_mode():
+        for win in windows:
+            w_in = torch.tensor([full_passage_ids[win.start : win.end]], dtype=torch.long)
+            w_out = orig_forward(input_ids=w_in, use_cache=False).logits
+            p_s = win.score_from - win.start - 1
+            p_e = win.end - win.start - 1
+            manual_logits_parts.append(w_out[0, p_s:p_e, :].clone())
+    manual_logits = torch.cat(manual_logits_parts, dim=0)
+    manual_surp, manual_ent = compute_t_grid_metrics_from_logits(
+        manual_logits,
+        torch.tensor(passage_ids, dtype=torch.long),
+        t_grid=(0.5, 1.0, 2.0),
+    )
+
+    for wid, sub_idx in enumerate(alignment.word_subtoken_indices):
+        np.testing.assert_allclose(
+            float(scored_tracked.iloc[wid]["surprisal_t1_00"]),
+            float(manual_surp[sub_idx, 1].sum()),
+            atol=1e-6,
+        )
+        np.testing.assert_allclose(
+            float(scored_tracked.iloc[wid]["entropy_first_t0_50"]),
+            float(manual_ent[sub_idx[0], 0]),
+            atol=1e-6,
+        )
+        np.testing.assert_allclose(
+            float(scored_tracked.iloc[wid]["entropy_mean_t2_00"]),
+            float(manual_ent[sub_idx, 2].mean()),
+            atol=1e-6,
+        )
+
+    assert int(val_meta["n_val_tokens"]) == len(passage_ids)
+    np.testing.assert_array_equal(
+        val_arrays["logits_f16"], manual_logits.to(dtype=torch.float16).numpy()
+    )
