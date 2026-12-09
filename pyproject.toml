@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "posttrain-reading-times"
+version = "0.1.0"
+description = "Stage-wise analysis of post-training effects (SFT, DPO, RLVR) on LLM psychometric predictive power for human reading times."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "scipy",
+    "torch",
+    "transformers",
+    "accelerate",
+    "huggingface_hub",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-m 'not slow and not gpu'"
+markers = [
+    "slow: uzun suren deney veya buyuk korpus testi",
+    "gpu: CUDA ve 7B checkpoint gerektiren test",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["UP038"]
+
+[tool.mypy]
+packages = ["posttrain_rt"]
+mypy_path = "src"
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true
+no_implicit_optional = true
