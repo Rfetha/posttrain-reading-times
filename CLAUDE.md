@@ -6,7 +6,7 @@
 
 ## Dokümanlar
 
-- Araştırma sorusu, H1–H3 hipotezleri, yöntem kalkanı, haftalık iş paketleri (WP1.1–WP8.3), karar kapıları, literatür taraması ve gönderim sırası → [docs/f1-arastirma-gundemi.md](docs/f1-arastirma-gundemi.md)
+- Araştırma sorusu, H1–H3 hipotezleri, yöntem kalkanı, haftalık iş paketleri (WP1.1–WP8.3), karar kapıları, literatür taraması ve gönderim sırası → [docs/research-plan.md](docs/research-plan.md)
 
 ## Roller
 
