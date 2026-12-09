@@ -479,7 +479,7 @@ Run:
 ```
 Expected: exit 0; `data/processed/corpora_manifest.json`, `validation_subset.parquet`, `validation_passages.parquet`, `{provo,geco,meco_en,natural_stories}_{rt,texts,passages}.parquet`, and `outputs/diagnostics/corpora_summary.csv` created with non-zero rows and zero offset-alignment mismatches.
 
-- [ ] **Step 2: Execute WP1.1 throughput + WP1.4 chat-template pilot on Google Colab L4**
+- [x] **Step 2: Execute WP1.1 throughput + WP1.4 chat-template pilot on Google Colab L4**
 
 Run:
 ```bash
