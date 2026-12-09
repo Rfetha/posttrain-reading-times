@@ -6,8 +6,8 @@
 > **Paralel Geri Bildirim (Arşivsel Değil):** **AMLaP 2027**
 
 - **Ekip ve Roller:**
-  - **F** (CS YL, post-training: RL, GRPO, DPO, reward modeling): Checkpoint boru hattı, surprisal ve sonraki-token entropisi çıkarımı, LME/CV, *temperature scaling*.
-  - **E** (Dilbilim; hedef Saarland *M.Sc. Language Science and Technology*): Okuma ölçütü ve temizlik kuralları, dilbilimsel/yapı bazlı analiz, psikodilbilimsel yorum.
+  - **F (ana yürütücü)** (CS YL, post-training: RL, GRPO, DPO, reward modeling): Araştırmanın sahibi; checkpoint boru hattı, surprisal ve sonraki-token entropisi çıkarımı, okuma ölçütü/temizlik, LME/CV, *temperature scaling*, dilbilimsel analiz ve yazımın tamamını uçtan uca yürütür.
+  - **E (opsiyonel danışman)** (Dilbilim ve hesaplamalı dilbilim / *computational linguistics*): Gerektiğinde okuma ölçütü, dilbilimsel/yapı bazlı analiz ve psikodilbilimsel yorum konularında danışılır; duruma göre projeye opsiyonel olarak dahil olabilir (şu an kesin aktif katılımcı değildir; takvimdeki `[E]` işleri varsayılan olarak F tarafından yürütülür ve gerektiğinde E'ye danışılır).
 - **Hedef:** Mühendislik değil, **araştırma makalesi** (bilişsel bilim, hesaplamalı psikodilbilim ve öğrenme bilimi mekanları).
 - **Kısıt:** İnsan deneyi yok. Yalnızca **açık veri + yapay zekâ**, bilgisayar ortamında; tüm kod, figür ve makale çıktılarında **çift kör hijyen** zorunlu.
 

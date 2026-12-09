@@ -13,8 +13,8 @@
 
 ## Roller
 
-- **F:** Checkpoint boru hattı, surprisal ve sonraki-token entropisi çıkarımı, LME/CV, temperature scaling.
-- **E:** Okuma ölçütü ve temizlik kuralları, dilbilimsel/yapı bazlı analiz, psikodilbilimsel yorum.
+- **F (ana yürütücü):** Araştırmanın sahibi; checkpoint boru hattı, surprisal/$H(P)$ çıkarımı, okuma ölçütü/temizlik, LME/CV, temperature scaling, dilbilimsel analiz ve yazımın tamamını uçtan uca yürütür.
+- **E (opsiyonel dilbilim danışmanı):** Dilbilim ve hesaplamalı dilbilim (computational linguistics) alanında uzman danışman; gerektiğinde dilbilimsel kararlar, yapı bazlı analiz ve psikodilbilimsel yorum için danışılır, duruma göre opsiyonel olarak dahil olabilir (şu an kesin aktif katılımcı değildir; akış E'ye bloklanmaz).
 
 ## Ortam ve Komutlar
 
