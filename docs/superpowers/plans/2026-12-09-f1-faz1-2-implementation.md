@@ -488,11 +488,11 @@ Run:
 ```
 Expected: exit 0; `outputs/pilot/throughput_pilot.json` shows peak VRAM `< 20 GB` on L4, `outputs/pilot/chat_template_pilot.md` generated, and `colab sessions` reports **0 active sessions** (VM cleanly stopped).
 
-- [ ] **Step 3: HUMAN GATE — Lock `prompt_mode` (`raw` vs `minimal_chat`)**
+- [x] **Step 3: HUMAN GATE — Lock `prompt_mode` (`raw` vs `minimal_chat`)** (`raw` locked)
 
 Present `outputs/pilot/chat_template_pilot.md` and `outputs/pilot/throughput_pilot.json` to the developer and wait for explicit approval of `--prompt-mode` before launching the 8-checkpoint full run.
 
-- [ ] **Step 4: Execute WP2.1 full 8 checkpoint × 4 corpora inference + validation logits on Colab L4 (or A100)**
+- [x] **Step 4: Execute WP2.1 full 8 checkpoint × 4 corpora inference + validation logits on Colab L4 (or A100)** (completed via Modal `--backend modal --prompt-mode raw --gpu auto`)
 
 Run:
 ```bash
@@ -502,7 +502,7 @@ Run:
 ```
 Expected: 32 `(checkpoint, corpus)` Parquets + manifests and 8 `val_logits.npz` + manifests (all `max_abs_err_bits < 2e-2`), `colab sessions` shows **0 active sessions**.
 
-- [ ] **Step 5: Execute WP2.2–WP2.3 diagnostics & verify outputs**
+- [x] **Step 5: Execute WP2.2–WP2.3 diagnostics & verify outputs**
 
 Run:
 ```bash
