@@ -6,8 +6,7 @@
 
 ## Dokümanlar
 
-- Araştırma sorusu, H1–H3 hipotezleri, literatür taraması, mekan uyumu ve açık işler → [docs/f1-arastirma-gundemi.md](docs/f1-arastirma-gundemi.md)
-- Yöntem kalkanı, haftalık iş paketleri (WP1.1–WP8.3), karar kapıları ve gönderim sırası → [docs/f1_uygulama_ve_takvim_plani.md](docs/f1_uygulama_ve_takvim_plani.md)
+- Araştırma sorusu, H1–H3 hipotezleri, yöntem kalkanı, haftalık iş paketleri (WP1.1–WP8.3), karar kapıları, literatür taraması ve gönderim sırası → [docs/f1-arastirma-gundemi.md](docs/f1-arastirma-gundemi.md)
 
 ## Roller
 
@@ -17,7 +16,8 @@
 ## Ortam ve Komutlar
 
 - Python ortamı: `/home/ersoy/code/global_venv`. Yeni `.venv` oluşturma; eksik veya ek paket gerekirse önce geliştiriciye sor.
-- Yerel GPU: RTX 5070 Ti Laptop (12 GB VRAM). 7B `bf16` ağırlıkları ~14 GB tutar; kuantizasyon surprisal/logit dağılımını kaydırabileceği için karar almadan kuantize etme.
+- Birincil GPU ortamı: **Google AI Pro + `google-colab-cli`** (`/home/ersoy/code/global_venv/bin/colab`: L4 24 GB / A100 40–80 GB VRAM, tam `bf16`; `colab new --gpu L4` / `A100`, `colab exec` / `colab run`, `colab download`, iş bitiminde `colab stop`).
+- Yerel GPU: RTX 5070 Ti Laptop (12 GB VRAM) — geliştirme, birim testleri ve küçük pilotlar için. 7B `bf16` ağırlıkları ~14 GB tutar; kuantizasyon surprisal/logit dağılımını kaydırabileceği için karar almadan kuantize etme.
 
 ```bash
 /home/ersoy/code/global_venv/bin/pytest          # varsayılan: slow ve gpu testleri hariç
