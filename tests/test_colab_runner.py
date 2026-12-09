@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import io
 import json
 import logging
 import os
 import signal
 import subprocess
 import tarfile
+from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
 
@@ -635,8 +637,16 @@ def test_run_remote_inference_resumes_valid_and_reruns_corrupt_and_purges_cache(
                 )
             return subprocess.CompletedProcess(["colab", "exec"], 0, stdout="", stderr="")
 
-        def download(self, remote_path: str, local_path: Path) -> None:
-            events.append(("download", (remote_path, local_path)))
+        def download(
+            self,
+            remote_path: str,
+            local_path: Path,
+            *,
+            chunked: bool = False,
+            chunk_size_bytes: int = 24 * 1024 * 1024,
+        ) -> None:
+            del chunk_size_bytes
+            events.append(("download", (remote_path, local_path, chunked)))
             local_path.parent.mkdir(parents=True, exist_ok=True)
             name = Path(remote_path).name
             local_path.write_bytes((stage_dir / name).read_bytes())
@@ -678,6 +688,13 @@ def test_run_remote_inference_resumes_valid_and_reruns_corrupt_and_purges_cache(
         for i, (k, p) in enumerate(events)
         if k == "download" and p[0].endswith("geco.parquet")
     )
+    assert events[geco_dl_idx][1][2] is False
+    val_dl_idx = next(
+        i
+        for i, (k, p) in enumerate(events)
+        if k == "download" and p[0].endswith("val_logits.npz")
+    )
+    assert events[val_dl_idx][1][2] is True
     val_exec_idx = next(
         i for i, (k, p) in enumerate(events) if k == "exec_code" and "--extract-val-logits" in p
     )
@@ -919,7 +936,15 @@ def test_run_remote_inference_without_val_logits_purges_cache_on_last_corpus(
                 )
             return subprocess.CompletedProcess(["colab", "exec"], 0, stdout="", stderr="")
 
-        def download(self, remote_path: str, local_path: Path) -> None:
+        def download(
+            self,
+            remote_path: str,
+            local_path: Path,
+            *,
+            chunked: bool = False,
+            chunk_size_bytes: int = 24 * 1024 * 1024,
+        ) -> None:
+            del chunked, chunk_size_bytes
             local_path.parent.mkdir(parents=True, exist_ok=True)
             local_path.write_bytes((stage_dir / Path(remote_path).name).read_bytes())
 
@@ -965,5 +990,356 @@ def test_colab_session_download_cleans_tmp_and_does_not_retry_keyboard_interrupt
     assert attempts == 1
     assert not dest.exists()
     assert not (dest.with_name(dest.name + ".tmp")).exists()
+
+
+def test_colab_session_startup_failure_and_interrupt_attempt_best_effort_stop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorded: list[list[str]] = []
+    stop_should_fail = False
+    sigterm_during_new = False
+
+    def fake_run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        del kwargs
+        recorded.append(list(cmd))
+        sub = cmd[1]
+        if sub == "sessions":
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout="[colab] No active sessions found on server.\n", stderr=""
+            )
+        if sub == "new":
+            if sigterm_during_new:
+                os.kill(os.getpid(), signal.SIGTERM)
+            raise KeyboardInterrupt("user interrupt during new")
+        if sub == "stop" and stop_should_fail:
+            raise subprocess.CalledProcessError(
+                returncode=1, cmd=cmd, output="", stderr="not found"
+            )
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    orig_sigint = signal.getsignal(signal.SIGINT)
+    orig_sigterm = signal.getsignal(signal.SIGTERM)
+
+    # 1) Direct interruption during `colab new` triggers stop and restores signal handlers.
+    with pytest.raises(KeyboardInterrupt):
+        with ColabSession(gpu="L4", session_name="f1-new-int", colab_bin="/usr/bin/colab"):
+            pass
+    assert recorded == [
+        ["/usr/bin/colab", "sessions"],
+        ["/usr/bin/colab", "new", "-s", "f1-new-int", "--gpu", "L4"],
+        ["/usr/bin/colab", "stop", "-s", "f1-new-int"],
+    ]
+    assert signal.getsignal(signal.SIGINT) is orig_sigint
+    assert signal.getsignal(signal.SIGTERM) is orig_sigterm
+
+    # 2) Failing `colab stop` during failed `colab new` does not raise secondary CalledProcessError.
+    recorded.clear()
+    stop_should_fail = True
+    with pytest.raises(KeyboardInterrupt):
+        with ColabSession(gpu="A100", session_name="f1-new-fail", colab_bin="/usr/bin/colab"):
+            pass
+    assert recorded == [
+        ["/usr/bin/colab", "sessions"],
+        ["/usr/bin/colab", "new", "-s", "f1-new-fail", "--gpu", "A100"],
+        ["/usr/bin/colab", "stop", "-s", "f1-new-fail"],
+    ]
+    assert signal.getsignal(signal.SIGINT) is orig_sigint
+    assert signal.getsignal(signal.SIGTERM) is orig_sigterm
+
+    # 3) SIGTERM arriving mid-`colab new` stops exactly once via signal handler and exits cleanly.
+    recorded.clear()
+    stop_should_fail = False
+    sigterm_during_new = True
+    with pytest.raises(SystemExit):
+        with ColabSession(gpu="L4", session_name="f1-new-sig", colab_bin="/usr/bin/colab"):
+            pass
+    assert [c for c in recorded if c[1] == "stop"] == [
+        ["/usr/bin/colab", "stop", "-s", "f1-new-sig"]
+    ]
+    assert signal.getsignal(signal.SIGINT) is orig_sigint
+    assert signal.getsignal(signal.SIGTERM) is orig_sigterm
+
+
+def test_is_valid_manifest_output_npz_keys_shapes_and_err_bits(tmp_path: Path) -> None:
+    npz_path = tmp_path / "val_logits.npz"
+    mf_path = tmp_path / "val_logits.manifest.json"
+
+    def _write_npz_case(
+        arrays: dict[str, np.ndarray],
+        *,
+        n_val_tokens: int = 3,
+        max_abs_err_bits: Any = 0.002,
+        include_err_key: bool = True,
+    ) -> None:
+        with npz_path.open("wb") as fh:
+            np.savez_compressed(fh, **arrays)
+        manifest: dict[str, Any] = {
+            "family": "olmo2_7b",
+            "stage": "base",
+            "prompt_mode": "raw",
+            "n_val_tokens": n_val_tokens,
+            "sha256": sha256_file(npz_path),
+        }
+        if include_err_key:
+            manifest["max_abs_err_bits"] = max_abs_err_bits
+        mf_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    base_arrays = {
+        "logits_f16": np.zeros((3, 16), dtype=np.float16),
+        "target_ids": np.array([1, 2, 3], dtype=np.int32),
+        "target_log_prob_f32": np.array([-1.0, -2.0, -3.0], dtype=np.float32),
+        "corpus_idx": np.array([0, 0, 0], dtype=np.int16),
+        "text_id_idx": np.array([0, 0, 0], dtype=np.int32),
+        "word_id": np.array([0, 1, 2], dtype=np.int32),
+    }
+
+    _write_npz_case(base_arrays, max_abs_err_bits=0.019)
+    assert is_valid_manifest_output(npz_path, mf_path, "raw") is True
+
+    # Missing any required NPZ key invalidates output.
+    for missing_key in tuple(base_arrays.keys()):
+        partial = {k: v for k, v in base_arrays.items() if k != missing_key}
+        _write_npz_case(partial)
+        assert is_valid_manifest_output(npz_path, mf_path, "raw") is False
+
+    # Mismatched logits_f16.shape[0] or word_id.shape[0] invalidates output.
+    bad_logits = {**base_arrays, "logits_f16": np.zeros((2, 16), dtype=np.float16)}
+    _write_npz_case(bad_logits, n_val_tokens=3)
+    assert is_valid_manifest_output(npz_path, mf_path, "raw") is False
+
+    bad_word_id = {**base_arrays, "word_id": np.array([0, 1], dtype=np.int32)}
+    _write_npz_case(bad_word_id, n_val_tokens=3)
+    assert is_valid_manifest_output(npz_path, mf_path, "raw") is False
+
+    # max_abs_err_bits >= 2e-2 or non-finite/non-numeric invalidates output.
+    for bad_err in (0.02, 0.05, float("nan"), float("inf"), "bad", True):
+        _write_npz_case(base_arrays, max_abs_err_bits=bad_err)
+        assert is_valid_manifest_output(npz_path, mf_path, "raw") is False
+
+
+def test_colab_worker_numpy_err_warning_and_hf_cache_env_and_xet_purge(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # 1) Cache resolution priority: HF_HUB_CACHE > HF_HOME/hub > ~/.cache/huggingface/hub.
+    monkeypatch.delenv("HF_HUB_CACHE", raising=False)
+    monkeypatch.delenv("HF_HOME", raising=False)
+    assert colab_worker.resolve_default_hf_cache_dir() == (
+        Path.home() / ".cache" / "huggingface" / "hub"
+    )
+
+    hf_home = tmp_path / "hf_home"
+    monkeypatch.setenv("HF_HOME", str(hf_home))
+    assert colab_worker.resolve_default_hf_cache_dir() == hf_home / "hub"
+
+    hf_hub = tmp_path / "custom_hf" / "hub"
+    monkeypatch.setenv("HF_HUB_CACHE", str(hf_hub))
+    assert colab_worker.resolve_default_hf_cache_dir() == hf_hub
+
+    # 2) purge_hf_cache_dir(None) removes resolved hub dir AND sibling xet dir.
+    (hf_hub / "models--foo").mkdir(parents=True)
+    (hf_hub / "models--foo" / "weights.bin").write_bytes(b"123")
+    xet_dir = hf_hub.parent / "xet"
+    xet_dir.mkdir(parents=True)
+    (xet_dir / "chunk.bin").write_bytes(b"456")
+
+    colab_worker.purge_hf_cache_dir()
+    assert not hf_hub.exists()
+    assert not xet_dir.exists()
+
+    # 3) _extract_and_write_val_logits logs warning when max_abs_err_bits is np.floating >= 2e-2.
+    val_dir = tmp_path / "val_inputs"
+    val_dir.mkdir()
+    t_df, p_df = _build_synthetic_corpus_tables("provo")
+    t_path = val_dir / "validation_subset.parquet"
+    p_path = val_dir / "validation_passages.parquet"
+    t_df.to_parquet(t_path, index=False)
+    p_df.to_parquet(p_path, index=False)
+
+    def fake_extract(**kwargs: Any) -> tuple[dict[str, np.ndarray], dict[str, object]]:
+        del kwargs
+        return (
+            {
+                "logits_f16": np.zeros((2, 8), dtype=np.float16),
+                "target_ids": np.array([1, 2], dtype=np.int32),
+                "target_log_prob_f32": np.array([-1.0, -2.0], dtype=np.float32),
+                "corpus_idx": np.array([0, 0], dtype=np.int16),
+                "text_id_idx": np.array([0, 0], dtype=np.int32),
+                "word_id": np.array([0, 1], dtype=np.int32),
+            },
+            {
+                "n_val_tokens": 2,
+                "corpus_names": ["provo"],
+                "text_ids": ["provo_p0"],
+                "max_abs_err_bits": np.float32(0.05),
+                "mean_abs_err_bits": np.float32(0.02),
+            },
+        )
+
+    monkeypatch.setattr(colab_worker, "extract_validation_logits", fake_extract)
+    with caplog.at_level(logging.WARNING):
+        colab_worker._extract_and_write_val_logits(
+            model=None,  # type: ignore[arg-type]
+            tokenizer=None,  # type: ignore[arg-type]
+            spec=get_checkpoint("olmo2_7b", "base"),
+            prompt_mode="raw",
+            val_texts_path=t_path,
+            val_passages_path=p_path,
+            val_output_dir=tmp_path / "val_out",
+        )
+    assert any("exceeds 2e-2" in rec.message for rec in caplog.records)
+
+
+def test_run_remote_inference_surfaces_remote_warnings_and_stderr(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    project_root = tmp_path / "repo"
+    (project_root / "src" / "posttrain_rt").mkdir(parents=True)
+    processed_root = project_root / "data" / "processed"
+    processed_root.mkdir(parents=True)
+    outputs_root = project_root / "outputs"
+
+    t_df, p_df = _build_synthetic_corpus_tables("provo")
+    t_df.to_parquet(processed_root / "provo_texts.parquet", index=False)
+    p_df.to_parquet(processed_root / "provo_passages.parquet", index=False)
+
+    stage_dir = tmp_path / "stage"
+    stage_dir.mkdir()
+
+    class WarningSession:
+        def __init__(self, **kwargs: Any) -> None:
+            del kwargs
+
+        def __enter__(self) -> WarningSession:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            del args
+
+        def ensure_olmo3_support(self) -> None:
+            pass
+
+        def upload(self, local_path: Path, remote_path: str) -> None:
+            del local_path, remote_path
+
+        def exec_code(self, code: str, timeout: float = 0.0) -> subprocess.CompletedProcess[str]:
+            del timeout
+            if "--corpus" in code:
+                _write_dummy_parquet_with_manifest(
+                    stage_dir / "provo.parquet",
+                    stage_dir / "provo.manifest.json",
+                    prompt_mode="raw",
+                    corpus="provo",
+                )
+                return subprocess.CompletedProcess(
+                    ["colab", "exec"],
+                    0,
+                    stdout="WARNING simulated stdout warning\n",
+                    stderr="INFO worker progress line\nUserWarning: simulated stderr warning\n",
+                )
+            return subprocess.CompletedProcess(["colab", "exec"], 0, stdout="", stderr="")
+
+        def download(self, remote_path: str, local_path: Path, **kwargs: Any) -> None:
+            del kwargs
+            local_path.parent.mkdir(parents=True, exist_ok=True)
+            local_path.write_bytes((stage_dir / Path(remote_path).name).read_bytes())
+
+    monkeypatch.setattr("posttrain_rt.colab_runner.ColabSession", WarningSession)
+
+    with caplog.at_level(logging.INFO):
+        run_remote_inference(
+            specs=[get_checkpoint("olmo2_7b", "base")],
+            corpora=["provo"],
+            prompt_mode="raw",
+            processed_root=processed_root,
+            outputs_root=outputs_root,
+            project_root=project_root,
+            extract_val_logits=False,
+        )
+
+    warn_msgs = [r.message for r in caplog.records if r.levelno == logging.WARNING]
+    info_msgs = [r.message for r in caplog.records if r.levelno == logging.INFO]
+    assert any("simulated stdout warning" in m for m in warn_msgs)
+    assert any("simulated stderr warning" in m for m in warn_msgs)
+    assert any("INFO worker progress line" in m for m in info_msgs)
+    assert any("Executing remote worker step: olmo2_7b/base/provo" in m for m in info_msgs)
+
+
+def test_colab_session_download_chunked_reassembly_and_remote_cleanup(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    remote_root = tmp_path / "remote_content"
+    remote_file = remote_root / "f1_work" / "outputs" / "val_logits.npz"
+    remote_file.parent.mkdir(parents=True)
+    payload = bytes((i * 37 + 11) % 256 for i in range(100))
+    remote_file.write_bytes(payload)
+
+    fail_chunk_index: int | None = None
+    downloaded_chunks: list[str] = []
+
+    def fake_run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        sub = cmd[1]
+        if sub == "sessions":
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout="[colab] No active sessions found on server.\n", stderr=""
+            )
+        if sub == "exec":
+            stdin_text = str(kwargs.get("input", ""))
+            mapped = stdin_text.replace("/content", str(remote_root))
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                exec(compile(mapped, "<remote_exec>", "exec"), {})
+            return subprocess.CompletedProcess(cmd, 0, stdout=buf.getvalue(), stderr="")
+        if sub == "download":
+            remote_api_path = cmd[4]
+            dest = Path(cmd[5])
+            downloaded_chunks.append(remote_api_path)
+            if fail_chunk_index is not None and f"part_{fail_chunk_index:04d}" in remote_api_path:
+                dest.write_bytes(b"corrupt-partial")
+                raise subprocess.CalledProcessError(returncode=1, cmd=cmd, output="", stderr="drop")
+            candidate = Path("/" + remote_api_path)
+            src_file = candidate if candidate.exists() else remote_root / remote_api_path
+            dest.write_bytes(src_file.read_bytes())
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setattr("posttrain_rt.colab_runner._TRANSFER_RETRY_DELAY_SEC", 0.0)
+
+    local_dest = tmp_path / "local" / "val_logits.npz"
+    with ColabSession(gpu="L4", session_name="f1-chunk", colab_bin="/usr/bin/colab") as session:
+        session.download(
+            "/content/f1_work/outputs/val_logits.npz",
+            local_dest,
+            chunked=True,
+            chunk_size_bytes=30,
+        )
+
+    assert len(downloaded_chunks) == 4
+    assert local_dest.read_bytes() == payload
+    assert not list(remote_root.glob("_f1_dl_chunks_*"))
+    assert not list(local_dest.parent.glob("*.tmp"))
+
+    # Failure mid-download must still clean up local temp files AND remote chunk directory.
+    downloaded_chunks.clear()
+    fail_chunk_index = 2
+    local_fail = tmp_path / "local_fail" / "val_logits.npz"
+    with pytest.raises(subprocess.CalledProcessError):
+        with ColabSession(gpu="L4", session_name="f1-chunk-err", colab_bin="/usr/bin/colab") as s2:
+            s2.download(
+                "/content/f1_work/outputs/val_logits.npz",
+                local_fail,
+                chunked=True,
+                chunk_size_bytes=30,
+            )
+
+    assert not local_fail.exists()
+    assert not list(local_fail.parent.glob("*.tmp"))
+    assert not list(remote_root.glob("_f1_dl_chunks_*"))
 
 

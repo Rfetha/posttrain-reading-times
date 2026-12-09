@@ -648,3 +648,120 @@ def test_compute_line_flags_handles_non_contiguous_index() -> None:
     assert pos.tolist() == [0, 1, -1, 0]
     assert init.tolist() == [True, False, False, True]
     assert final.tolist() == [False, True, False, True]
+
+
+def test_load_natural_stories_unescaped_quotes_and_fallback_notna(tmp_path: Path) -> None:
+    ns_dir = tmp_path / "natural_stories"
+    ns_dir.mkdir(parents=True)
+
+    # Raw TSVs in Natural Stories contain unpaired opening/closing quotes on token rows.
+    (ns_dir / "all_stories.tok").write_text(
+        "item\tzone\tword\n"
+        '1\t1\t"Hello\n'
+        '1\t2\tworld"\n'
+        "1\t3\tshe\n"
+        "1\t4\tsaid.\n",
+        encoding="utf-8",
+    )
+    (ns_dir / "processed_RTs.tsv").write_text(
+        "WorkerId\titem\tzone\tRT\tword\n"
+        'W1\t1\t1\t310\t"Hello\n'
+        'W1\t1\t2\t320\tworld"\n'
+        "W1\t1\t3\t290\tshe\n"
+        "W1\t1\t4\t330\tsaid.\n",
+        encoding="utf-8",
+    )
+
+    rt_df, texts_df, passages_df = load_natural_stories(ns_dir)
+    assert list(texts_df["word"]) == ['"Hello', 'world"', "she", "said."]
+    assert passages_df["text_full"].iloc[0] == '"Hello world" she said.'
+    assert len(rt_df) == 4
+
+    # Fallback branch without all_stories.tok: unpaired quotes + short row (NaN word) guarded.
+    (ns_dir / "all_stories.tok").unlink()
+    (ns_dir / "processed_RTs.tsv").write_text(
+        "WorkerId\titem\tzone\tRT\tword\n"
+        'W1\t1\t1\t310\t"Hello\n'
+        'W1\t1\t2\t320\tworld"\n'
+        "W1\t1\t3\t290\n"
+        "W1\t1\t4\t330\tsaid.\n",
+        encoding="utf-8",
+    )
+
+    fb_rt, fb_texts, fb_passages = load_natural_stories(ns_dir)
+    assert list(fb_texts["word"]) == ['"Hello', 'world"', "said."]
+    assert "nan" not in fb_texts["word"].tolist()
+    assert fb_passages["text_full"].iloc[0] == '"Hello world" said.'
+    assert len(fb_rt) == 3
+
+
+def test_load_geco_legend_multisheet_material_fallback_and_required_rt(tmp_path: Path) -> None:
+    # (a) MonolingualReadingData.xlsx has LEGEND first + split Part1 and Part2 sheets.
+    geco_multi_dir = tmp_path / "geco_multi"
+    geco_multi_dir.mkdir(parents=True)
+    wb = openpyxl.Workbook()
+    legend_ws = wb.active
+    assert legend_ws is not None
+    legend_ws.title = "LEGEND"
+    legend_ws.append(["Column", "Description"])
+    legend_ws.append(["PP_NR", "Participant ID"])
+    legend_ws.append(["PART", "Reading part number"])
+
+    p1_ws = wb.create_sheet("Part1")
+    p1_ws.append(["PP_NR", "PART", "TRIAL", "WORD_ID", "WORD", "WORD_GAZE_DURATION", "WORD_LINE"])
+    p1_ws.append(["pp01", 1, 1, "1-1-1", "First", 180, 1])
+    p1_ws.append(["pp01", 1, 1, "1-1-2", "part.", 210, 1])
+
+    p2_ws = wb.create_sheet("Part2")
+    p2_ws.append(["PP_NR", "PART", "TRIAL", "WORD_ID", "WORD", "WORD_GAZE_DURATION", "WORD_LINE"])
+    p2_ws.append(["pp01", 2, 1, "2-1-1", "Second", 190, 1])
+    p2_ws.append(["pp01", 2, 1, "2-1-2", "part.", 220, 1])
+    wb.save(geco_multi_dir / "MonolingualReadingData.xlsx")
+
+    rt_multi, texts_multi, passages_multi = load_geco(geco_multi_dir)
+    assert list(passages_multi["text_id"]) == ["1", "2"]
+    assert list(passages_multi["text_full"]) == ["First part.", "Second part."]
+    assert list(texts_multi["word"]) == ["First", "part.", "Second", "part."]
+    assert len(rt_multi) == 4
+
+    # (b) EnglishMaterial.xlsx fallback join when WORD is absent & raw_word_id has whitespace.
+    geco_mat_dir = tmp_path / "geco_mat"
+    geco_mat_dir.mkdir(parents=True)
+    wb_no_word = openpyxl.Workbook()
+    ws_no_word = wb_no_word.active
+    assert ws_no_word is not None
+    ws_no_word.title = "ReadingData"
+    ws_no_word.append(["PP_NR", "PART", "TRIAL", "WORD_ID", "WORD_GAZE_DURATION"])
+    ws_no_word.append(["pp01", 1, 1, " 1-1-1 ", 175])
+    ws_no_word.append(["pp01", 1, 1, "1-1-2", 205])
+    wb_no_word.save(geco_mat_dir / "MonolingualReadingData.xlsx")
+
+    mat_wb = openpyxl.Workbook()
+    mat_legend = mat_wb.active
+    assert mat_legend is not None
+    mat_legend.title = "README"
+    mat_legend.append(["Info", "Value"])
+    mat_legend.append(["Note", "GECO materials"])
+    mat_all = mat_wb.create_sheet("ALL")
+    mat_all.append(["WORD_ID", "WORD", "WORD_LINE_NUMBER"])
+    mat_all.append(["1-1-1", "Alpha", 1])
+    mat_all.append([" 1-1-2 ", "beta.", 2])
+    mat_wb.save(geco_mat_dir / "EnglishMaterial.xlsx")
+
+    rt_mat, texts_mat, passages_mat = load_geco(geco_mat_dir)
+    assert list(texts_mat["word"]) == ["Alpha", "beta."]
+    assert passages_mat["text_full"].iloc[0] == "Alpha beta."
+    assert bool(rt_mat.loc[rt_mat["word"] == "beta.", "is_line_initial"].iloc[0]) is True
+
+    # (c) Missing rt_first_pass column must raise KeyError.
+    geco_missing_rt_dir = tmp_path / "geco_missing_rt"
+    geco_missing_rt_dir.mkdir(parents=True)
+    wb_no_rt = openpyxl.Workbook()
+    ws_no_rt = wb_no_rt.active
+    assert ws_no_rt is not None
+    ws_no_rt.append(["PP_NR", "PART", "TRIAL", "WORD_ID", "WORD", "WORD_TOTAL_READING_TIME"])
+    ws_no_rt.append(["pp01", 1, 1, "1-1-1", "Word", 250])
+    wb_no_rt.save(geco_missing_rt_dir / "MonolingualReadingData.xlsx")
+
+    with pytest.raises(KeyError, match="rt_first_pass"):
+        load_geco(geco_missing_rt_dir)

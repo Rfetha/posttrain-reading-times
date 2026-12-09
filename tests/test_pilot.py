@@ -457,3 +457,120 @@ def test_run_pilot_cli_help() -> None:
     )
     assert "--gpu" in res.stdout
     assert "--skip-chat-pilot" in res.stdout
+
+
+def test_compare_prompt_modes_rejects_duplicate_keys() -> None:
+    from posttrain_rt.pilot import compare_prompt_modes
+
+    raw_dup = _make_scored_df(
+        [
+            ("provo", "p1", 0, "The", 1, 1.0),
+            ("provo", "p1", 0, "The", 1, 1.2),
+        ]
+    )
+    chat_ok = _make_scored_df([("provo", "p1", 0, "The", 1, 1.5)])
+
+    with pytest.raises(pd.errors.MergeError):
+        compare_prompt_modes(raw_dup, chat_ok)
+
+    with pytest.raises(ValueError):
+        compare_prompt_modes(chat_ok, raw_dup)
+
+
+def test_pilot_json_sanitizes_nan_and_inf_to_null(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import importlib.util
+
+    import posttrain_rt.pilot as pilot_mod
+    from posttrain_rt.pilot import dumps_strict_json
+
+    raw_text = dumps_strict_json(
+        {"a": float("nan"), "b": [1.0, float("inf"), float("-inf")], "c": {"d": 2.5}}
+    )
+    assert "NaN" not in raw_text and "Infinity" not in raw_text
+    assert json.loads(raw_text) == {"a": None, "b": [1.0, None, None], "c": {"d": 2.5}}
+
+    project_root = tmp_path / "repo"
+    processed_root = project_root / "data" / "processed"
+    outputs_root = project_root / "outputs"
+    processed_root.mkdir(parents=True)
+
+    def _fake_remote_inference(
+        *,
+        specs: Any,
+        corpora: Any,
+        prompt_mode: str,
+        processed_root: Path,
+        outputs_root: Path,
+        project_root: Path,
+        gpu: str,
+        force: bool,
+        extract_val_logits: bool,
+        colab_bin: str,
+    ) -> list[Path]:
+        del corpora, processed_root, project_root, gpu, force, extract_val_logits, colab_bin
+        written: list[Path] = []
+        for s in specs:
+            # Constant surprisal + word_id >= 5 yield NaN correlations & first5_mean_diff.
+            df = _make_scored_df(
+                [
+                    ("provo", "p1", 5, "x", 1, 2.0),
+                    ("provo", "p1", 6, "y", 1, 2.0),
+                ]
+            )
+            written.append(
+                _write_synthetic_provo_output(
+                    outputs_root,
+                    s.family,
+                    s.stage,
+                    prompt_mode,
+                    df,
+                    elapsed_sec=2.0,
+                    peak_vram_gb=float("nan"),
+                )
+            )
+        return written
+
+    monkeypatch.setattr(pilot_mod, "run_remote_inference", _fake_remote_inference)
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_pilot.py"
+    spec = importlib.util.spec_from_file_location("run_pilot_strict_json", script_path)
+    assert spec is not None and spec.loader is not None
+    run_pilot_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run_pilot_mod)
+
+    rc = run_pilot_mod.main(
+        [
+            "--project-root",
+            str(project_root),
+            "--processed-dir",
+            str(processed_root),
+            "--outputs-dir",
+            str(outputs_root),
+        ]
+    )
+    assert rc == 0
+
+    stdout_text = capsys.readouterr().out
+    tp_text = (outputs_root / "pilot" / "throughput_pilot.json").read_text(encoding="utf-8")
+    chat_text = (outputs_root / "pilot" / "chat_template_pilot.json").read_text(encoding="utf-8")
+
+    for text in (stdout_text, tp_text, chat_text):
+        assert "NaN" not in text
+        assert "Infinity" not in text
+
+    tp_data = json.loads(tp_text)
+    assert tp_data["runs"][0]["peak_vram_gb"] is None
+    assert tp_data["max_peak_vram_gb"] is None
+
+    chat_data = json.loads(chat_text)
+    base_metrics = chat_data["results"]["olmo2_7b/base"]
+    assert base_metrics["pearson_r"] is None
+    assert base_metrics["spearman_r"] is None
+    assert base_metrics["first5_mean_diff_bits"] is None
+
+    stdout_data = json.loads(stdout_text)
+    assert stdout_data["chat_results"]["olmo2_7b/base"]["pearson_r"] is None

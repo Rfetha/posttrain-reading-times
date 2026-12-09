@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import signal
@@ -40,6 +41,17 @@ _SESSION_LINE_RE = re.compile(r"^\s*\[(?!colab\])[^\]]+\]\s+\S+.*\|\s*Hardware:"
 _SHA256_HEX_LEN: int = 64
 _TRANSFER_RETRIES: int = 2
 _TRANSFER_RETRY_DELAY_SEC: float = 2.0
+DEFAULT_DOWNLOAD_CHUNK_SIZE_BYTES: int = 24 * 1024 * 1024
+_CHUNK_MARKER: str = "F1_CHUNKS_JSON:"
+_REQUIRED_VAL_NPZ_KEYS: tuple[str, ...] = (
+    "target_ids",
+    "logits_f16",
+    "target_log_prob_f32",
+    "corpus_idx",
+    "text_id_idx",
+    "word_id",
+)
+_VAL_ERR_BITS_THRESHOLD: float = 2e-2
 
 
 def sha256_file(path: Path) -> str:
@@ -118,14 +130,26 @@ def is_valid_manifest_output(
             or expected_tokens < 0
         ):
             return False
+        if "max_abs_err_bits" in manifest:
+            max_err = manifest["max_abs_err_bits"]
+            if (
+                isinstance(max_err, bool)
+                or not isinstance(max_err, (int, float))
+                or not math.isfinite(float(max_err))
+                or float(max_err) >= _VAL_ERR_BITS_THRESHOLD
+            ):
+                return False
         try:
             with np.load(artifact_path, allow_pickle=False) as npz:
-                if "target_ids" not in npz or "logits_f16" not in npz:
-                    return False
-                actual_tokens = int(npz["target_ids"].shape[0])
+                for key in _REQUIRED_VAL_NPZ_KEYS:
+                    if key not in npz:
+                        return False
+                    arr = npz[key]
+                    if arr.ndim < 1 or int(arr.shape[0]) != expected_tokens:
+                        return False
         except Exception:
             return False
-        return actual_tokens == expected_tokens
+        return True
 
     return True
 
@@ -231,13 +255,21 @@ class ColabSession:
     def __enter__(self) -> ColabSession:
         self._check_orphan_sessions()
         self._install_signal_handlers()
+        self._started = True
+        self._stopped = False
         try:
             self._run_colab(["new", "-s", self.session_name, "--gpu", self.gpu])
         except BaseException:
-            self._restore_signal_handlers()
+            try:
+                self.stop()
+            except subprocess.CalledProcessError:
+                logger.debug(
+                    "Best-effort stop after failed startup for %s returned non-zero.",
+                    self.session_name,
+                )
+            finally:
+                self._restore_signal_handlers()
             raise
-        self._started = True
-        self._stopped = False
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
@@ -359,28 +391,186 @@ class ColabSession:
         )
         self.exec_code(extract_code, timeout=60.0)
 
-    def download(self, remote_path: str, local_path: Path) -> None:
-        """Atomically download ``remote_path`` from the VM into ``local_path``."""
+    def _download_single_with_retry(self, remote_path: str, dest_path: Path) -> None:
         remote_api_path = _to_colab_contents_path(remote_path)
-        local_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_local = local_path.with_name(local_path.name + ".tmp")
-
         for attempt in range(_TRANSFER_RETRIES + 1):
-            tmp_local.unlink(missing_ok=True)
+            dest_path.unlink(missing_ok=True)
             try:
                 self._run_colab(
-                    ["download", "-s", self.session_name, remote_api_path, str(tmp_local)]
+                    ["download", "-s", self.session_name, remote_api_path, str(dest_path)]
                 )
-                os.replace(tmp_local, local_path)
                 return
             except subprocess.CalledProcessError:
-                tmp_local.unlink(missing_ok=True)
+                dest_path.unlink(missing_ok=True)
                 if attempt >= _TRANSFER_RETRIES:
                     raise
                 time.sleep(_TRANSFER_RETRY_DELAY_SEC)
             except BaseException:
-                tmp_local.unlink(missing_ok=True)
+                dest_path.unlink(missing_ok=True)
                 raise
+
+    @staticmethod
+    def _parse_chunk_manifest(stdout: str) -> dict[str, Any]:
+        lines = [line.strip() for line in stdout.splitlines() if line.strip()]
+        for line in reversed(lines):
+            if line.startswith(_CHUNK_MARKER):
+                payload = json.loads(line[len(_CHUNK_MARKER) :])
+                if isinstance(payload, dict):
+                    return payload
+        for line in reversed(lines):
+            if line.startswith("{"):
+                payload = json.loads(line)
+                if isinstance(payload, dict):
+                    return payload
+        raise RuntimeError(f"Failed to parse remote chunk manifest from stdout: {stdout!r}")
+
+    def _download_chunked(
+        self,
+        remote_path: str,
+        local_path: Path,
+        tmp_local: Path,
+        chunk_size_bytes: int,
+    ) -> None:
+        remote_abs_path = "/" + remote_path.lstrip("/")
+        chunk_dir = f"/content/_f1_dl_chunks_{uuid.uuid4().hex[:8]}"
+        split_code = (
+            "import hashlib, json, os\n"
+            f"src_path = {remote_abs_path!r}\n"
+            f"chunk_dir = {chunk_dir!r}\n"
+            f"chunk_size = {int(chunk_size_bytes)!r}\n"
+            "total_size = os.path.getsize(src_path)\n"
+            "os.makedirs(chunk_dir, exist_ok=True)\n"
+            "total_digest = hashlib.sha256()\n"
+            "chunks = []\n"
+            "with open(src_path, 'rb') as fh:\n"
+            "    idx = 0\n"
+            "    while True:\n"
+            "        remaining = chunk_size\n"
+            "        part_path = f'{chunk_dir}/part_{idx:04d}'\n"
+            "        part_digest = hashlib.sha256()\n"
+            "        part_size = 0\n"
+            "        first = fh.read(min(1 << 20, remaining))\n"
+            "        if not first:\n"
+            "            break\n"
+            "        with open(part_path, 'wb') as out:\n"
+            "            buf = first\n"
+            "            while buf:\n"
+            "                out.write(buf)\n"
+            "                part_digest.update(buf)\n"
+            "                total_digest.update(buf)\n"
+            "                part_size += len(buf)\n"
+            "                remaining -= len(buf)\n"
+            "                if remaining <= 0:\n"
+            "                    break\n"
+            "                buf = fh.read(min(1 << 20, remaining))\n"
+            "        chunks.append({\n"
+            "            'path': part_path,\n"
+            "            'sha256': part_digest.hexdigest(),\n"
+            "            'size': part_size,\n"
+            "        })\n"
+            "        idx += 1\n"
+            "meta = {\n"
+            "    'chunk_dir': chunk_dir,\n"
+            "    'total_size': total_size,\n"
+            "    'total_sha256': total_digest.hexdigest(),\n"
+            "    'chunks': chunks,\n"
+            "}\n"
+            f"print({_CHUNK_MARKER!r} + json.dumps(meta))\n"
+        )
+        chunk_tmp_files: list[Path] = []
+        try:
+            proc = self.exec_code(split_code, timeout=0.0)
+            meta = self._parse_chunk_manifest(proc.stdout or "")
+            chunks = meta.get("chunks")
+            if not isinstance(chunks, list):
+                raise RuntimeError(f"Invalid remote chunk manifest: {meta!r}")
+
+            expected_total_size = meta.get("total_size")
+            expected_total_sha = meta.get("total_sha256")
+            assembled_digest = hashlib.sha256()
+            assembled_size = 0
+
+            with tmp_local.open("wb") as out_fh:
+                for idx, entry in enumerate(chunks):
+                    if isinstance(entry, dict):
+                        chunk_remote = str(entry["path"])
+                        chunk_sha = entry.get("sha256")
+                        chunk_size = entry.get("size")
+                    elif isinstance(entry, (list, tuple)) and len(entry) >= 2:
+                        chunk_remote = str(entry[0])
+                        chunk_sha = entry[1]
+                        chunk_size = entry[2] if len(entry) > 2 else None
+                    else:
+                        raise RuntimeError(f"Invalid chunk entry in manifest: {entry!r}")
+
+                    chunk_local = local_path.with_name(f"{local_path.name}.part_{idx:04d}.tmp")
+                    chunk_tmp_files.append(chunk_local)
+                    self._download_single_with_retry(chunk_remote, chunk_local)
+
+                    actual_chunk_size = chunk_local.stat().st_size
+                    if chunk_size is not None and actual_chunk_size != int(chunk_size):
+                        raise RuntimeError(
+                            f"Chunk size mismatch for {chunk_remote}: "
+                            f"{actual_chunk_size} != {chunk_size}"
+                        )
+                    if isinstance(chunk_sha, str) and sha256_file(chunk_local) != chunk_sha:
+                        raise RuntimeError(f"Chunk SHA-256 mismatch for {chunk_remote}")
+
+                    with chunk_local.open("rb") as ch_fh:
+                        for block in iter(lambda: ch_fh.read(1 << 20), b""):
+                            out_fh.write(block)
+                            assembled_digest.update(block)
+                            assembled_size += len(block)
+                    chunk_local.unlink(missing_ok=True)
+
+            if expected_total_size is not None and assembled_size != int(expected_total_size):
+                raise RuntimeError(
+                    f"Reassembled size mismatch for {remote_abs_path}: "
+                    f"{assembled_size} != {expected_total_size}"
+                )
+            if (
+                isinstance(expected_total_sha, str)
+                and assembled_digest.hexdigest() != expected_total_sha
+            ):
+                raise RuntimeError(f"Reassembled SHA-256 mismatch for {remote_abs_path}")
+
+            os.replace(tmp_local, local_path)
+        finally:
+            tmp_local.unlink(missing_ok=True)
+            for chunk_local in chunk_tmp_files:
+                chunk_local.unlink(missing_ok=True)
+            cleanup_code = (
+                "import shutil\n"
+                f"shutil.rmtree({chunk_dir!r}, ignore_errors=True)\n"
+            )
+            try:
+                self.exec_code(cleanup_code, timeout=60.0)
+            except Exception:
+                logger.warning("Failed to clean up remote chunk dir %s.", chunk_dir)
+
+    def download(
+        self,
+        remote_path: str,
+        local_path: Path,
+        *,
+        chunked: bool = False,
+        chunk_size_bytes: int = DEFAULT_DOWNLOAD_CHUNK_SIZE_BYTES,
+    ) -> None:
+        """Atomically download ``remote_path`` from the VM into ``local_path``."""
+        if chunk_size_bytes <= 0:
+            raise ValueError(f"chunk_size_bytes must be positive, got {chunk_size_bytes}")
+        local_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_local = local_path.with_name(local_path.name + ".tmp")
+
+        if not chunked:
+            try:
+                self._download_single_with_retry(remote_path, tmp_local)
+                os.replace(tmp_local, local_path)
+            finally:
+                tmp_local.unlink(missing_ok=True)
+            return
+
+        self._download_chunked(remote_path, local_path, tmp_local, chunk_size_bytes)
 
 
 def _build_worker_exec_code(argv: Sequence[str], remote_code_dir: str = REMOTE_CODE_DIR) -> str:
@@ -401,6 +591,30 @@ def _build_worker_exec_code(argv: Sequence[str], remote_code_dir: str = REMOTE_C
     )
 
 
+def _log_remote_exec_output(
+    proc: subprocess.CompletedProcess[str] | None,
+    step_label: str,
+) -> None:
+    if proc is None:
+        return
+    for raw_line in (proc.stdout or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        upper = line.upper()
+        if "WARNING" in upper or "ERROR" in upper or "CRITICAL" in upper:
+            logger.warning("[remote %s] %s", step_label, line)
+    for raw_line in (proc.stderr or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        upper = line.upper()
+        if line.startswith("INFO ") and "WARNING" not in upper and "ERROR" not in upper:
+            logger.info("[remote %s] %s", step_label, line)
+        else:
+            logger.warning("[remote %s] %s", step_label, line)
+
+
 def _download_and_verify(
     session: ColabSession,
     remote_artifact: str,
@@ -412,8 +626,12 @@ def _download_and_verify(
     expected_family: str,
     expected_stage: str,
     expected_corpus: str | None = None,
+    chunked_artifact: bool = False,
 ) -> None:
-    session.download(remote_artifact, local_artifact)
+    if chunked_artifact:
+        session.download(remote_artifact, local_artifact, chunked=True)
+    else:
+        session.download(remote_artifact, local_artifact)
     session.download(remote_manifest, local_manifest)
     if not is_valid_manifest_output(
         local_artifact,
@@ -578,7 +796,14 @@ def run_remote_inference(
                 if is_final_step:
                     argv.append("--purge-hf-cache")
 
-                session.exec_code(_build_worker_exec_code(argv), timeout=0.0)
+                step_label = (
+                    f"{spec.family}/{spec.stage}/{step_corpus}"
+                    if step_corpus is not None
+                    else f"{spec.family}/{spec.stage}/val_logits"
+                )
+                logger.info("Executing remote worker step: %s", step_label)
+                proc = session.exec_code(_build_worker_exec_code(argv), timeout=0.0)
+                _log_remote_exec_output(proc, step_label)
 
                 if step_corpus is not None:
                     local_pq = local_inf_dir / f"{step_corpus}.parquet"
@@ -594,6 +819,7 @@ def run_remote_inference(
                         expected_stage=spec.stage,
                         expected_corpus=step_corpus,
                     )
+                    logger.info("Verified local artifact for %s: %s", step_label, local_pq.name)
                     produced_paths.append(local_pq)
 
                 if do_val:
@@ -608,7 +834,9 @@ def run_remote_inference(
                         prompt_mode,
                         expected_family=spec.family,
                         expected_stage=spec.stage,
+                        chunked_artifact=True,
                     )
+                    logger.info("Verified local artifact for %s: %s", step_label, local_npz.name)
                     produced_paths.append(local_npz)
 
     return produced_paths

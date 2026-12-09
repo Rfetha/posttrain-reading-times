@@ -6,6 +6,7 @@ import argparse
 import gc
 import json
 import logging
+import math
 import os
 import shutil
 import time
@@ -40,7 +41,18 @@ from posttrain_rt.inference import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_HF_CACHE_DIR: Path = Path("/root/.cache/huggingface/hub")
+def resolve_default_hf_cache_dir() -> Path:
+    """Resolve the Hugging Face hub cache directory from environment or home default."""
+    hf_hub_cache = os.environ.get("HF_HUB_CACHE", "").strip()
+    if hf_hub_cache:
+        return Path(hf_hub_cache).expanduser()
+    hf_home = os.environ.get("HF_HOME", "").strip()
+    if hf_home:
+        return Path(hf_home).expanduser() / "hub"
+    return Path.home() / ".cache" / "huggingface" / "hub"
+
+
+DEFAULT_HF_CACHE_DIR: Path = resolve_default_hf_cache_dir()
 
 _FAMILY_CHOICES: tuple[FamilyName, ...] = ("olmo2_7b", "olmo3_7b")
 _STAGE_CHOICES: tuple[StageName, ...] = ("base", "sft", "dpo", "rlvr")
@@ -82,15 +94,17 @@ def _release_cached_models() -> None:
         torch.cuda.empty_cache()
 
 
-def purge_hf_cache_dir(hf_cache_dir: Path = DEFAULT_HF_CACHE_DIR) -> None:
-    """Release loaded models/CUDA cache and remove ``hf_cache_dir`` if accessible."""
+def purge_hf_cache_dir(hf_cache_dir: Path | None = None) -> None:
+    """Release loaded models/CUDA cache and remove HF ``hub`` and sibling ``xet`` caches."""
     _release_cached_models()
-    try:
-        exists = hf_cache_dir.exists()
-    except PermissionError:
-        exists = False
-    if exists:
-        shutil.rmtree(hf_cache_dir)
+    hub_dir = hf_cache_dir if hf_cache_dir is not None else resolve_default_hf_cache_dir()
+    for cache_dir in (hub_dir, hub_dir.parent / "xet"):
+        try:
+            exists = cache_dir.exists()
+        except PermissionError:
+            exists = False
+        if exists:
+            shutil.rmtree(cache_dir)
 
 
 def _get_or_load_model(
@@ -204,8 +218,16 @@ def _extract_and_write_val_logits(
         stride=STRIDE,
     )
     max_err_val = meta["max_abs_err_bits"]
-    max_err = float(max_err_val) if isinstance(max_err_val, (int, float)) else 0.0
-    if max_err >= 2e-2:
+    if isinstance(max_err_val, (int, float, np.floating)) and not isinstance(max_err_val, bool):
+        max_err = float(max_err_val)
+    else:
+        max_err = 0.0
+    mean_err_val = meta["mean_abs_err_bits"]
+    if isinstance(mean_err_val, (int, float, np.floating)) and not isinstance(mean_err_val, bool):
+        mean_err = float(mean_err_val)
+    else:
+        mean_err = 0.0
+    if not math.isfinite(max_err) or max_err >= 2e-2:
         logger.warning(
             "Validation float16 roundtrip error %.5f bits exceeds 2e-2 threshold for %s/%s.",
             max_err,
@@ -241,8 +263,8 @@ def _extract_and_write_val_logits(
         "n_val_tokens": meta["n_val_tokens"],
         "corpus_names": meta["corpus_names"],
         "text_ids": meta["text_ids"],
-        "max_abs_err_bits": meta["max_abs_err_bits"],
-        "mean_abs_err_bits": meta["mean_abs_err_bits"],
+        "max_abs_err_bits": max_err,
+        "mean_abs_err_bits": mean_err,
         "sha256": artifact_sha,
         **_collect_runtime_metadata(elapsed),
     }
@@ -264,7 +286,7 @@ def run_worker(
     val_output_dir: Path | None = None,
     purge_hf_cache: bool = False,
     reuse_model_cache: bool = False,
-    hf_cache_dir: Path = DEFAULT_HF_CACHE_DIR,
+    hf_cache_dir: Path | None = None,
 ) -> list[Path]:
     """Load checkpoint, run requested corpus/validation passes, and optionally purge VM caches."""
     spec = get_checkpoint(family, stage)
@@ -332,7 +354,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--val-output-dir", type=Path, default=None)
     parser.add_argument("--purge-hf-cache", action="store_true")
     parser.add_argument("--reuse-model-cache", action="store_true")
-    parser.add_argument("--hf-cache-dir", type=Path, default=DEFAULT_HF_CACHE_DIR)
+    parser.add_argument("--hf-cache-dir", type=Path, default=None)
     return parser
 
 

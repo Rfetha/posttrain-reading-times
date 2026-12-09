@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal, cast
 
 from posttrain_rt.colab_runner import DEFAULT_COLAB_BIN
-from posttrain_rt.pilot import run_pilot
+from posttrain_rt.pilot import dumps_strict_json, run_pilot
 
 
 def _build_parser(default_root: Path) -> argparse.ArgumentParser:
@@ -80,7 +79,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         force=bool(args.force),
         colab_bin=str(args.colab_bin),
     )
-    print(json.dumps(summary, indent=2))
+    print(dumps_strict_json(summary))
     return 0
 
 

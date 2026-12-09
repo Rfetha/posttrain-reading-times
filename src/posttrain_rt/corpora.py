@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import logging
 import os
@@ -805,44 +806,99 @@ def _read_xlsx_selected_columns(
     xlsx_path: Path,
     desired_aliases: Mapping[str, Sequence[str]],
     preferred_sheet: str | None = None,
+    required_match_keys: Sequence[str] = (),
 ) -> pd.DataFrame:
     wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
     try:
-        sheet = wb.active
-        if preferred_sheet is not None:
-            for name in wb.sheetnames:
-                if name.strip().lower() == preferred_sheet.lower():
-                    sheet = wb[name]
-                    break
-        if sheet is None:
+        if not wb.sheetnames:
             raise ValueError(f"Workbook {xlsx_path} has no readable worksheet.")
 
-        rows_iter = sheet.iter_rows(values_only=True)
-        try:
-            header_raw = next(rows_iter)
-        except StopIteration as exc:
-            raise ValueError(f"Workbook {xlsx_path} worksheet is empty.") from exc
+        candidate_names: list[str]
+        preferred_matched = False
+        if preferred_sheet is not None:
+            target = preferred_sheet.strip().lower()
+            matched_pref = [n for n in wb.sheetnames if n.strip().lower() == target]
+            if matched_pref:
+                candidate_names = [matched_pref[0]]
+                preferred_matched = True
+            else:
+                candidate_names = list(wb.sheetnames)
+        else:
+            candidate_names = list(wb.sheetnames)
 
-        headers = [
-            str(h).strip() if h is not None else f"col_{i}"
-            for i, h in enumerate(header_raw)
-        ]
-        col_indices: dict[str, int] = {}
-        for canonical, aliases in desired_aliases.items():
-            matched = _find_col(headers, aliases, required=False)
-            if matched is not None:
-                col_indices[canonical] = headers.index(matched)
-
-        selected_items = list(col_indices.items())
-        records: list[tuple[object, ...]] = []
-        idx_tuple = tuple(idx for _, idx in selected_items)
-        for row in rows_iter:
-            if row is None or not any(v is not None for v in row):
+        sheet_infos: list[tuple[str, dict[str, int]]] = []
+        for name in candidate_names:
+            sheet = wb[name]
+            header_raw = next(sheet.iter_rows(values_only=True), None)
+            if header_raw is None:
                 continue
-            row_len = len(row)
-            records.append(tuple(row[i] if i < row_len else None for i in idx_tuple))
+            headers = [
+                str(h).strip() if h is not None else f"col_{i}"
+                for i, h in enumerate(header_raw)
+            ]
+            col_indices: dict[str, int] = {}
+            for canonical, aliases in desired_aliases.items():
+                matched = _find_col(headers, aliases, required=False)
+                if matched is not None:
+                    col_indices[canonical] = headers.index(matched)
+            sheet_infos.append((name, col_indices))
 
-        return pd.DataFrame.from_records(records, columns=[k for k, _ in selected_items])
+        if not sheet_infos:
+            raise ValueError(f"Workbook {xlsx_path} worksheet is empty.")
+
+        if preferred_matched:
+            selected_sheets = sheet_infos
+        else:
+            strict_matches = (
+                [
+                    (n, ci)
+                    for n, ci in sheet_infos
+                    if all(req in ci for req in required_match_keys)
+                ]
+                if required_match_keys
+                else []
+            )
+            if strict_matches:
+                selected_sheets = strict_matches
+            else:
+                any_matches = [(n, ci) for n, ci in sheet_infos if ci]
+                if not any_matches:
+                    raise ValueError(
+                        f"Workbook {xlsx_path} has no worksheet matching expected columns."
+                    )
+                selected_sheets = any_matches
+
+        all_cols = [
+            canonical
+            for canonical in desired_aliases
+            if any(canonical in ci for _, ci in selected_sheets)
+        ]
+
+        frames: list[pd.DataFrame] = []
+        for name, col_indices in selected_sheets:
+            sheet = wb[name]
+            rows_iter = sheet.iter_rows(values_only=True)
+            next(rows_iter, None)  # skip header row already inspected above
+            selected_items = list(col_indices.items())
+            idx_tuple = tuple(idx for _, idx in selected_items)
+            records: list[tuple[object, ...]] = []
+            for row in rows_iter:
+                if row is None or not any(v is not None for v in row):
+                    continue
+                row_len = len(row)
+                records.append(tuple(row[i] if i < row_len else None for i in idx_tuple))
+            if records:
+                frames.append(
+                    pd.DataFrame.from_records(records, columns=[k for k, _ in selected_items])
+                )
+
+        if not frames:
+            return pd.DataFrame(columns=all_cols)
+        df = frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
+        for col in all_cols:
+            if col not in df.columns:
+                df[col] = np.nan
+        return df.loc[:, all_cols]
     finally:
         wb.close()
 
@@ -894,7 +950,12 @@ def load_geco(
                 "line",
             ),
         },
+        required_match_keys=("subject_id", "raw_word_id"),
     )
+
+    for req in ("subject_id", "raw_word_id", "rt_first_pass"):
+        if req not in df.columns:
+            raise KeyError(f"GECO reading file missing required column mapping for {req!r}")
 
     material_path = raw_dir / "EnglishMaterial.xlsx"
     if ("word" not in df.columns or "line" not in df.columns) and material_path.exists():
@@ -906,16 +967,21 @@ def load_geco(
                 "line": ("WORD_LINE_NUMBER", "WORD_LINE", "LINE", "line"),
             },
             preferred_sheet="ALL",
+            required_match_keys=("raw_word_id",),
         )
         if "raw_word_id" in df.columns and "raw_word_id" in mat_df.columns:
-            mat_df = mat_df.drop_duplicates(subset=["raw_word_id"])
+            df = df.copy()
+            df["raw_word_id"] = df["raw_word_id"].astype(str).str.strip()
+            mat_df = mat_df[mat_df["raw_word_id"].notna()].copy()
+            mat_df["raw_word_id"] = mat_df["raw_word_id"].astype(str).str.strip()
+            mat_df = mat_df[mat_df["raw_word_id"] != ""].drop_duplicates(subset=["raw_word_id"])
             merge_cols = [
                 c for c in ("word", "line") if c in mat_df.columns and c not in df.columns
             ]
             if merge_cols:
                 df = df.merge(mat_df[["raw_word_id", *merge_cols]], on="raw_word_id", how="left")
 
-    for req in ("subject_id", "raw_word_id", "word"):
+    for req in ("subject_id", "raw_word_id", "rt_first_pass", "word"):
         if req not in df.columns:
             raise KeyError(f"GECO reading file missing required column mapping for {req!r}")
 
@@ -941,9 +1007,7 @@ def load_geco(
 
     staged = _build_eye_tracking_staged(
         work,
-        fp_series=work["rt_first_pass"] if "rt_first_pass" in work.columns else pd.Series(
-            np.nan, index=work.index
-        ),
+        fp_series=work["rt_first_pass"],
         gp_series=work["rt_go_past"] if "rt_go_past" in work.columns else None,
         tot_series=work["rt_total"] if "rt_total" in work.columns else None,
         skip_series=work["skipped"] if "skipped" in work.columns else None,
@@ -1051,7 +1115,13 @@ def load_natural_stories(
             raise FileNotFoundError(f"No processed_RTs.tsv found in {raw_dir}")
         rt_path = tsvs[0]
 
-    raw = pd.read_csv(rt_path, sep="\t", keep_default_na=False, low_memory=False)
+    raw = pd.read_csv(
+        rt_path,
+        sep="\t",
+        keep_default_na=False,
+        low_memory=False,
+        quoting=csv.QUOTE_NONE,
+    )
     subj_col = _find_col(raw.columns, ["WorkerId", "worker_id", "subject_id"])
     text_col = _find_col(raw.columns, ["item", "text_id", "story_id"])
     zone_col = _find_col(raw.columns, ["zone", "word_id", "word_num"])
@@ -1068,11 +1138,18 @@ def load_natural_stories(
     canonical_texts: pd.DataFrame | None = None
     tok_path = raw_dir / "all_stories.tok"
     if tok_path.exists():
-        tok_df = pd.read_csv(tok_path, sep="\t", keep_default_na=False, low_memory=False)
+        tok_df = pd.read_csv(
+            tok_path,
+            sep="\t",
+            keep_default_na=False,
+            low_memory=False,
+            quoting=csv.QUOTE_NONE,
+        )
         t_item_col = _find_col(tok_df.columns, ["item", "text_id"])
         t_zone_col = _find_col(tok_df.columns, ["zone", "word_id"])
         t_word_col = _find_col(tok_df.columns, ["word", "token"])
         assert t_item_col and t_zone_col and t_word_col
+        tok_df = tok_df[tok_df[t_word_col].notna()].copy()
         tok_clean = pd.DataFrame(
             {
                 "_text": _clean_id_series(tok_df[t_item_col]),
@@ -1114,6 +1191,7 @@ def load_natural_stories(
     else:
         if word_col is None:
             raise KeyError("Natural Stories missing 'word' column and all_stories.tok not found.")
+        work = work[work[word_col].notna()].copy()
         work["_word"] = work[word_col].astype(str).str.strip()
         work = work[work["_word"] != ""].copy()
         work = _normalize_word_ids(work, "_text", ["_zone"])

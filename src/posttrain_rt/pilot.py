@@ -40,6 +40,26 @@ _REQUIRED_COMPARE_COLS: tuple[str, ...] = (
 )
 
 
+def _sanitize_json_value(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {k: _sanitize_json_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_json_value(v) for v in value]
+    if isinstance(value, np.floating):
+        f_val = float(value)
+        return f_val if math.isfinite(f_val) else None
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    return value
+
+
+def dumps_strict_json(payload: Any) -> str:
+    """Serialize ``payload`` to strict RFC 8259 JSON, converting NaN/Inf to ``null``."""
+    return json.dumps(_sanitize_json_value(payload), indent=2, allow_nan=False)
+
+
 def _write_text_atomic(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_name(path.name + ".tmp")
@@ -97,6 +117,7 @@ def compare_prompt_modes(raw_df: pd.DataFrame, chat_df: pd.DataFrame) -> dict[st
         on=["corpus", "text_id", "word_id"],
         how="inner",
         suffixes=("_raw", "_chat"),
+        validate="one_to_one",
     )
 
     s_raw = merged["surprisal_t1_00_raw"].to_numpy(dtype=np.float64)
@@ -291,7 +312,7 @@ def run_pilot(
         outputs_root=outputs_root,
     )
     throughput_path = pilot_dir / "throughput_pilot.json"
-    _write_text_atomic(throughput_path, json.dumps(throughput_summary, indent=2) + "\n")
+    _write_text_atomic(throughput_path, dumps_strict_json(throughput_summary) + "\n")
 
     summary: dict[str, Any] = {
         "corpus": PILOT_CORPUS,
@@ -320,7 +341,7 @@ def run_pilot(
         chat_md_path = pilot_dir / "chat_template_pilot.md"
         _write_text_atomic(
             chat_json_path,
-            json.dumps({"corpus": PILOT_CORPUS, "results": chat_results}, indent=2) + "\n",
+            dumps_strict_json({"corpus": PILOT_CORPUS, "results": chat_results}) + "\n",
         )
         _write_text_atomic(chat_md_path, render_chat_pilot_markdown(chat_results))
 
