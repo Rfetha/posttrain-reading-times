@@ -49,7 +49,7 @@
   - Dataclasses: `CheckpointSpec` (frozen), `CleaningConfig` (frozen)
   - Functions: `get_checkpoint(family: FamilyName, stage: StageName) -> CheckpointSpec`, `iter_checkpoints(family: FamilyName | None = None, stage: StageName | None = None) -> list[CheckpointSpec]`, `temp_col_suffix(temp: float) -> str` (e.g. `1.0 -> "t1_00"`, `0.5 -> "t0_50"`), `relpath_clean(path: Path, root: Path) -> str` (guarantees relative POSIX path for double-blind manifests).
 
-- [ ] **Step 1: Install approved packages into `/home/ersoy/code/global_venv` and update `pyproject.toml`**
+- [x] **Step 1: Install approved packages into `/home/ersoy/code/global_venv` and update `pyproject.toml`**
 
 Run:
 ```bash
@@ -58,7 +58,7 @@ Run:
 Expected: exit 0; `/home/ersoy/code/global_venv/bin/python -c "import matplotlib, openpyxl, rdata"` exits 0.
 Add `"wordfreq"`, `"matplotlib"`, `"openpyxl"`, `"rdata"`, `"requests"` to `dependencies` in `pyproject.toml`.
 
-- [ ] **Step 2: Write the failing test in `tests/test_config.py`**
+- [x] **Step 2: Write the failing test in `tests/test_config.py`**
 
 ```python
 from pathlib import Path
@@ -112,16 +112,16 @@ def test_cleaning_config_defaults_and_relpath_clean(tmp_path: Path) -> None:
         relpath_clean(Path("/etc/hosts"), tmp_path)
 ```
 
-- [ ] **Step 3: Run test to verify it fails**
+- [x] **Step 3: Run test to verify it fails**
 
 Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_config.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.config'`.
 
-- [ ] **Step 4: Implement `src/posttrain_rt/config.py`**
+- [x] **Step 4: Implement `src/posttrain_rt/config.py`**
 
 Implement all types, frozen dataclasses, the 8 verified `CheckpointSpec` records from Spec Section 2 (including `chat_family`: `"none"` for base, `"tulu3"` for OLMo-2 post-trained, `"chatml"` for Olmo-3 post-trained), `CleaningConfig`, `get_checkpoint`, `iter_checkpoints`, `temp_col_suffix`, and `relpath_clean` (uses `path.resolve().relative_to(root.resolve()).as_posix()` and rejects paths outside `root`).
 
-- [ ] **Step 5: Run tests, ruff, and mypy**
+- [x] **Step 5: Run tests, ruff, and mypy**
 
 Run:
 ```bash
@@ -131,7 +131,7 @@ Run:
 ```
 Expected: all PASS, 0 errors.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add pyproject.toml src/posttrain_rt/config.py tests/test_config.py
@@ -163,7 +163,7 @@ git commit -m "feat: add checkpoint registry, constants, and cleaning config"
   - `build_validation_subset(texts_by_corpus: Mapping[str, pd.DataFrame], passages_by_corpus: Mapping[str, pd.DataFrame], seed: int = 42, target_words_per_corpus: int = 380) -> tuple[pd.DataFrame, pd.DataFrame]` — selects contiguous passage prefixes starting at `word_id == 0` per corpus, returning `(val_texts_df, val_passages_df)`.
   - `prepare_all_corpora(raw_root: Path, processed_root: Path, diagnostics_root: Path, project_root: Path, corpora: Sequence[CorpusName] = OPEN_CORPORA, cfg: CleaningConfig = CleaningConfig(), download: bool = True, force: bool = False) -> dict[str, object]` — writes `{corpus}_{rt,texts,passages}.parquet`, `validation_subset.parquet`, `validation_passages.parquet`, `corpora_manifest.json`, and `corpora_summary.csv`.
 
-- [ ] **Step 1: Write the failing tests in `tests/test_corpora.py`**
+- [x] **Step 1: Write the failing tests in `tests/test_corpora.py`**
 
 Include tests verifying:
 1. `test_strip_edge_punct_unicode_and_internal_marks`: `"(don't)," -> ("don't", 1, 6)`, `"“well-known”—" -> ("well-known", 1, 11)`, `"..." -> ("", 0, 0)`.
@@ -173,16 +173,16 @@ Include tests verifying:
 5. `test_build_validation_subset_starts_at_word_zero_and_deterministic`: deterministic across two calls with `seed=42`, every `(corpus, text_id)` slice starts at `word_id == 0` and is contiguous `0..k-1`.
 6. `test_download_corpus_cleans_part_file_on_network_error`: monkeypatch `requests.get` to raise `ConnectionError`; assert no `.part` file remains.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_corpora.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.corpora'`.
 
-- [ ] **Step 3: Implement `src/posttrain_rt/corpora.py` and `scripts/prepare_corpora.py`**
+- [x] **Step 3: Implement `src/posttrain_rt/corpora.py` and `scripts/prepare_corpora.py`**
 
 Implement the exact schemas from Spec Section 4.2, clean Unicode `P*` stripping (`unicodedata.category(ch).startswith("P")`), OSF v2 API recursive file lookup for Provo & MECO-EN, `openpyxl` reader for GECO, `rdata` reader for MECO-EN (`lang == "en"`), GitHub reader for Natural Stories, Dundee missing/empty fallback, deterministic validation subset builder, `corpora_manifest.json` (with relative paths via `relpath_clean`), `corpora_summary.csv`, and CLI `scripts/prepare_corpora.py [--corpora ...] [--rt-metric first_pass|go_past|total] [--no-download] [--force]`.
 
-- [ ] **Step 4: Run tests, ruff, and mypy**
+- [x] **Step 4: Run tests, ruff, and mypy**
 
 Run:
 ```bash
@@ -192,7 +192,7 @@ Run:
 ```
 Expected: all PASS, 0 errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/posttrain_rt/corpora.py scripts/prepare_corpora.py tests/test_corpora.py
@@ -218,7 +218,7 @@ git commit -m "feat: add corpus downloaders, unified RT/text schema, and validat
   - `plan_sliding_windows(total_len: int, prefix_len: int, max_len: int = MAX_LEN, stride: int = STRIDE) -> list[WindowSpec]`
   - `align_passage_words(passage_text: str, words_df: pd.DataFrame, tokenizer: PreTrainedTokenizerBase) -> PassageAlignment`
 
-- [ ] **Step 1: Write the failing tests in `tests/test_token_align.py`**
+- [x] **Step 1: Write the failing tests in `tests/test_token_align.py`**
 
 Include tests verifying:
 1. `test_plan_sliding_windows_exact_once_coverage`: for `passage_len` in `[1, 10, 2047, 2048, 2049, 4500]` and `prefix_len` in `[1, 25]`, assert every target index in `range(prefix_len, prefix_len + passage_len)` is covered **strictly once**, every window satisfies `end - start <= max_len`, `score_from >= start + 1`, and window 0 starts at `0` while windows `k >= 1` do not re-prepend prefix. Assert `ValueError` if `prefix_len >= max_len - stride`.
@@ -230,16 +230,16 @@ Include tests verifying:
    - `minimal_chat` on `Olmo-3-7B-Instruct` decodes with `<|im_start|>` and `<|im_end|>` and asserts `"<functions>" not in decoded`.
    - Real alignment on `"Hello, (don't) stop!"` excludes `,`, `(`, `)`, `!` from word subtoken lists while keeping `don't` subtokens.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_token_align.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.token_align'`.
 
-- [ ] **Step 3: Implement `src/posttrain_rt/token_align.py`**
+- [x] **Step 3: Implement `src/posttrain_rt/token_align.py`**
 
 Implement `build_prompt_prefix`, `plan_sliding_windows`, and `align_passage_words`. Use `tokenizer(passage_text, add_special_tokens=False, return_offsets_mapping=True)`. A subtoken with offset `(ts, te)` is assigned to word $i$ if `max(ts, core_start) < min(te, core_end)` (strict non-empty overlap with core word span); `punctuation_merged[i]` is `True` if any assigned subtoken extends outside `[core_start, core_end)` into a non-whitespace character (so leading space `Ġ` does NOT trigger `punctuation_merged`, while merged edge punctuation like `world.` DOES).
 
-- [ ] **Step 4: Run tests, ruff, and mypy**
+- [x] **Step 4: Run tests, ruff, and mypy**
 
 Run:
 ```bash
@@ -249,7 +249,7 @@ Run:
 ```
 Expected: all PASS, 0 errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/posttrain_rt/token_align.py tests/test_token_align.py
@@ -272,7 +272,7 @@ git commit -m "feat: add sliding window planner, prompt prefix builder, and Kieg
   - `score_corpus(model: PreTrainedModel, tokenizer: PreTrainedTokenizerBase, spec: CheckpointSpec, texts_df: pd.DataFrame, passages_df: pd.DataFrame, prompt_mode: PromptMode, t_grid: Sequence[float] = T_GRID, chunk_size: int = 256, max_len: int = MAX_LEN, stride: int = STRIDE) -> pd.DataFrame` — returns exact Spec Section 4.2.3 schema (`corpus`, `text_id`, `word_id`, `word`, `n_subtokens`, `punctuation_merged`, `surprisal_t*`, `entropy_first_t*`, `entropy_mean_t*`, plus `window_boundary: bool` marking whether any subtoken of the word was scored at a sliding-window seam `score_from` for WP2.2 spike audit).
   - `extract_validation_logits(model: PreTrainedModel, tokenizer: PreTrainedTokenizerBase, spec: CheckpointSpec, val_texts_df: pd.DataFrame, val_passages_df: pd.DataFrame, prompt_mode: PromptMode, max_len: int = MAX_LEN, stride: int = STRIDE) -> tuple[dict[str, np.ndarray], dict[str, object]]` — returns arrays (`logits_f16`, `target_ids`, `target_log_prob_f32`, `corpus_idx`, `text_id_idx`, `word_id`) and metadata dict (`corpus_names`, `text_ids`, `max_abs_err_bits`, `mean_abs_err_bits`, `n_val_tokens`).
 
-- [ ] **Step 1: Write the failing tests in `tests/test_inference.py`**
+- [x] **Step 1: Write the failing tests in `tests/test_inference.py`**
 
 Include tests using a tiny random `Olmo2Config(vocab_size=256, hidden_size=32, intermediate_size=64, num_hidden_layers=2, num_attention_heads=2)` CPU model and deterministic mock fast tokenizer:
 1. `test_compute_t_grid_metrics_exact_bit_math_and_chunk_equivalence`: compare `compute_t_grid_metrics_from_logits` at `chunk_size=256` and `chunk_size=3` against manual `float32` `F.log_softmax(z / T, dim=-1) / math.log(2)` for `surprisal` and `entropy`; assert max diff `< 1e-5`.
@@ -280,16 +280,16 @@ Include tests using a tiny random `Olmo2Config(vocab_size=256, hidden_size=32, i
 3. `test_score_corpus_schema_sliding_window_and_empty_subtokens`: run `score_corpus` with `max_len=16, stride=4` on a multi-window passage containing a standalone `"..."` word row; assert exact 70-column schema (key + `n_subtokens` + `punctuation_merged` + `window_boundary` + 3×21 float32 columns), `NaN` on `"..."`, and `surprisal_t1_00` finite & positive on real words.
 4. `test_extract_validation_logits_precision_and_word_roundtrip`: run `extract_validation_logits`, reconstruct word surprisal at `T=1.0` from `logits_f16.astype(np.float32)` grouped by `(corpus_idx, text_id_idx, word_id)`, assert `meta["max_abs_err_bits"] < 2e-2` and reconstructed word surprisal matches `score_corpus` within `< 2e-2` bits.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_inference.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.inference'`.
 
-- [ ] **Step 3: Implement `src/posttrain_rt/inference.py`**
+- [x] **Step 3: Implement `src/posttrain_rt/inference.py`**
 
 Implement `load_model_and_tokenizer`, `compute_t_grid_metrics_from_logits`, `score_corpus`, and `extract_validation_logits` strictly in `float32` for `log_softmax` and entropy in bits (`LN2 = math.log(2.0)`). Never accumulate full-vocab logits across a corpus — only inside `extract_validation_logits` for the ~2,000-token validation subset.
 
-- [ ] **Step 4: Run tests, ruff, and mypy**
+- [x] **Step 4: Run tests, ruff, and mypy**
 
 Run:
 ```bash
@@ -299,7 +299,7 @@ Run:
 ```
 Expected: all PASS, 0 errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/posttrain_rt/inference.py tests/test_inference.py
@@ -327,7 +327,7 @@ git commit -m "feat: add single-pass bf16/float32 T-grid inference and validatio
     - `run_remote_inference(specs: Sequence[CheckpointSpec], corpora: Sequence[CorpusName], prompt_mode: PromptMode, processed_root: Path, outputs_root: Path, project_root: Path, gpu: Literal["L4", "A100"] = "L4", force: bool = False, extract_val_logits: bool = True, colab_bin: str = "/home/ersoy/code/global_venv/bin/colab") -> list[Path]` — skips only pairs passing `is_valid_manifest_output`; downloads each `(checkpoint, corpus)` Parquet + manifest immediately after it completes; purges VM HF cache after each checkpoint finishes all corpora + val logits.
   - `scripts/run_inference.py`: CLI `--prompt-mode raw|minimal_chat [--family olmo2_7b|olmo3_7b|all] [--stage base|sft|dpo|rlvr|all] [--corpora ...] [--gpu L4|A100] [--force]`.
 
-- [ ] **Step 1: Write the failing tests in `tests/test_colab_runner.py`**
+- [x] **Step 1: Write the failing tests in `tests/test_colab_runner.py`**
 
 Include tests verifying:
 1. `test_colab_session_always_stops_on_normal_exit_and_exception`: mock `subprocess.run`; verify `colab new -s ... --gpu L4` and `colab stop -s ...` are called in order both on normal exit and when body raises `RuntimeError`.
@@ -335,16 +335,16 @@ Include tests verifying:
 3. `test_is_valid_manifest_output_detects_corruption_and_prompt_mismatch`: write valid Parquet + matching SHA-256 manifest → returns `True`; mutate 1 byte of Parquet → returns `False`; mismatch `prompt_mode` → returns `False`; verify manifest JSON contains no `/home/` or `ersoy` substrings.
 4. `test_run_remote_inference_resumes_valid_and_reruns_corrupt_and_purges_cache`: mock `ColabSession`; seed 1 valid `(olmo2_7b, base, provo)` pair and 1 corrupt `(olmo2_7b, base, geco)` pair; verify `provo` is skipped, `geco` is executed and downloaded immediately, and `--purge-hf-cache` is passed on the checkpoint's final remote call.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_colab_runner.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.colab_runner'`.
 
-- [ ] **Step 3: Implement `colab_worker.py`, `colab_runner.py`, and `scripts/run_inference.py`**
+- [x] **Step 3: Implement `colab_worker.py`, `colab_runner.py`, and `scripts/run_inference.py`**
 
 Ensure `ColabSession.upload` packages `src/posttrain_rt` cleanly (e.g., tar.gz extracted to `/content/f1_work/code` and added to `PYTHONPATH`) and `ensure_olmo3_support()` checks `from transformers.models.olmo3 import Olmo3ForCausalLM` on the VM and runs `colab install "transformers>=5.0.0,<6" accelerate pyarrow` only if missing. Never write absolute user paths into manifests.
 
-- [ ] **Step 4: Run tests, ruff, and mypy**
+- [x] **Step 4: Run tests, ruff, and mypy**
 
 Run:
 ```bash
@@ -354,7 +354,7 @@ Run:
 ```
 Expected: all PASS, 0 errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/posttrain_rt/colab_worker.py src/posttrain_rt/colab_runner.py scripts/run_inference.py tests/test_colab_runner.py
@@ -377,20 +377,20 @@ git commit -m "feat: add Colab worker, stateless orchestrator with resume/stop g
   - `render_chat_pilot_markdown(results: Mapping[str, Mapping[str, float]]) -> str` — renders a clean, double-blind Markdown comparison table for the WP1.4 human approval gate.
   - `scripts/run_pilot.py [--gpu L4|A100] [--skip-chat-pilot]`: runs Colab L4 pilot on Provo for `OLMo-2` (`base`, `rlvr`) and `Olmo-3` (`base`, `rlvr`) under `raw` and `minimal_chat`, writing `outputs/pilot/throughput_pilot.json`, `outputs/pilot/chat_template_pilot.json`, and `outputs/pilot/chat_template_pilot.md`.
 
-- [ ] **Step 1: Write the failing test in `tests/test_pilot.py`**
+- [x] **Step 1: Write the failing test in `tests/test_pilot.py`**
 
 Test `compare_prompt_modes` on synthetic `raw_df` and `chat_df` (verifying exact `pearson_r == 1.0`, `mean_surprisal_diff_bits == 0.5`, `first5_mean_diff_bits == 0.5`, word vs token PPL formulas) and verify `render_chat_pilot_markdown` outputs a Markdown table containing all 4 pilot rows with zero personal paths/usernames.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_pilot.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.pilot'`.
 
-- [ ] **Step 3: Implement `src/posttrain_rt/pilot.py` and `scripts/run_pilot.py`**
+- [x] **Step 3: Implement `src/posttrain_rt/pilot.py` and `scripts/run_pilot.py`**
 
 Use `scipy.stats.pearsonr` and `scipy.stats.spearmanr` on aligned non-NaN rows (`surprisal_t1_00`), compute both word-level and token-level PPL, and wire `scripts/run_pilot.py` to `run_remote_inference` targeting `provo` into `outputs/pilot/runs/{prompt_mode}/`.
 
-- [ ] **Step 4: Run tests, ruff, and mypy**
+- [x] **Step 4: Run tests, ruff, and mypy**
 
 Run:
 ```bash
@@ -400,7 +400,7 @@ Run:
 ```
 Expected: all PASS, 0 errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/posttrain_rt/pilot.py scripts/run_pilot.py tests/test_pilot.py
@@ -426,7 +426,7 @@ git commit -m "feat: add WP1.1 throughput and WP1.4 chat-template pilot comparis
   - `build_cleaning_audit(rt_df: pd.DataFrame, inf_df: pd.DataFrame | None, out_path: Path, cfg: CleaningConfig = CleaningConfig(), max_rows: int = 500) -> pd.DataFrame` — selects suspicious rows (`has_attached_punct`, `has_non_alpha`, `is_oov_freq`, `punctuation_merged`, or non-NaN `RT < min_rt_ms` / `RT > max_rt_ms`), caps at `max_rows`, saves CSV.
   - `scripts/run_diagnostics.py [--inference-dir outputs/inference] [--processed-dir data/processed] [--out-dir outputs/diagnostics]`.
 
-- [ ] **Step 1: Write the failing tests in `tests/test_diagnostics.py`**
+- [x] **Step 1: Write the failing tests in `tests/test_diagnostics.py`**
 
 Create synthetic `outputs/inference/{family}/{stage}/{corpus}.parquet` and `rt_df` fixtures and assert:
 1. `compute_stage_summaries` matches hand-calculated `ppl_word` and `ppl_token` (specifically verifying `ppl_word != ppl_token` when `n_subtokens > 1`).
@@ -434,16 +434,16 @@ Create synthetic `outputs/inference/{family}/{stage}/{corpus}.parquet` and `rt_d
 3. `build_spike_audit` catches an injected `n_subtokens == 0` row and an injected `window_boundary=True` +5σ spike row.
 4. `build_cleaning_audit` captures `has_attached_punct`, `punctuation_merged`, `is_oov_freq`, and out-of-range RT rows, enforces `len(out) <= max_rows`, and contains zero `/home/` paths.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_diagnostics.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.diagnostics'`.
 
-- [ ] **Step 3: Implement `src/posttrain_rt/diagnostics.py` and `scripts/run_diagnostics.py`**
+- [x] **Step 3: Implement `src/posttrain_rt/diagnostics.py` and `scripts/run_diagnostics.py`**
 
 Force `matplotlib.use("Agg")` before importing `pyplot` so headless WSL2 runs cleanly without display errors.
 
-- [ ] **Step 4: Run full local test suite, ruff, and mypy**
+- [x] **Step 4: Run full local test suite, ruff, and mypy**
 
 Run:
 ```bash
@@ -453,7 +453,7 @@ Run:
 ```
 Expected: ALL tests PASS, 0 lint errors, 0 mypy errors.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/posttrain_rt/diagnostics.py scripts/run_diagnostics.py tests/test_diagnostics.py
