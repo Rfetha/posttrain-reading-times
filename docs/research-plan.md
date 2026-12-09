@@ -11,6 +11,16 @@
 - **Hedef:** Mühendislik değil, **araştırma makalesi** (bilişsel bilim, hesaplamalı psikodilbilim ve öğrenme bilimi mekanları).
 - **Kısıt:** İnsan deneyi yok. Yalnızca **açık veri + yapay zekâ**, bilgisayar ortamında; tüm kod, figür ve makale çıktılarında **çift kör hijyen** zorunlu.
 
+## Güncel Proje Durumu
+
+- **Mevcut Faz:** **Wave 1 (Faz 1–2: WP1.1–WP2.3) TAMAMLANDI** ve `main` dalına birleştirildi (`dd63f1b`; 84/84 `pytest` + `ruff` + `mypy` yeşil). Şu an Wave 1 bilimsel analiz/tartışma aşamasındayız (`docs/wave1-findings.md`); sırada **Wave 2 (WP3.1–WP5.3)** tasarım ve uygulaması var.
+- **Tamamlanan Çekirdek Çıktılar:**
+  - 4 aktif korpus (`provo`, `geco`, `meco_en`, `natural_stories` — Dundee 72s yedek moduyla) + sabit `wordfreq` `log_freq` (`data/processed/corpora_manifest.json`).
+  - WP1.4 pilotu sonrası `--prompt-mode raw` (`BOS_TOKEN_ID = 100257`) kilitlendi (`minimal_chat` Provo duyarlılık kontrolü olarak tutuldu; `outputs/pilot/chat_template_pilot.md`).
+  - Uzak GPU olarak **Modal** (`--backend modal --gpu auto`, A100-40GB / L4, tam `bf16`) birincil hat olarak çalıştırıldı (Google Colab yedek); 8 checkpoint × 4 korpus = 32/32 Parquet + 8/8 `val_logits.npz` (`max_abs_err_bits = 0.0`) ve WP2.2–WP2.3 diagnostikleri (`outputs/diagnostics/ppl_by_stage.png`, `outputs/diagnostics/entropy_by_stage.png`, `outputs/diagnostics/spike_audit.csv`, 4× `cleaning_audit_*.csv`) üretildi.
+- **Wave 1'den Öne Çıkan İlk Sinyaller (`docs/wave1-findings.md`):** Her iki ailede ve 4 korpusta `Base → SFT → DPO → RLVR` boyunca PPL monoton artarken $H(P)$ monoton düşüyor; OLMo-3'te Base → SFT sıçraması ve RLVR etkisi OLMo-2'den belirgin biçimde daha sert; 21-$T$ ızgarası + `val_logits.npz` hiçbir $T$ değerinin post-trained PPL'yi Base'e geri döndüremediğini gösteriyor (çift-yönlü $T_{\text{eq}}$ zorunlu); MECO-EN `rt_go_past == 0.0` (%38.6) Wave 2 ikincil ölçütleri öncesi kontrol edilecek.
+- **Aktif Sıradaki Adımlar:** (1) Wave 1 analiz turunun tamamlanması → (2) Wave 2 (WP3–WP5) spec & plan kilidi → (3) Yeni Wave 2 dalında LME/CV, $T^*$/$T_{\text{eq}}$ ve yapı bazlı analizler.
+
 ## Temel İlke ve Konumlandırma Kalkanı
 
 - **Ana Bilişsel Soru:** Hedeflenen mekanlar (CogSci, CMCL, TACL, Cognitive Science, JML…) "modelin çıktısını iyileştirdik" sonucunu değil, **insan bilişi hakkında bir iddiayı** ödüllendirir. Çalışma şu soruya doğrudan cevap vermelidir:
@@ -63,17 +73,17 @@ SFT → DPO → RLVR aşamalarından hangisi LLM surprisal'ının insan okuma s�
 ### 1.1 Modeller, Checkpoint Zincirleri ve Donanım/Hassasiyet Politikası
 
 - **Ana zincir — OLMo 2 7B ([OLMo-2 Koleksiyonu](https://huggingface.co/collections/allenai/olmo-2)):** `allenai/OLMo-2-1124-7B` (Base) $\rightarrow$ `OLMo-2-1124-7B-SFT` $\rightarrow$ `OLMo-2-1124-7B-DPO` $\rightarrow$ `OLMo-2-1124-7B-Instruct` (RLVR). *(4 checkpoint)*
-- **Çapraz-nesil replikasyon zinciri — Olmo 3 7B ([AllenAI HuggingFace](https://huggingface.co/allenai)):** `allenai/Olmo-3-7B` (Base) $\rightarrow$ `Olmo-3-7B-Instruct-SFT` $\rightarrow$ `Olmo-3-7B-Instruct-DPO` $\rightarrow$ `Olmo-3-7B-Instruct` (RLVR). *(4 checkpoint; tam HF repo kimlikleri WP1.1'de teyit edilip config'e sabitlenir.)*
+- **Çapraz-nesil replikasyon zinciri — Olmo 3 7B ([AllenAI HuggingFace](https://huggingface.co/allenai)):** ~~`allenai/Olmo-3-7B`~~ `allenai/Olmo-3-1025-7B` (Base) $\rightarrow$ `Olmo-3-7B-Instruct-SFT` $\rightarrow$ `Olmo-3-7B-Instruct-DPO` $\rightarrow$ `Olmo-3-7B-Instruct` (RLVR). *(✅ 8 HF repo kimliğinin tamamı WP1.1'de doğrulandı ve `src/posttrain_rt/config.py` içinde kilitlendi.)*
 - **CogSci kapsam kilidi:** Toplam **8 ana checkpoint** (2 aile × 4 aşama).
 - **Donanım ve hassasiyet kalkanı:** Yerel RTX 5070 Ti Laptop **12 GB VRAM** taşır; 7B `bf16` ağırlıklar ~14 GB tutar. Kuantizasyon (4-bit/8-bit) logit ve surprisal dağılımını kaydırabileceği için **ana deneylerde kuantizasyon yasaktır**.
-  - **Birincil koşu:** **Google Colab (`google-colab-cli`, Google AI Pro)** — **L4 (24 GB VRAM)** (7B `bf16` ~14 GB + KV/aktivasyonlar rahat sığar, hesaplama birimi maliyeti düşük) veya **A100 (40–80 GB VRAM)** (hızlı batch çıkarım). Standart akış: `colab new --gpu L4` $\rightarrow$ `colab exec` / `colab run` $\rightarrow$ `colab download` $\rightarrow$ `colab stop`.
-  - **Kayıpsız yedek:** Colab kotası/erişimi kesilirse yerel makinede `device_map="auto"` ile `bf16` CPU offload (hız/verim WP1.1 pilotuyla doğrulanır).
+  - **Birincil koşu:** ~~**Google Colab (`google-colab-cli`, Google AI Pro)** — **L4 (24 GB VRAM)** (7B `bf16` ~14 GB + KV/aktivasyonlar rahat sığar, hesaplama birimi maliyeti düşük) veya **A100 (40–80 GB VRAM)** (hızlı batch çıkarım). Standart akış: `colab new --gpu L4` $\rightarrow$ `colab exec` / `colab run` $\rightarrow$ `colab download` $\rightarrow$ `colab stop`.~~ **Modal** (`--backend modal --gpu auto`, **L4** / **A100-40GB/80GB**, tam `bf16`) Wave 1'de birincil uzak GPU hattı olarak kullanıldı ve tamamlandı; **Google Colab** (`--backend colab`, `google-colab-cli`, L4/A100) ikincil yedek olarak hazır tutuldu.
+  - **Kayıpsız yedek:** ~~Colab kotası/erişimi kesilirse yerel makinede `device_map="auto"` ile `bf16` CPU offload (hız/verim WP1.1 pilotuyla doğrulanır).~~ Uzak GPU erişimi kesilirse Google Colab veya yerel makinede `device_map="auto"` ile `bf16` CPU offload yedek olarak duruyor.
   - **Sayısal değişmez:** `log_softmax` işlemi her zaman `float32` hesaplanır.
 - **TACL uzatması için rezerv:** `Olmo-3-7B-Think` zinciri, 13B/32B ölçek kontrolü, MECO-TR ve katman-bazlı içsel sinyaller (Tsipidi vd., ACL 2026; *The Depth of a Prediction*, arXiv 2611.25970) CogSci sonrasındaki 7–10 sayfalık TACL sürümüne ayrılır.
 
 ### 1.2 Girdi Disiplini, Tokenizasyon ve Entropi
 
-- **Chat template pilotu:** Okuma süresi korpusları düz metin olduğu için *raw continuation* ile minimal sohbet şablonu arasındaki surprisal farkı WP1.4'te Provo üzerinde ölçülüp kilitlenir.
+- **Chat template pilotu:** Okuma süresi korpusları düz metin olduğu için *raw continuation* ile minimal sohbet şablonu arasındaki surprisal farkı WP1.4'te Provo üzerinde ölçülüp kilitlenir. *(✅ WP1.4 tamamlandı: `--prompt-mode raw` ve `BOS_TOKEN_ID = 100257` tüm 8 checkpoint'te kilitlendi; `minimal_chat` Provo duyarlılık kontrolü olarak `outputs/pilot/chat_template_pilot.md` içinde tutuldu.)*
 - **Kayan pencere (sliding window):** Uzun pasajlarda yapay surprisal sıçramasını önlemek için `max_len=2048, stride=512` kullanılır ve yalnızca örtüşmeyen token olasılıkları alınır; bağlam penceresi her `text_id` başında sıfırlanır.
 - **Alt-kelime → kelime birleştirme:** Kiegeland vd. (ACL 2026) doğrultusunda boşluk ön ekleri tüm modellerde aynı kuralla toplanır. Noktalama işaretleri model bağlamında tutulur ancak kelime surprisal'ına dahil edilmez.
 - **Sonraki-token entropisi $H(P)$:** Ana ölçüt kelimenin **ilk alt-token'ındaki** entropi, duyarlılık kontrolü ise alt-token ortalamasıdır.
@@ -81,10 +91,10 @@ SFT → DPO → RLVR aşamalarından hangisi LLM surprisal'ının insan okuma s�
 ### 1.3 Göz Takibi Korpusları, Erişim Riski ve Temizlik Kuralı
 
 - **Doğrudan açık erişimli korpuslar:** **Provo**, **GECO**, **MECO-EN** (ek olarak hazır yedek: **Natural Stories** SPR).
-- **İzin gerektiren korpus (Dundee — 72 Saat Kuralı):** Dundee başvurusu 1. gün yapılır. **72 saat içinde** erişim onayı gelmezse takvimi kilitlememek için **Natural Stories** otomatik olarak 4. korpus devreye girer; kendi hızında okuma (*self-paced reading*, SPR) olduğu için göz takibi korpuslarından ayrı etiketlenerek raporlanır.
+- **İzin gerektiren korpus (Dundee — 72 Saat Kuralı):** Dundee başvurusu 1. gün yapılır. **72 saat içinde** erişim onayı gelmezse takvimi kilitlememek için **Natural Stories** otomatik olarak 4. korpus devreye girer; kendi hızında okuma (*self-paced reading*, SPR) olduğu için göz takibi korpuslarından ayrı etiketlenerek raporlanır. *(✅ 4 açık korpus `provo`, `geco`, `meco_en`, `natural_stories` — `fourth_corpus_mode: natural_stories_fallback` — `data/processed/corpora_manifest.json` içinde donduruldu.)*
 - **Birleşik veri şeması:** Tüm korpuslar tek şemada normalize edilir: `corpus`, `subject_id`, `text_id`, `word_id`, `word`, `RT`, `skipped`, `word_len`, `log_freq`, `position_in_text`, `position_in_line`.
-- **Sabit `log_freq` kaynağı:** Korpusların kendi frekans tabloları arasındaki farkı önlemek için tüm korpuslarda tek dış frekans kaynağı (örn. `wordfreq` veya SUBTLEX-US) WP1.2'de sabitlenir.
-- **Okuma süresi ölçütü ve dışlama kuralları:** Ana ölçüt (*first-pass* / *go-past* / *total reading time*) derlemler arası uyumla WP1.3'te kilitlenir; 0 ms (atlanan) kelimeler dışlanır ve ek sağlamlık kontrolü olarak *skip-rate* lojistik regresyonu koşulur. Satır başı/sonu (*line-initial* / *wrap-up*), pasaj ilk 2 kelimesi (spillover yokluğu) ve sayı/sembol temizliği kuralları aynı anda sabitlenir.
+- **Sabit `log_freq` kaynağı:** Korpusların kendi frekans tabloları arasındaki farkı önlemek için tüm korpuslarda tek dış frekans kaynağı (~~örn. `wordfreq` veya SUBTLEX-US~~ `wordfreq` Zipf frekansı) WP1.2'de sabitlenir. *(✅ Kilitlendi.)*
+- **Okuma süresi ölçütü ve dışlama kuralları:** Ana ölçüt (~~*first-pass* / *go-past* / *total reading time*~~ `first_pass`) derlemler arası uyumla WP1.3'te kilitlenir; 0 ms (atlanan) kelimeler dışlanır ve ek sağlamlık kontrolü olarak *skip-rate* lojistik regresyonu koşulur. Satır başı/sonu (*line-initial* / *wrap-up*), pasaj ilk 2 kelimesi (spillover yokluğu) ve sayı/sembol temizliği kuralları aynı anda sabitlenir. *(✅ Ölçüt ve temizlik bayrakları `data/processed/corpora_manifest.json` içinde kilitlendi; *skip-rate* lojistik regresyonu Wave 2'de koşulacak; ikincil `go_past` analizleri öncesi MECO-EN `rt_go_past == 0.0` (%38.6) durumu kontrol edilecek.)*
 
 ### 1.4 İstatistiksel Model, Çapraz Doğrulama ve PPP ($\Delta\text{LogLik}$) Protokolü
 
@@ -109,15 +119,17 @@ SFT → DPO → RLVR aşamalarından hangisi LLM surprisal'ının insan okuma s�
 
 Ortam: `/home/ersoy/code/global_venv` (yeni `.venv` oluşturulmaz); büyük veri/çıktılar git-dışı `data/` ve `outputs/` altında tutulur. Her modül birimsel test (`pytest`), `ruff check .` ve `mypy` kapılarından geçer:
 
-| Modül | Sorumluluk | İlgili WP |
-|---|---|---|
-| `src/posttrain_rt/corpora.py` | Korpus yükleme, ortak şema, sabit `log_freq`, 0 ms / konum / temizlik filtreleri | WP1.2, WP1.3, WP2.3 |
-| `src/posttrain_rt/token_align.py` | Kayan pencere (`2048/512`), Kiegeland alt-kelime → kelime birleştirme, noktalama kuralı | WP1.4 |
-| `src/posttrain_rt/inference.py` | 8 checkpoint `bf16` yükleme (`google-colab-cli` L4/A100 birincil; CPU offload yedek), `float32 log_softmax`, $H(P)$, tek-geçişli $T$-ızgarası | WP1.1, WP1.4, WP2.1 |
-| `src/posttrain_rt/lme_cv.py` | Spillover değişkenleri, gruplu $K$-katlı CV, LME / *random slopes*, $\Delta\text{LogLik}$, FDR & *bootstrap* | WP3.1, WP3.2, WP5.2 |
-| `src/posttrain_rt/temperature.py` | Sızıntısız $T^*$ seçimi, sürekli validasyon doğrulaması ve PPL-eşitlemeli $T_{\text{eq}}$ kontrolü | WP4.1, WP4.2 |
-| `src/posttrain_rt/linguistics.py` | Frekans çeyrekleri, entropi dilimleri, *dependency length* & *garden-path* alt kümeleri | WP3.3, WP4.3, WP5.1 |
-| `src/posttrain_rt/figures.py` | Yayın kalitesinde figürler ve özet tablolar (çift kör temiz) | WP2.2, WP5.3 |
+| Modül | Sorumluluk | İlgili WP | Durum |
+|---|---|---|---|
+| `src/posttrain_rt/corpora.py` | Korpus yükleme, ortak şema, sabit `log_freq`, 0 ms / konum / temizlik filtreleri | WP1.2, WP1.3, WP2.3 | ~~Planlandı~~ ✅ Tamamlandı (Wave 1) |
+| `src/posttrain_rt/token_align.py` | Kayan pencere (`2048/512`), Kiegeland alt-kelime → kelime birleştirme, noktalama kuralı | WP1.4 | ~~Planlandı~~ ✅ Tamamlandı (Wave 1) |
+| `src/posttrain_rt/inference.py` | 8 checkpoint `bf16` yükleme (Modal L4/A100 birincil; Colab / CPU offload yedek), `float32 log_softmax`, $H(P)$, tek-geçişli $T$-ızgarası | WP1.1, WP1.4, WP2.1 | ~~Planlandı~~ ✅ Tamamlandı (Wave 1) |
+| `src/posttrain_rt/lme_cv.py` | Spillover değişkenleri, gruplu $K$-katlı CV, LME / *random slopes*, $\Delta\text{LogLik}$, FDR & *bootstrap* | WP3.1, WP3.2, WP5.2 | ⏳ Sırada (Wave 2) |
+| `src/posttrain_rt/temperature.py` | Sızıntısız $T^*$ seçimi, sürekli validasyon doğrulaması ve PPL-eşitlemeli $T_{\text{eq}}$ kontrolü | WP4.1, WP4.2 | ⏳ Sırada (Wave 2) |
+| `src/posttrain_rt/linguistics.py` | Frekans çeyrekleri, entropi dilimleri, *dependency length* & *garden-path* alt kümeleri | WP3.3, WP4.3, WP5.1 | ⏳ Sırada (Wave 2) |
+| `src/posttrain_rt/figures.py` | Yayın kalitesinde figürler ve özet tablolar (çift kör temiz) | WP2.2, WP5.3 | ⏳ Sırada (Wave 2) |
+
+> **Wave 1 yardımcı modülleri (✅ Tamamlandı):** `config.py`, `diagnostics.py`, `pilot.py`, `modal_runner.py`, `colab_runner.py`, `colab_worker.py`.
 
 ---
 
@@ -137,9 +149,9 @@ Ortam: `/home/ersoy/code/global_venv` (yeni `.venv` oluşturulmaz); büyük veri
 
 | Hafta | Tarih | Odak İşler ve Sorumluluk | Kontrol Noktası / Karar Kapısı |
 |---|---|---|---|
-| **1** | 8–15 Ara | **[F]** `google-colab-cli` OAuth2 + Colab L4/A100 7B `bf16` (8 checkpoint) throughput pilotu + chat template & kayan pencere; **[F+E]** Korpus erişimi (Dundee 72s kuralı) ve ortak şema **[E]** Okuma ölçütü ve temizlik kuralı | Tokenizer, Colab GPU akışı, şablon ve ölçüt kuralı dondu |
-| **2** | 16–22 Ara | **[F]** 8 checkpoint × 4 korpus surprisal, $H(P)$ ve tek-geçişli $T$-ızgarası çıkarımı + validasyon logit özeti **[E]** Satır/noktalama temizlik denetimi | PPL ve entropi ilk grafikleri |
-| **3** | 23–29 Ara | **[F]** LME baseline + gruplu *out-of-sample* $\Delta\text{LogLik}$ (PPP) boru hattı **[E]** İlk aşama eğrileri + `spaCy` bağımlılık mesafesi ön etiketlemesi | **Kapı 1 (29 Ara):** Eğriler gürültülüyse yeni analize geçmeden birim/baseline düzelt |
+| **1** | 8–15 Ara | ~~**[F]** `google-colab-cli` OAuth2 + Colab L4/A100 7B `bf16` (8 checkpoint) throughput pilotu + chat template & kayan pencere; **[F+E]** Korpus erişimi (Dundee 72s kuralı) ve ortak şema **[E]** Okuma ölçütü ve temizlik kuralı~~ ✅ Tamamlandı (Modal birincil GPU + `raw` kilitli) | ~~Tokenizer, Colab GPU akışı, şablon ve ölçüt kuralı dondu~~ ✅ Tamamlandı |
+| **2** | 16–22 Ara | ~~**[F]** 8 checkpoint × 4 korpus surprisal, $H(P)$ ve tek-geçişli $T$-ızgarası çıkarımı + validasyon logit özeti **[E]** Satır/noktalama temizlik denetimi~~ ✅ Tamamlandı | ~~PPL ve entropi ilk grafikleri~~ ✅ Tamamlandı (`docs/wave1-findings.md` analiz turu; MECO-EN `rt_go_past == 0.0` kontrol notu kayıtlı) |
+| **3** | 23–29 Ara | **[F]** LME baseline + gruplu *out-of-sample* $\Delta\text{LogLik}$ (PPP) boru hattı **[E]** İlk aşama eğrileri + `spaCy` bağımlılık mesafesi ön etiketlemesi | **Kapı 1 (29 Ara):** Eğriler gürültülüyse yeni analize geçmeden birim/baseline düzelt *(Sırada: Wave 2)* |
 | **4** | 30 Ara – 5 Oca | **[F]** H3: Sızıntısız $T^*$ + PPL-eşitlemeli kontrol **[E]** Sözdizimsel zorluk alt kümeleri **[F+E]** CMCL 2027 OpenReview kontrolü | Mekanizma sonuçları (4'lü matris) netleşti |
 | **5** | 6–12 Oca | **[E]** Yapı bazlı analiz (frekans, entropi, sözdizimsel zorluk) **[F]** BH-FDR / Holm-Bonferroni düzeltmeleri ve nihai grafikler | **Kapı 2 (12 Oca):** Tüm ana figür ve tablolar dondu |
 | **6** | 13–19 Oca | **[F]** Yöntem + Sonuçlar taslağı **[E]** Giriş + Yapı Analizi + Tartışma taslağı | Tam 6 sayfa ilk taslak |
@@ -149,17 +161,17 @@ Ortam: `/home/ersoy/code/global_venv` (yeni `.venv` oluşturulmaz); büyük veri
 ### 4.2 Haftalık Detaylı İş Paketleri (WP1.1–WP8.3)
 
 #### Hafta 1 (8–15 Aralık) — Kurulum, Donanım, Veri ve Girdi Kilidi
-- **WP1.1 [F]:** `google-colab-cli` kurulumunu ve OAuth2 oturumunu doğrula; `OLMo-2-1124-7B` (4 checkpoint) ve `Olmo-3-7B` (4 checkpoint) HF repo kimliklerini teyit et; Google Colab **L4 (24 GB)** / **A100** üzerinde 1 checkpoint × Provo tam `bf16` throughput pilotunu ve `colab download` / `colab stop` döngüsünü kilitle (kuantizasyon yasak; yerel CPU offload yalnızca yedek).
-- **WP1.2 [F+E]:** Provo, GECO ve MECO-EN'i 1. gün indir; Dundee erişim başvurusunu 1. gün yap (72 saat içinde gelmezse Natural Stories'i 4. korpus olarak sabitle). Tüm korpusları tek şemada ve sabit dış `log_freq` kaynağıyla birleştir (`corpora.py`).
-- **WP1.3 [E]:** Her korpus için ana okuma ölçütünü (*first-pass* / *go-past* / *total*), 0 ms dışlama + *skip-rate* kuralını ve satır/pasaj başı-sonu temizliğini kilitle.
-- **WP1.4 [F]:** Provo üzerinde *raw continuation* vs. minimal chat template + kayan pencere (`max_len=2048, stride=512`, `float32 log_softmax`) pilotunu koş; Kiegeland vd. (ACL 2026) alt-kelime → kelime birleştirme kuralını birim testleriyle kilitle (`token_align.py`).
-- **Çıktı:** Donmuş veri şeması, tokenizer birleştirme modülü, donanım kararı ve girdi kuralı.
+- **WP1.1 [F]:** ~~`google-colab-cli` kurulumunu ve OAuth2 oturumunu doğrula; `OLMo-2-1124-7B` (4 checkpoint) ve `Olmo-3-7B` (4 checkpoint) HF repo kimliklerini teyit et; Google Colab **L4 (24 GB)** / **A100** üzerinde 1 checkpoint × Provo tam `bf16` throughput pilotunu ve `colab download` / `colab stop` döngüsünü kilitle (kuantizasyon yasak; yerel CPU offload yalnızca yedek).~~ ✅ Tamamlandı (Modal `--backend modal --gpu auto` birincil GPU + Colab yedek; 8 HF kimliği `src/posttrain_rt/config.py` içinde kilitlendi)
+- **WP1.2 [F+E]:** ~~Provo, GECO ve MECO-EN'i 1. gün indir; Dundee erişim başvurusunu 1. gün yap (72 saat içinde gelmezse Natural Stories'i 4. korpus olarak sabitle). Tüm korpusları tek şemada ve sabit dış `log_freq` kaynağıyla birleştir (`corpora.py`).~~ ✅ Tamamlandı (4 aktif korpus + `wordfreq` `log_freq`; `data/processed/corpora_manifest.json`)
+- **WP1.3 [E]:** ~~Her korpus için ana okuma ölçütünü (*first-pass* / *go-past* / *total*), 0 ms dışlama + *skip-rate* kuralını ve satır/pasaj başı-sonu temizliğini kilitle.~~ ✅ Tamamlandı (`first_pass` + temizlik bayrakları kilitlendi; *skip-rate* regresyonu Wave 2'de)
+- **WP1.4 [F]:** ~~Provo üzerinde *raw continuation* vs. minimal chat template + kayan pencere (`max_len=2048, stride=512`, `float32 log_softmax`) pilotunu koş; Kiegeland vd. (ACL 2026) alt-kelime → kelime birleştirme kuralını birim testleriyle kilitle (`token_align.py`).~~ ✅ Tamamlandı (`--prompt-mode raw`, `BOS_TOKEN_ID = 100257` kilitli; `outputs/pilot/chat_template_pilot.md`)
+- **Çıktı:** ~~Donmuş veri şeması, tokenizer birleştirme modülü, donanım kararı ve girdi kuralı.~~ ✅ Tamamlandı
 
 #### Hafta 2 (16–22 Aralık) — Surprisal, Entropi ve $T$-Izgarası Çıkarımı
-- **WP2.1 [F]:** 8 checkpoint'ten 4 korpustaki tüm kelimeler için kelime düzeyinde surprisal, sonraki-token entropisi $H(P)$ (ana: ilk alt-token; kontrol: ortalama) ve tek-geçişli $T \in [0.50, 2.50]$ ızgara tablolarını çıkar; ~2.000 token'lık validasyon alt kümesinin ham logit özetini diske kaydet (`inference.py`).
-- **WP2.2 [F]:** Aşama başına ortalama korpus perplexity (PPL) ve entropi dağılımı grafiklerini çiz; olağandışı token/uzunluk sıçraması kontrolü yap.
-- **WP2.3 [E]:** Korpuslardaki sorunlu satırları (noktalama yapışması, sayı/özel karakter) gözden geçirip temizlik listesini onayla.
-- **Çıktı:** 8 checkpoint × 4 korpus surprisal + entropi + $T$-ızgarası çıktıları ve ilk PPL/entropi grafikleri.
+- **WP2.1 [F]:** ~~8 checkpoint'ten 4 korpustaki tüm kelimeler için kelime düzeyinde surprisal, sonraki-token entropisi $H(P)$ (ana: ilk alt-token; kontrol: ortalama) ve tek-geçişli $T \in [0.50, 2.50]$ ızgara tablolarını çıkar; ~2.000 token'lık validasyon alt kümesinin ham logit özetini diske kaydet (`inference.py`).~~ ✅ Tamamlandı (32/32 inference Parquet + 8/8 `val_logits.npz`, `max_abs_err_bits = 0.0`)
+- **WP2.2 [F]:** ~~Aşama başına ortalama korpus perplexity (PPL) ve entropi dağılımı grafiklerini çiz; olağandışı token/uzunluk sıçraması kontrolü yap.~~ ✅ Tamamlandı (`outputs/diagnostics/ppl_by_stage.png`, `entropy_by_stage.png`)
+- **WP2.3 [E]:** ~~Korpuslardaki sorunlu satırları (noktalama yapışması, sayı/özel karakter) gözden geçirip temizlik listesini onayla.~~ ✅ Tamamlandı — `spike_audit.csv` ve 4× `cleaning_audit_*.csv` üretildi; Wave 2 öncesi MECO-EN `rt_go_past == 0.0` (%38.6) notu kayıtlı
+- **Çıktı:** ~~8 checkpoint × 4 korpus surprisal + entropi + $T$-ızgarası çıktıları ve ilk PPL/entropi grafikleri.~~ ✅ Tamamlandı (`docs/wave1-findings.md` incelemede)
 
 #### Hafta 3 (23–29 Aralık) — Baseline, LME ve PPP ($\Delta\text{LogLik}$)
 - **WP3.1 [F]:** Spillover değişkenlerini ($w_{i-1}$, $w_{i-2}$ uzunluk, frekans, surprisal) tabloya ekle (ilk 2 kelime hariç); `text_id` gruplu $K$-katlı CV (ana) ve katılımcı bazlı CV (kontrol) bölmelerini oluştur (`lme_cv.py`).
@@ -263,10 +275,10 @@ Ortam: `/home/ersoy/code/global_venv` (yeni `.venv` oluşturulmaz); büyük veri
 
 ### 7.1 Gönderim Öncesi Teknik ve Hijyen Kontrol Listesi
 
-- [ ] OLMo 2 7B (4 checkpoint) ve Olmo 3 7B (4 checkpoint) HF kimlikleri doğrulandı; ana deneyde kuantizasyonsuz `bf16` + `float32 log_softmax` kullanıldı
-- [ ] Sabit *chat template* kararı ve kayan pencere (`max_len=2048, stride=512`, `text_id` sıfırlamalı) uygulandı
-- [ ] Kiegeland vd. (ACL 2026) alt-kelime → kelime birleştirme (noktalama hariç) ve ilk alt-token $H(P)$ kuralı (ortalama duyarlılık kontrolüyle) uygulandı
-- [ ] Okuma süresi ölçütü, 0 ms dışlama + *skip-rate* kontrolü, sabit `log_freq` kaynağı ve Dundee/Natural Stories 72s kararı kilitlendi
+- [x] ~~OLMo 2 7B (4 checkpoint) ve Olmo 3 7B (4 checkpoint) HF kimlikleri doğrulandı; ana deneyde kuantizasyonsuz `bf16` + `float32 log_softmax` kullanıldı~~
+- [x] ~~Sabit *chat template* kararı ve kayan pencere (`max_len=2048, stride=512`, `text_id` sıfırlamalı) uygulandı~~
+- [x] ~~Kiegeland vd. (ACL 2026) alt-kelime → kelime birleştirme (noktalama hariç) ve ilk alt-token $H(P)$ kuralı (ortalama duyarlılık kontrolüyle) uygulandı~~
+- [x] ~~Okuma süresi ölçütü, 0 ms dışlama + *skip-rate* kontrolü, sabit `log_freq` kaynağı ve Dundee/Natural Stories 72s kararı kilitlendi~~
 - [ ] `text_id` gruplu *out-of-sample* $\Delta\text{LogLik}$, spillover ($w_{i-1}, w_{i-2}$), *random intercepts* + yakınsayan *random slopes* ve BH-FDR / *bootstrap* tamamlandı
 - [ ] Tek-geçişli $T$-ızgarası, veri sızıntısız $T^*$ seçimi ve PPL-eşitlemeli $T_{\text{eq}}$ kontrolleri eklendi
 - [ ] Yapı bazlı analiz (sıklık çeyrekleri, bağlam entropisi dilimleri, bağımlılık mesafesi / *garden-path*) tamamlandı
