@@ -39,8 +39,9 @@ REMOTE_OUTPUTS_DIR: str = f"{REMOTE_WORK_ROOT}/outputs"
 
 _SESSION_LINE_RE = re.compile(r"^\s*\[(?!colab\])[^\]]+\]\s+\S+.*\|\s*Hardware:")
 _SHA256_HEX_LEN: int = 64
-_TRANSFER_RETRIES: int = 2
+_TRANSFER_RETRIES: int = 5
 _TRANSFER_RETRY_DELAY_SEC: float = 2.0
+_TRANSFER_RETRY_MAX_DELAY_SEC: float = 30.0
 DEFAULT_DOWNLOAD_CHUNK_SIZE_BYTES: int = 24 * 1024 * 1024
 _CHUNK_MARKER: str = "F1_CHUNKS_JSON:"
 _REQUIRED_VAL_NPZ_KEYS: tuple[str, ...] = (
@@ -339,7 +340,8 @@ class ColabSession:
             except subprocess.CalledProcessError:
                 if attempt >= _TRANSFER_RETRIES:
                     raise
-                time.sleep(_TRANSFER_RETRY_DELAY_SEC)
+                delay = min(_TRANSFER_RETRY_MAX_DELAY_SEC, _TRANSFER_RETRY_DELAY_SEC * (2**attempt))
+                time.sleep(delay)
 
     def upload(self, local_path: Path, remote_path: str) -> None:
         """Upload a file, or tar and extract a directory to ``remote_path`` on the VM."""
@@ -404,7 +406,8 @@ class ColabSession:
                 dest_path.unlink(missing_ok=True)
                 if attempt >= _TRANSFER_RETRIES:
                     raise
-                time.sleep(_TRANSFER_RETRY_DELAY_SEC)
+                delay = min(_TRANSFER_RETRY_MAX_DELAY_SEC, _TRANSFER_RETRY_DELAY_SEC * (2**attempt))
+                time.sleep(delay)
             except BaseException:
                 dest_path.unlink(missing_ok=True)
                 raise
@@ -577,6 +580,7 @@ def _build_worker_exec_code(argv: Sequence[str], remote_code_dir: str = REMOTE_C
     argv_repr = repr(list(argv))
     return (
         "import os, sys\n"
+        "os.environ.setdefault('HF_HUB_DISABLE_IMPLICIT_TOKEN', '1')\n"
         f"code_dir = {remote_code_dir!r}\n"
         "if code_dir not in sys.path:\n"
         "    sys.path.insert(0, code_dir)\n"
