@@ -619,7 +619,13 @@ def test_run_remote_inference_resumes_valid_and_reruns_corrupt_and_purges_cache(
         def upload(self, local_path: Path, remote_path: str) -> None:
             events.append(("upload", (local_path.name, remote_path)))
 
-        def exec_code(self, code: str, timeout: float = 0.0) -> subprocess.CompletedProcess[str]:
+        def exec_code(
+            self,
+            code: str,
+            timeout: float = 0.0,
+            env: dict[str, str] | None = None,
+        ) -> subprocess.CompletedProcess[str]:
+            del env
             del timeout
             events.append(("exec_code", code))
             if "geco" in code and "--corpus" in code:
@@ -924,7 +930,13 @@ def test_run_remote_inference_without_val_logits_purges_cache_on_last_corpus(
         def upload(self, local_path: Path, remote_path: str) -> None:
             del local_path, remote_path
 
-        def exec_code(self, code: str, timeout: float = 0.0) -> subprocess.CompletedProcess[str]:
+        def exec_code(
+            self,
+            code: str,
+            timeout: float = 0.0,
+            env: dict[str, str] | None = None,
+        ) -> subprocess.CompletedProcess[str]:
+            del env
             del timeout
             exec_calls.append(code)
             if "--corpus" in code:
@@ -1226,7 +1238,13 @@ def test_run_remote_inference_surfaces_remote_warnings_and_stderr(
         def upload(self, local_path: Path, remote_path: str) -> None:
             del local_path, remote_path
 
-        def exec_code(self, code: str, timeout: float = 0.0) -> subprocess.CompletedProcess[str]:
+        def exec_code(
+            self,
+            code: str,
+            timeout: float = 0.0,
+            env: dict[str, str] | None = None,
+        ) -> subprocess.CompletedProcess[str]:
+            del env
             del timeout
             if "--corpus" in code:
                 _write_dummy_parquet_with_manifest(
@@ -1341,5 +1359,97 @@ def test_colab_session_download_chunked_reassembly_and_remote_cleanup(
     assert not local_fail.exists()
     assert not list(local_fail.parent.glob("*.tmp"))
     assert not list(remote_root.glob("_f1_dl_chunks_*"))
+
+
+def test_run_remote_multi_mode_reuses_single_session_and_falls_back_gpu(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    from posttrain_rt.colab_runner import run_remote_multi_mode_inference
+
+    project_root = tmp_path / "repo"
+    pkg_dir = project_root / "src" / "posttrain_rt"
+    pkg_dir.mkdir(parents=True)
+    (pkg_dir / "__init__.py").write_text('__version__ = "0.1.0"\n', encoding="utf-8")
+
+    processed_root = project_root / "data" / "processed"
+    processed_root.mkdir(parents=True)
+    t_df, p_df = _build_synthetic_corpus_tables("provo")
+    t_df.to_parquet(processed_root / "provo_texts.parquet", index=False)
+    p_df.to_parquet(processed_root / "provo_passages.parquet", index=False)
+
+    raw_root = project_root / "outputs" / "pilot" / "runs" / "raw"
+    chat_root = project_root / "outputs" / "pilot" / "runs" / "minimal_chat"
+    stage_dir = tmp_path / "stage"
+    stage_dir.mkdir()
+
+    gpus_attempted: list[str] = []
+    worker_steps: list[str] = []
+
+    class FallbackSession:
+        def __init__(self, gpu: str = "L4", colab_bin: str = "colab", **kwargs: Any) -> None:
+            del colab_bin, kwargs
+            self.gpu = gpu
+            gpus_attempted.append(gpu)
+
+        def __enter__(self) -> FallbackSession:
+            if self.gpu == "L4":
+                raise subprocess.CalledProcessError(1, ["colab", "new", "--gpu", "L4"])
+            return self
+
+        def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+            del exc_type, exc_val, exc_tb
+
+        def ensure_olmo3_support(self) -> None:
+            return None
+
+        def upload(self, local_path: Path, remote_path: str) -> None:
+            del local_path, remote_path
+
+        def exec_code(
+            self, code: str, timeout: float = 0.0, env: dict[str, str] | None = None
+        ) -> subprocess.CompletedProcess[str]:
+            del timeout, env
+            if "_worker_main" in code:
+                worker_steps.append(code)
+                mode = "minimal_chat" if "'minimal_chat'" in code else "raw"
+                _write_dummy_parquet_with_manifest(
+                    stage_dir / f"{mode}_provo.parquet",
+                    stage_dir / f"{mode}_provo.manifest.json",
+                    prompt_mode=mode,
+                    corpus="provo",
+                )
+            return subprocess.CompletedProcess(["colab", "exec"], 0, stdout="", stderr="")
+
+        def download(self, remote_path: str, local_path: Path, **kwargs: Any) -> None:
+            del kwargs
+            mode = "minimal_chat" if "/minimal_chat/" in remote_path else "raw"
+            suffix = "manifest.json" if remote_path.endswith(".manifest.json") else "parquet"
+            src = stage_dir / f"{mode}_provo.{suffix}"
+            local_path.parent.mkdir(parents=True, exist_ok=True)
+            local_path.write_bytes(src.read_bytes())
+
+    monkeypatch.setattr("posttrain_rt.colab_runner.ColabSession", FallbackSession)
+
+    spec = get_checkpoint("olmo2_7b", "base")
+    produced = run_remote_multi_mode_inference(
+        specs=[spec],
+        corpora=["provo"],
+        mode_outputs=[("raw", raw_root), ("minimal_chat", chat_root)],
+        processed_root=processed_root,
+        project_root=project_root,
+        gpu="L4",
+        fallback_gpus=("A100",),
+    )
+
+    # Fell back from L4 -> A100 in a single session, running raw then minimal_chat,
+    # purging HF cache ONLY on the second (final) step for the checkpoint.
+    assert gpus_attempted == ["L4", "A100"]
+    assert len(worker_steps) == 2
+    assert "'raw'" in worker_steps[0] and "'--purge-hf-cache'" not in worker_steps[0]
+    assert "'minimal_chat'" in worker_steps[1] and "'--purge-hf-cache'" in worker_steps[1]
+    assert len(produced) == 2
+    assert (raw_root / "inference" / "olmo2_7b" / "base" / "provo.parquet").is_file()
+    assert (chat_root / "inference" / "olmo2_7b" / "base" / "provo.parquet").is_file()
 
 

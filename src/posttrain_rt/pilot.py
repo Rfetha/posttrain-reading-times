@@ -13,7 +13,11 @@ import numpy as np
 import pandas as pd
 from scipy.stats import pearsonr, spearmanr
 
-from posttrain_rt.colab_runner import DEFAULT_COLAB_BIN, run_remote_inference
+from posttrain_rt.colab_runner import (
+    DEFAULT_COLAB_BIN,
+    run_remote_inference,
+    run_remote_multi_mode_inference,
+)
 from posttrain_rt.config import (
     CheckpointSpec,
     CorpusName,
@@ -271,7 +275,7 @@ def run_pilot(
     outputs_root: Path,
     project_root: Path,
     *,
-    gpu: Literal["L4", "A100"] = "L4",
+    gpu: Literal["L4", "A100", "auto"] = "L4",
     skip_chat_pilot: bool = False,
     force: bool = False,
     colab_bin: str = DEFAULT_COLAB_BIN,
@@ -281,29 +285,59 @@ def run_pilot(
     raw_outputs_root = pilot_dir / "runs" / "raw"
     chat_outputs_root = pilot_dir / "runs" / "minimal_chat"
 
+    primary_gpu: Literal["L4", "A100"] = "L4" if gpu == "auto" else gpu
+    fallback_gpus: tuple[Literal["L4", "A100"], ...] = ("A100",) if gpu == "auto" else ()
+
     if skip_chat_pilot:
         pilot_specs = [get_checkpoint("olmo2_7b", "base")]
         modes_to_run: list[tuple[PromptMode, Path]] = [("raw", raw_outputs_root)]
+        if fallback_gpus:
+            run_remote_inference(
+                specs=pilot_specs,
+                corpora=[PILOT_CORPUS],
+                prompt_mode="raw",
+                processed_root=processed_root,
+                outputs_root=raw_outputs_root,
+                project_root=project_root,
+                gpu=primary_gpu,
+                fallback_gpus=fallback_gpus,
+                force=force,
+                extract_val_logits=False,
+                colab_bin=colab_bin,
+            )
+        else:
+            run_remote_inference(
+                specs=pilot_specs,
+                corpora=[PILOT_CORPUS],
+                prompt_mode="raw",
+                processed_root=processed_root,
+                outputs_root=raw_outputs_root,
+                project_root=project_root,
+                gpu=primary_gpu,
+                force=force,
+                extract_val_logits=False,
+                colab_bin=colab_bin,
+            )
     else:
         pilot_specs = [get_checkpoint(family, stage) for family, stage in PILOT_CHECKPOINT_KEYS]
         modes_to_run = [("raw", raw_outputs_root), ("minimal_chat", chat_outputs_root)]
-
-    run_entries: list[tuple[CheckpointSpec, PromptMode, Path]] = []
-    for prompt_mode, mode_outputs_root in modes_to_run:
-        run_remote_inference(
+        run_remote_multi_mode_inference(
             specs=pilot_specs,
             corpora=[PILOT_CORPUS],
-            prompt_mode=prompt_mode,
+            mode_outputs=modes_to_run,
             processed_root=processed_root,
-            outputs_root=mode_outputs_root,
             project_root=project_root,
-            gpu=gpu,
+            gpu=primary_gpu,
+            fallback_gpus=fallback_gpus,
             force=force,
-            extract_val_logits=False,
             colab_bin=colab_bin,
         )
-        for spec in pilot_specs:
-            run_entries.append((spec, prompt_mode, mode_outputs_root))
+
+    run_entries: list[tuple[CheckpointSpec, PromptMode, Path]] = [
+        (spec, prompt_mode, mode_outputs_root)
+        for prompt_mode, mode_outputs_root in modes_to_run
+        for spec in pilot_specs
+    ]
 
     throughput_summary = summarize_throughput(
         run_entries,

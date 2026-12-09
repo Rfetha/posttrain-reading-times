@@ -18,9 +18,9 @@ def _build_parser(default_root: Path) -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--gpu",
-        choices=["L4", "A100"],
+        choices=["L4", "A100", "auto"],
         default="L4",
-        help="Colab GPU accelerator (default: L4).",
+        help="Colab GPU accelerator: L4, A100, or auto (L4 with A100 fallback; default: L4).",
     )
     parser.add_argument(
         "--skip-chat-pilot",
@@ -74,7 +74,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         processed_root=processed_root,
         outputs_root=outputs_root,
         project_root=project_root,
-        gpu=cast(Literal["L4", "A100"], args.gpu),
+        gpu=cast(Literal["L4", "A100", "auto"], args.gpu),
         skip_chat_pilot=bool(args.skip_chat_pilot),
         force=bool(args.force),
         colab_bin=str(args.colab_bin),

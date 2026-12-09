@@ -324,17 +324,16 @@ def test_run_pilot_cli_full_chat_pilot(
 
     calls: list[dict[str, Any]] = []
 
-    def _fake_remote_inference(
+    def _fake_remote_multi_mode_inference(
         *,
         specs: Any,
         corpora: Any,
-        prompt_mode: str,
+        mode_outputs: Any,
         processed_root: Path,
-        outputs_root: Path,
         project_root: Path,
         gpu: str,
+        fallback_gpus: Any,
         force: bool,
-        extract_val_logits: bool,
         colab_bin: str,
     ) -> list[Path]:
         del processed_root, project_root, force, colab_bin
@@ -342,38 +341,40 @@ def test_run_pilot_cli_full_chat_pilot(
             {
                 "specs": [(s.family, s.stage) for s in specs],
                 "corpora": list(corpora),
-                "prompt_mode": prompt_mode,
-                "outputs_root": outputs_root,
+                "mode_outputs": list(mode_outputs),
                 "gpu": gpu,
-                "extract_val_logits": extract_val_logits,
+                "fallback_gpus": tuple(fallback_gpus),
             }
         )
         written: list[Path] = []
-        for s in specs:
-            shift = 0.5 if (prompt_mode == "minimal_chat" and s.stage == "rlvr") else 0.0
-            df = _make_scored_df(
-                [
-                    ("provo", "p1", 0, "The", 1, 1.0 + shift),
-                    ("provo", "p1", 1, "quick", 1, 2.0 + shift),
-                    ("provo", "p1", 2, "brown", 2, 3.0 + shift),
-                    ("provo", "p1", 5, "fox", 1, 4.0 + shift),
-                ]
-            )
-            written.append(
-                _write_synthetic_provo_output(
-                    outputs_root,
-                    s.family,
-                    s.stage,
-                    prompt_mode,
-                    df,
-                    elapsed_sec=2.0,
-                    peak_vram_gb=15.0,
-                    gpu_name="NVIDIA A100",
+        for prompt_mode, mode_out_root in mode_outputs:
+            for s in specs:
+                shift = 0.5 if (prompt_mode == "minimal_chat" and s.stage == "rlvr") else 0.0
+                df = _make_scored_df(
+                    [
+                        ("provo", "p1", 0, "The", 1, 1.0 + shift),
+                        ("provo", "p1", 1, "quick", 1, 2.0 + shift),
+                        ("provo", "p1", 2, "brown", 2, 3.0 + shift),
+                        ("provo", "p1", 5, "fox", 1, 4.0 + shift),
+                    ]
                 )
-            )
+                written.append(
+                    _write_synthetic_provo_output(
+                        mode_out_root,
+                        s.family,
+                        s.stage,
+                        prompt_mode,
+                        df,
+                        elapsed_sec=2.0,
+                        peak_vram_gb=15.0,
+                        gpu_name="NVIDIA A100",
+                    )
+                )
         return written
 
-    monkeypatch.setattr(pilot_mod, "run_remote_inference", _fake_remote_inference)
+    monkeypatch.setattr(
+        pilot_mod, "run_remote_multi_mode_inference", _fake_remote_multi_mode_inference
+    )
 
     script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_pilot.py"
     spec = importlib.util.spec_from_file_location("run_pilot", script_path)
@@ -384,7 +385,7 @@ def test_run_pilot_cli_full_chat_pilot(
     rc = run_pilot_mod.main(
         [
             "--gpu",
-            "A100",
+            "auto",
             "--project-root",
             str(project_root),
             "--processed-dir",
@@ -394,7 +395,7 @@ def test_run_pilot_cli_full_chat_pilot(
         ]
     )
     assert rc == 0
-    assert len(calls) == 2
+    assert len(calls) == 1
 
     expected_specs = [
         ("olmo2_7b", "base"),
@@ -402,17 +403,14 @@ def test_run_pilot_cli_full_chat_pilot(
         ("olmo3_7b", "base"),
         ("olmo3_7b", "rlvr"),
     ]
-    assert calls[0]["prompt_mode"] == "raw"
     assert calls[0]["specs"] == expected_specs
     assert calls[0]["corpora"] == ["provo"]
-    assert calls[0]["extract_val_logits"] is False
-    assert calls[0]["outputs_root"] == outputs_root / "pilot" / "runs" / "raw"
-
-    assert calls[1]["prompt_mode"] == "minimal_chat"
-    assert calls[1]["specs"] == expected_specs
-    assert calls[1]["corpora"] == ["provo"]
-    assert calls[1]["extract_val_logits"] is False
-    assert calls[1]["outputs_root"] == outputs_root / "pilot" / "runs" / "minimal_chat"
+    assert calls[0]["gpu"] == "L4"
+    assert calls[0]["fallback_gpus"] == ("A100",)
+    assert calls[0]["mode_outputs"] == [
+        ("raw", outputs_root / "pilot" / "runs" / "raw"),
+        ("minimal_chat", outputs_root / "pilot" / "runs" / "minimal_chat"),
+    ]
 
     tp_path = outputs_root / "pilot" / "throughput_pilot.json"
     chat_json_path = outputs_root / "pilot" / "chat_template_pilot.json"
@@ -498,43 +496,43 @@ def test_pilot_json_sanitizes_nan_and_inf_to_null(
     outputs_root = project_root / "outputs"
     processed_root.mkdir(parents=True)
 
-    def _fake_remote_inference(
+    def _fake_remote_multi_mode(
         *,
         specs: Any,
         corpora: Any,
-        prompt_mode: str,
+        mode_outputs: Any,
         processed_root: Path,
-        outputs_root: Path,
         project_root: Path,
         gpu: str,
+        fallback_gpus: Any,
         force: bool,
-        extract_val_logits: bool,
         colab_bin: str,
     ) -> list[Path]:
-        del corpora, processed_root, project_root, gpu, force, extract_val_logits, colab_bin
+        del corpora, processed_root, project_root, gpu, fallback_gpus, force, colab_bin
         written: list[Path] = []
-        for s in specs:
-            # Constant surprisal + word_id >= 5 yield NaN correlations & first5_mean_diff.
-            df = _make_scored_df(
-                [
-                    ("provo", "p1", 5, "x", 1, 2.0),
-                    ("provo", "p1", 6, "y", 1, 2.0),
-                ]
-            )
-            written.append(
-                _write_synthetic_provo_output(
-                    outputs_root,
-                    s.family,
-                    s.stage,
-                    prompt_mode,
-                    df,
-                    elapsed_sec=2.0,
-                    peak_vram_gb=float("nan"),
+        for prompt_mode, mode_out_root in mode_outputs:
+            for s in specs:
+                # Constant surprisal + word_id >= 5 yield NaN correlations & first5_mean_diff.
+                df = _make_scored_df(
+                    [
+                        ("provo", "p1", 5, "x", 1, 2.0),
+                        ("provo", "p1", 6, "y", 1, 2.0),
+                    ]
                 )
-            )
+                written.append(
+                    _write_synthetic_provo_output(
+                        mode_out_root,
+                        s.family,
+                        s.stage,
+                        prompt_mode,
+                        df,
+                        elapsed_sec=2.0,
+                        peak_vram_gb=float("nan"),
+                    )
+                )
         return written
 
-    monkeypatch.setattr(pilot_mod, "run_remote_inference", _fake_remote_inference)
+    monkeypatch.setattr(pilot_mod, "run_remote_multi_mode_inference", _fake_remote_multi_mode)
 
     script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_pilot.py"
     spec = importlib.util.spec_from_file_location("run_pilot_strict_json", script_path)

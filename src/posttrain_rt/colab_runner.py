@@ -15,7 +15,8 @@ import tempfile
 import threading
 import time
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from types import FrameType
 from typing import Any, Literal
@@ -693,6 +694,193 @@ def _download_and_verify(
         )
 
 
+@contextmanager
+def _open_colab_session(
+    gpu: Literal["L4", "A100"],
+    *,
+    fallback_gpus: Sequence[Literal["L4", "A100"]] = (),
+    colab_bin: str = DEFAULT_COLAB_BIN,
+) -> Iterator[ColabSession]:
+    """Open a ``ColabSession``, falling back across ``fallback_gpus`` if provisioning fails."""
+    candidates: list[Literal["L4", "A100"]] = [gpu]
+    for fb in fallback_gpus:
+        if fb not in candidates:
+            candidates.append(fb)
+
+    last_exc: subprocess.CalledProcessError | None = None
+    session: ColabSession | None = None
+    for idx, candidate in enumerate(candidates):
+        attempt_session = ColabSession(gpu=candidate, colab_bin=colab_bin)
+        try:
+            session = attempt_session.__enter__()
+            break
+        except subprocess.CalledProcessError as exc:
+            last_exc = exc
+            if idx + 1 < len(candidates):
+                logger.warning(
+                    "Colab provisioning failed for GPU %s; falling back to %s.",
+                    candidate,
+                    candidates[idx + 1],
+                )
+                continue
+            raise
+
+    assert session is not None or last_exc is not None
+    if session is None:
+        assert last_exc is not None
+        raise last_exc
+
+    try:
+        yield session
+    except BaseException as exc:
+        session.__exit__(type(exc), exc, exc.__traceback__)
+        raise
+    else:
+        session.__exit__(None, None, None)
+
+
+def run_remote_multi_mode_inference(
+    specs: Sequence[CheckpointSpec],
+    corpora: Sequence[CorpusName],
+    mode_outputs: Sequence[tuple[PromptMode, Path]],
+    *,
+    processed_root: Path,
+    project_root: Path,
+    gpu: Literal["L4", "A100"] = "L4",
+    fallback_gpus: Sequence[Literal["L4", "A100"]] = (),
+    force: bool = False,
+    colab_bin: str = DEFAULT_COLAB_BIN,
+) -> list[Path]:
+    """Run multiple ``prompt_mode`` passes per checkpoint in one Colab session, reusing GPU VRAM."""
+    work_plan: list[tuple[CheckpointSpec, list[tuple[PromptMode, Path, CorpusName]]]] = []
+    needed_corpora: list[CorpusName] = []
+
+    for spec in specs:
+        pending_steps: list[tuple[PromptMode, Path, CorpusName]] = []
+        for prompt_mode, mode_out_root in mode_outputs:
+            inf_dir = mode_out_root / "inference" / spec.family / spec.stage
+            for corpus in corpora:
+                local_pq = inf_dir / f"{corpus}.parquet"
+                local_mf = inf_dir / f"{corpus}.manifest.json"
+                if not force and is_valid_manifest_output(
+                    local_pq,
+                    local_mf,
+                    prompt_mode,
+                    expected_family=spec.family,
+                    expected_stage=spec.stage,
+                    expected_corpus=corpus,
+                ):
+                    logger.info(
+                        "Skipping valid cached output: %s/%s/%s (%s)",
+                        spec.family,
+                        spec.stage,
+                        corpus,
+                        prompt_mode,
+                    )
+                    continue
+                if local_pq.exists() or local_mf.exists():
+                    logger.warning(
+                        "Re-running invalid/corrupt or mismatched output: %s/%s/%s (%s)",
+                        spec.family,
+                        spec.stage,
+                        corpus,
+                        prompt_mode,
+                    )
+                pending_steps.append((prompt_mode, mode_out_root, corpus))
+                if corpus not in needed_corpora:
+                    needed_corpora.append(corpus)
+        if pending_steps:
+            work_plan.append((spec, pending_steps))
+
+    if not work_plan:
+        logger.info("All requested multi-mode artifacts are valid locally; skipping Colab session.")
+        return []
+
+    required_inputs: list[Path] = []
+    for corpus in needed_corpora:
+        required_inputs.append(processed_root / f"{corpus}_texts.parquet")
+        required_inputs.append(processed_root / f"{corpus}_passages.parquet")
+    for req_path in required_inputs:
+        if not req_path.is_file():
+            raise FileNotFoundError(f"Required processed input missing: {req_path}")
+
+    pkg_dir = project_root / "src" / "posttrain_rt"
+    produced_paths: list[Path] = []
+
+    with _open_colab_session(
+        gpu=gpu, fallback_gpus=fallback_gpus, colab_bin=colab_bin
+    ) as session:
+        session.ensure_olmo3_support()
+        session.exec_code(
+            "import os\n"
+            f"for d in ({REMOTE_CODE_DIR!r}, {REMOTE_INPUTS_DIR!r}, {REMOTE_OUTPUTS_DIR!r}):\n"
+            "    os.makedirs(d, exist_ok=True)\n",
+            timeout=30.0,
+        )
+        session.upload(pkg_dir, REMOTE_CODE_DIR)
+        for input_path in required_inputs:
+            session.upload(input_path, f"{REMOTE_INPUTS_DIR}/{input_path.name}")
+
+        hf_token = _resolve_local_hf_token()
+        for spec, pending_steps in work_plan:
+            for idx, (prompt_mode, mode_out_root, step_corpus) in enumerate(pending_steps):
+                is_final_step = idx == len(pending_steps) - 1
+                remote_inf_dir = (
+                    f"{REMOTE_OUTPUTS_DIR}/inference/{prompt_mode}/{spec.family}/{spec.stage}"
+                )
+                local_inf_dir = mode_out_root / "inference" / spec.family / spec.stage
+                argv: list[str] = [
+                    "--family",
+                    spec.family,
+                    "--stage",
+                    spec.stage,
+                    "--prompt-mode",
+                    prompt_mode,
+                    "--corpus",
+                    step_corpus,
+                    "--input-dir",
+                    REMOTE_INPUTS_DIR,
+                    "--output-dir",
+                    remote_inf_dir,
+                    "--reuse-model-cache",
+                ]
+                if is_final_step:
+                    argv.append("--purge-hf-cache")
+
+                step_label = f"{spec.family}/{spec.stage}/{step_corpus}/{prompt_mode}"
+                logger.info("Executing remote worker step: %s", step_label)
+                if hf_token:
+                    proc = session.exec_code(
+                        _build_worker_exec_code(argv),
+                        timeout=_WORKER_EXEC_TIMEOUT_SEC,
+                        env={"HF_TOKEN": hf_token},
+                    )
+                else:
+                    proc = session.exec_code(
+                        _build_worker_exec_code(argv),
+                        timeout=_WORKER_EXEC_TIMEOUT_SEC,
+                    )
+                _log_remote_exec_output(proc, step_label)
+
+                local_pq = local_inf_dir / f"{step_corpus}.parquet"
+                local_mf = local_inf_dir / f"{step_corpus}.manifest.json"
+                _download_and_verify(
+                    session,
+                    f"{remote_inf_dir}/{step_corpus}.parquet",
+                    f"{remote_inf_dir}/{step_corpus}.manifest.json",
+                    local_pq,
+                    local_mf,
+                    prompt_mode,
+                    expected_family=spec.family,
+                    expected_stage=spec.stage,
+                    expected_corpus=step_corpus,
+                )
+                logger.info("Verified local artifact for %s: %s", step_label, local_pq.name)
+                produced_paths.append(local_pq)
+
+    return produced_paths
+
+
 def run_remote_inference(
     specs: Sequence[CheckpointSpec],
     corpora: Sequence[CorpusName],
@@ -704,6 +892,8 @@ def run_remote_inference(
     force: bool = False,
     extract_val_logits: bool = True,
     colab_bin: str = DEFAULT_COLAB_BIN,
+    *,
+    fallback_gpus: Sequence[Literal["L4", "A100"]] = (),
 ) -> list[Path]:
     """Run checkpoint x corpus inference and val-logit extraction on Colab with resume."""
     work_plan: list[tuple[CheckpointSpec, list[CorpusName], bool]] = []
@@ -787,7 +977,9 @@ def run_remote_inference(
     pkg_dir = project_root / "src" / "posttrain_rt"
     produced_paths: list[Path] = []
 
-    with ColabSession(gpu=gpu, colab_bin=colab_bin) as session:
+    with _open_colab_session(
+        gpu=gpu, fallback_gpus=fallback_gpus, colab_bin=colab_bin
+    ) as session:
         session.ensure_olmo3_support()
         session.exec_code(
             "import os\n"
