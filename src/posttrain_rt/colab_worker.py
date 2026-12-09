@@ -117,7 +117,13 @@ def _get_or_load_model(
         return cached
     if _MODEL_CACHE:
         _release_cached_models()
+    t0 = time.perf_counter()
+    print(f"[worker] loading model {spec.repo_id} ...", flush=True)
     model, tokenizer = load_model_and_tokenizer(spec)
+    print(
+        f"[worker] loaded {spec.repo_id} in {time.perf_counter() - t0:.1f}s",
+        flush=True,
+    )
     if reuse_model_cache:
         _MODEL_CACHE[spec.repo_id] = (model, tokenizer)
     return model, tokenizer

@@ -471,7 +471,7 @@ git commit -m "feat: add WP2.2 PPL/entropy diagnostics plots and WP2.3 cleaning 
 - Consumes: `scripts/prepare_corpora.py`, `scripts/run_pilot.py`, `scripts/run_inference.py`, `scripts/run_diagnostics.py`.
 - Produces: frozen Faz 1 + Faz 2 datasets, pilot decision report, 8×4 surprisal/$H(P)$/21-$T$ Parquets + validation logit `.npz` archives, WP2.2 plots, and WP2.3 [E] audit CSVs.
 
-- [ ] **Step 1: Execute WP1.2–WP1.3 corpus preparation**
+- [x] **Step 1: Execute WP1.2–WP1.3 corpus preparation**
 
 Run:
 ```bash

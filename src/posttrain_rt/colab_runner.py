@@ -42,6 +42,7 @@ _SHA256_HEX_LEN: int = 64
 _TRANSFER_RETRIES: int = 5
 _TRANSFER_RETRY_DELAY_SEC: float = 2.0
 _TRANSFER_RETRY_MAX_DELAY_SEC: float = 30.0
+_WORKER_EXEC_TIMEOUT_SEC: float = 1200.0
 DEFAULT_DOWNLOAD_CHUNK_SIZE_BYTES: int = 24 * 1024 * 1024
 _CHUNK_MARKER: str = "F1_CHUNKS_JSON:"
 _REQUIRED_VAL_NPZ_KEYS: tuple[str, ...] = (
@@ -155,6 +156,26 @@ def is_valid_manifest_output(
     return True
 
 
+def _redact_cmd(cmd: Sequence[str]) -> list[str]:
+    redacted: list[str] = []
+    redact_next = False
+    for part in cmd:
+        if redact_next:
+            key = part.split("=", 1)[0] if "=" in part else part
+            redacted.append(f"{key}=***")
+            redact_next = False
+        elif part == "--env":
+            redacted.append(part)
+            redact_next = True
+        elif part.startswith("--env="):
+            inner = part[len("--env=") :]
+            key = inner.split("=", 1)[0] if "=" in inner else inner
+            redacted.append(f"--env={key}=***")
+        else:
+            redacted.append(part)
+    return redacted
+
+
 class ColabSession:
     """Context manager wrapping ``colab`` CLI with orphan detection and stop-on-exit guards."""
 
@@ -196,7 +217,12 @@ class ColabSession:
                 logger.error("colab %s stdout:\n%s", args[0], exc.stdout)
             if exc.stderr:
                 logger.error("colab %s stderr:\n%s", args[0], exc.stderr)
-            raise
+            raise subprocess.CalledProcessError(
+                exc.returncode,
+                _redact_cmd(cmd),
+                output=exc.output,
+                stderr=exc.stderr,
+            ) from None
 
     def _check_orphan_sessions(self) -> None:
         res = self._run_colab(["sessions"], check=False)
@@ -576,11 +602,28 @@ class ColabSession:
         self._download_chunked(remote_path, local_path, tmp_local, chunk_size_bytes)
 
 
+def _resolve_local_hf_token() -> str | None:
+    """Return local HF token from ``HF_TOKEN`` env or HF token file, without logging it."""
+    env_tok = os.environ.get("HF_TOKEN", "").strip()
+    if env_tok:
+        return env_tok
+    token_path = Path.home() / ".cache" / "huggingface" / "token"
+    try:
+        if token_path.is_file():
+            file_tok = token_path.read_text(encoding="utf-8").strip()
+            if file_tok:
+                return file_tok
+    except OSError:
+        return None
+    return None
+
+
 def _build_worker_exec_code(argv: Sequence[str], remote_code_dir: str = REMOTE_CODE_DIR) -> str:
     argv_repr = repr(list(argv))
     return (
         "import os, sys\n"
-        "os.environ.setdefault('HF_HUB_DISABLE_IMPLICIT_TOKEN', '1')\n"
+        "if not os.environ.get('HF_TOKEN'):\n"
+        "    os.environ.setdefault('HF_HUB_DISABLE_IMPLICIT_TOKEN', '1')\n"
         f"code_dir = {remote_code_dir!r}\n"
         "if code_dir not in sys.path:\n"
         "    sys.path.insert(0, code_dir)\n"
@@ -806,7 +849,18 @@ def run_remote_inference(
                     else f"{spec.family}/{spec.stage}/val_logits"
                 )
                 logger.info("Executing remote worker step: %s", step_label)
-                proc = session.exec_code(_build_worker_exec_code(argv), timeout=0.0)
+                hf_token = _resolve_local_hf_token()
+                if hf_token:
+                    proc = session.exec_code(
+                        _build_worker_exec_code(argv),
+                        timeout=_WORKER_EXEC_TIMEOUT_SEC,
+                        env={"HF_TOKEN": hf_token},
+                    )
+                else:
+                    proc = session.exec_code(
+                        _build_worker_exec_code(argv),
+                        timeout=_WORKER_EXEC_TIMEOUT_SEC,
+                    )
                 _log_remote_exec_output(proc, step_label)
 
                 if step_corpus is not None:
