@@ -6,24 +6,28 @@
 
 ## Dokümanlar
 
-- Araştırma sorusu, H1–H3 hipotezleri, yöntem kalkanı, haftalık iş paketleri (WP1.1–WP8.3), karar kapıları, literatür taraması ve gönderim sırası → [docs/f1-arastirma-gundemi.md](docs/f1-arastirma-gundemi.md)
+- Araştırma sorusu, H1–H3 hipotezleri, yöntem kalkanı, haftalık iş paketleri (WP1.1–WP8.3), karar kapıları, literatür taraması ve gönderim sırası → [docs/research-plan.md](docs/research-plan.md)
+- Faz 1–2 veri şeması, token hizalama ve çıkarım sözleşmesi (Wave 1 çıktılarını okurken / Wave 2 kurarken) → [docs/superpowers/specs/2026-12-09-f1-faz1-2-design.md](docs/superpowers/specs/2026-12-09-f1-faz1-2-design.md)
+- Aktif Faz 1–2 görev kontrol listesi (sıradaki görevi seçerken / ilerlemeyi işlerken) → [docs/superpowers/plans/2026-12-09-f1-faz1-2-implementation.md](docs/superpowers/plans/2026-12-09-f1-faz1-2-implementation.md)
+- F1 → F4/F3/F5 araştırma köprüleri ve ortak omurga kararları (aşama ötesi tasarım veya ortak omurga kararlarında) → [/home/ersoy/code/fikir/Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md](/home/ersoy/code/fikir/Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md)
 
 ## Roller
 
-- **F:** Checkpoint boru hattı, surprisal ve sonraki-token entropisi çıkarımı, LME/CV, temperature scaling.
-- **E:** Okuma ölçütü ve temizlik kuralları, dilbilimsel/yapı bazlı analiz, psikodilbilimsel yorum.
+- **F (ana yürütücü):** Araştırmanın sahibi; checkpoint boru hattı, surprisal/$H(P)$ çıkarımı, okuma ölçütü/temizlik, LME/CV, temperature scaling, dilbilimsel analiz ve yazımın tamamını uçtan uca yürütür.
+- **E (opsiyonel dilbilim danışmanı):** Dilbilim ve hesaplamalı dilbilim (computational linguistics) alanında uzman danışman; gerektiğinde dilbilimsel kararlar, yapı bazlı analiz ve psikodilbilimsel yorum için danışılır, duruma göre opsiyonel olarak dahil olabilir (şu an kesin aktif katılımcı değildir; akış E'ye bloklanmaz).
 
 ## Ortam ve Komutlar
 
-- Python ortamı: `/home/ersoy/code/global_venv`. Yeni `.venv` oluşturma; eksik veya ek paket gerekirse önce geliştiriciye sor.
-- Birincil GPU ortamı: **Google AI Pro + `google-colab-cli`** (`/home/ersoy/code/global_venv/bin/colab`: L4 24 GB / A100 40–80 GB VRAM, tam `bf16`; `colab new --gpu L4` / `A100`, `colab exec` / `colab run`, `colab download`, iş bitiminde `colab stop`).
-- Yerel GPU: RTX 5070 Ti Laptop (12 GB VRAM) — geliştirme, birim testleri ve küçük pilotlar için. 7B `bf16` ağırlıkları ~14 GB tutar; kuantizasyon surprisal/logit dağılımını kaydırabileceği için karar almadan kuantize etme.
+- Python ortamı: yalnızca mevcut `/home/ersoy/code/global_venv` ortamını kullan; ek paket gerekirse kurmadan önce geliştiriciye sor.
+- Birincil uzak GPU: **Modal** (`--backend modal --gpu auto`, `L4`/`A100`, tam `bf16`; `~/.cache/huggingface/token` maskeli secret olarak aktarılır). İkincil yedek: **Google Colab** (`--backend colab`, `google-colab-cli`; iş bitiminde `colab stop` çalıştır).
+- Yerel GPU: RTX 5070 Ti Laptop (12 GB VRAM) — geliştirme, birim testleri ve küçük pilotlar için. 7B `bf16` ağırlıkları ~14 GB tutar; karar almadan kuantize etme, tam `bf16` için uzak GPU kullan.
 
 ```bash
 /home/ersoy/code/global_venv/bin/pytest          # varsayılan: slow ve gpu testleri hariç
 /home/ersoy/code/global_venv/bin/pytest -m ""    # slow ve gpu dahil tüm testler
-/home/ersoy/code/global_venv/bin/ruff check .
+/home/ersoy/code/global_venv/bin/ruff check . scripts
 /home/ersoy/code/global_venv/bin/mypy
+/home/ersoy/code/global_venv/bin/mypy scripts
 ```
 
 ## Deney Değişmezleri
@@ -32,9 +36,10 @@
 - Kayan pencere: `max_len=2048, stride=512`; yalnız örtüşmeyen token olasılıkları alınır.
 - Alt-kelime → kelime birleştirmede boşluk ön eki tüm modellerde aynı kuralla toplanır; noktalama kelime surprisal'ına katılmaz (Kiegeland vd., ACL 2026).
 - Sonraki-token entropisi $H(P)$: ana ölçüt kelimenin ilk alt-token'ı, duyarlılık kontrolü alt-token ortalamasıdır.
-- Çift kör hijyen: makale, ek, figür ve anonim kod çıktılarında yazar adı, kurum, GitHub/HF kullanıcı adı yer almaz.
+- Kilitli WP1.4 protokolü: **`--prompt-mode raw`** tüm 8 checkpoint'te tek tip `BOS_TOKEN_ID = 100257` ile kilitlidir (`minimal_chat` yalnızca Provo duyarlılık kontrolü olarak tutulur).
+- Çift kör hijyen: çıktı, figür, manifest ve makale taslaklarını anonim tut; yazar adı, kurum, GitHub/HF/Modal kullanıcı adı veya kişisel yol (home dizini) yer almaz.
 
 ## Veri, Çıktı ve Süreç
 
-- Göz takibi korpusları (Dundee, Provo, GECO, MECO) ve büyük çıktılar `data/` ve `outputs/` altında tutulur (git-dışı).
+- Aktif 4 açık korpus: `provo`, `geco`, `meco_en` (`eye_tracking`) ve `natural_stories` (`spr`, özetlerde ayrı raporlanır); `dundee` 72s kuralıyla opsiyonel adaptör olarak `data/raw/dundee/` altında hazırdır. `data/` ve `outputs/` git-dışıdır.
 - Evrensel kodlama metodolojisi ve skill akışı `dev-home` üzerinden gelir; ORKIKS Board, kart ve dal kuralları bu repoda geçmez.

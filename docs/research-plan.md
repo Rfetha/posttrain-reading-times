@@ -6,8 +6,8 @@
 > **Paralel Geri Bildirim (Arşivsel Değil):** **AMLaP 2027**
 
 - **Ekip ve Roller:**
-  - **F** (CS YL, post-training: RL, GRPO, DPO, reward modeling): Checkpoint boru hattı, surprisal ve sonraki-token entropisi çıkarımı, LME/CV, *temperature scaling*.
-  - **E** (Dilbilim; hedef Saarland *M.Sc. Language Science and Technology*): Okuma ölçütü ve temizlik kuralları, dilbilimsel/yapı bazlı analiz, psikodilbilimsel yorum.
+  - **F (ana yürütücü)** (CS YL, post-training: RL, GRPO, DPO, reward modeling): Araştırmanın sahibi; checkpoint boru hattı, surprisal ve sonraki-token entropisi çıkarımı, okuma ölçütü/temizlik, LME/CV, *temperature scaling*, dilbilimsel analiz ve yazımın tamamını uçtan uca yürütür.
+  - **E (opsiyonel danışman)** (Dilbilim ve hesaplamalı dilbilim / *computational linguistics*): Gerektiğinde okuma ölçütü, dilbilimsel/yapı bazlı analiz ve psikodilbilimsel yorum konularında danışılır; duruma göre projeye opsiyonel olarak dahil olabilir (şu an kesin aktif katılımcı değildir; takvimdeki `[E]` işleri varsayılan olarak F tarafından yürütülür ve gerektiğinde E'ye danışılır).
 - **Hedef:** Mühendislik değil, **araştırma makalesi** (bilişsel bilim, hesaplamalı psikodilbilim ve öğrenme bilimi mekanları).
 - **Kısıt:** İnsan deneyi yok. Yalnızca **açık veri + yapay zekâ**, bilgisayar ortamında; tüm kod, figür ve makale çıktılarında **çift kör hijyen** zorunlu.
 
@@ -280,3 +280,28 @@ Ortam: `/home/ersoy/code/global_venv` (yeni `.venv` oluşturulmaz); büyük veri
 - [ ] **CMCL 2027 (COLING, Makao) çağrısı:** OpenReview kaydı 3 Aralık 2026'da açık görünüyor; son tarihi ve formatı tarayıcıyla kontrol et (önceki CFP: 4–8 sayfa, doğrudan gönderim).
 - [ ] **CoNLL 2027 CFP:** ACL 2027 ile birlikte (Kyoto 18–19 Ağustos); Ocak 2027'de `conll.org` üzerinden kontrol et.
 - [ ] *(Düşük öncelik, yalnız dergi kabulü hâlinde)* **APC / EKUAL kontrolü:** Wiley *Cognitive Science* için DEÜ'nün TÜBİTAK–Wiley 2026–2028 anlaşmasına dahil olduğu doğrulandı (aktif öğretim kadrosu, kurumsal e-posta, WoS Q1–Q2 şartı; 2027 ulusal kota PDF'indeki 659 Gold + 1.196 hibrit vs. 1.885 toplam tutarsızlığını DEÜ kütüphanesine sor). Elsevier (JML) için EKUAL AE anlaşması yok, abonelik yolu ücretsiz.
+
+---
+
+## 8. F1 Sonrası Köprüler ve Devam Fikirleri
+
+> Bu bölüm, F1 (CogSci 2027) tamamlandıktan sonra elde edilecek ampirik bulguların ve kurulan teknik boru hattının ekibin diğer araştırma fikirlerine (**F4**, **F3**, **F5**) ve F1'in kendi uzun/müdahale devamına nasıl bağlanacağını belgeler.
+
+### 8.1 Neden Doğrudan "Göz Takibiyle İnce Ayar" (Eski F6) Değil?
+
+- Bir temel modeli ham insan okuma süreleriyle doğrudan ince ayarlamak / RL ödülü yapmak (eski F6 fikri) hem EMNLP 2025 ve Chang vd. (`arXiv 2606.20482`) ile yenilik açısından çakışıyor, hem de bilişsel bilim hakemleri açısından *"okuma verisine doğrudan uyum / mühendislik"* eleştirisine açık.
+- Bunun yerine F1'in **teşhis** çıktısı ("hangi aşama neden bozuyor?"), aşağıda özetlenen **4 özgün bilimsel köprüye** doğrudan zemin oluşturur.
+
+### 8.2 Projeler Arası Köprü Haritası
+
+| Köprü | Devam Hattı | F1'den Devralınanlar | Özgün Bilimsel Soru / Katkı |
+|---|---|---|---|
+| **Köprü A** | **F1 → F1-TACL + Kalibrasyon-Korumalı Post-Training** *(TACL, 2027 Yaz–Sonbahar)* | 4 korpus + LME/PPP + 21-$T$ ızgarası + aşama bulguları | `Olmo-3-7B-Think`, 13B/32B, MECO-TR ve katman-bazlı sinyallerle genişleme. F1'de bozulmanın DPO/RLVR entropi çöküşünden geldiği görülürse: **entropi/KL-düzenlemeli post-training** ile hem talimat kalitesini koruyup hem insan-benzeri okuma kalibrasyonunun korunup korunamayacağını gösteren nedensel müdahale deneyi. |
+| **Köprü B** | **F1 → F4 (Türkçede Morfem Düzeyinde Surprisal)** *(CMCL 2027, E ilk yazar)* | Kiegeland (ACL 2026) alt-kelime/birim hizalama, kayan pencere ve LME/CV iskeleti | Aynı metodolojik kalkanı Türkçenin eklemeli morfolojisine (`TURead`, `MECO-TR`, `cosmosGPT`) taşıyarak alt-kelime vs. morfem vs. kelime birimlerinin PPP üzerindeki etkisini ölçmek. |
+| **Köprü C** | **F1 → F5 (*Learning to Forget*: Kayıplı Bellek Kısıtlı RL)** *(Cognitive Science / JML, Etki 5/5)* | 4 okuma korpusu + LME/PPP değerlendirme boru hattı + base/post-trained referans eğrileri | F1 *"mevcut post-training insan-benzeri okumayı nasıl bozuyor?"* sorusunu yanıtlarken; F5 okuma verisini ezberletmeden temel modele GRPO ile **kayıplı çalışma belleği (lossy-context)** kısıtı kazandırıp garden-path, center-embedding ve insan okuma örüntülerinin kendiliğinden ortaya çıkıp çıkmadığını test eder. |
+| **Köprü D** | **F1 → F3 (Yaşa Uygun Dil & Gelişimsel Profil)** *(CogSci / CoNLL / BEA 2028)* | Surprisal + sonraki-token entropisi $H(P)$ boru hattı ve kalibrasyon analizi | F1'deki surprisal/entropi profilleme araçlarını CHILDES/MEB yaş profillerinde bilgi yoğunluğu ölçümüne ve F3'ün H2/H3 aşamasındaki gelişimsel GRPO ödül tasarımına taşımak. |
+
+### 8.3 F1 Ampirik Sonucuna Göre Seçilecek En Güçlü Müdahale Yönü
+
+- **Eğer H3 doğrulanırsa** (bozulma büyük ölçüde entropi daralması / $T^*$ ile geri alınıyorsa): *"Kalibrasyon/entropi-korumalı DPO/RLVR"* hafif ve temiz bir TACL müdahale bölümü olur; ardından doğrudan **F4 → F5** hattına geçilir.
+- **Eğer H3 kısmen/tamamen reddedilirse** (sıralama yapısal olarak bozuluyorsa): Hangi dilsel yapılarda (sıklık, bağımlılık mesafesi, garden-path) bozulma olduğuna göre **F5 (kayıplı bellek kısıtlı RL)** veya **yapısal-sadakat korumalı post-training** ayrı bir yüksek etkili makale olarak konumlanır.

@@ -4,4 +4,4 @@ Hangi post-training aşaması (SFT → DPO → RLVR) LLM surprisal'ının insan 
 
 Hedef: CogSci 2027 (son tarih 1 Şubat 2027), uzun versiyon TACL.
 
-- [docs/f1-arastirma-gundemi.md](docs/f1-arastirma-gundemi.md): araştırma sorusu, hipotezler, yöntem kalkanı, haftalık iş paketleri, takvim, mekan stratejisi ve açık işler
+- [docs/research-plan.md](docs/research-plan.md): araştırma sorusu, hipotezler, yöntem kalkanı, haftalık iş paketleri, takvim, mekan stratejisi ve açık işler
