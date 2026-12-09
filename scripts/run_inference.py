@@ -76,10 +76,16 @@ def _build_parser(default_root: Path) -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--backend",
+        choices=["colab", "modal"],
+        default="colab",
+        help="Remote GPU execution backend (default: colab).",
+    )
+    parser.add_argument(
         "--gpu",
-        choices=["L4", "A100"],
+        choices=["L4", "A100", "auto"],
         default="L4",
-        help="Colab GPU accelerator (default: L4).",
+        help="Remote GPU accelerator: L4, A100, or auto (L4 with A100 fallback; default: L4).",
     )
     parser.add_argument(
         "--force",
@@ -140,18 +146,47 @@ def main(argv: Sequence[str] | None = None) -> int:
         else _resolve_default_corpora(processed_root)
     )
 
-    produced = run_remote_inference(
-        specs=specs,
-        corpora=corpora,
-        prompt_mode=cast(PromptMode, args.prompt_mode),
-        processed_root=processed_root,
-        outputs_root=outputs_root,
-        project_root=project_root,
-        gpu=cast(Literal["L4", "A100"], args.gpu),
-        force=bool(args.force),
-        extract_val_logits=not bool(args.no_val_logits),
-        colab_bin=str(args.colab_bin),
-    )
+    if args.backend == "modal":
+        from posttrain_rt.modal_runner import run_modal_inference
+
+        produced = run_modal_inference(
+            specs=specs,
+            corpora=corpora,
+            prompt_mode=cast(PromptMode, args.prompt_mode),
+            processed_root=processed_root,
+            outputs_root=outputs_root,
+            project_root=project_root,
+            gpu=cast(Literal["L4", "A100", "auto"], args.gpu),
+            force=bool(args.force),
+            extract_val_logits=not bool(args.no_val_logits),
+        )
+    elif args.gpu == "auto":
+        produced = run_remote_inference(
+            specs=specs,
+            corpora=corpora,
+            prompt_mode=cast(PromptMode, args.prompt_mode),
+            processed_root=processed_root,
+            outputs_root=outputs_root,
+            project_root=project_root,
+            gpu="L4",
+            fallback_gpus=("A100",),
+            force=bool(args.force),
+            extract_val_logits=not bool(args.no_val_logits),
+            colab_bin=str(args.colab_bin),
+        )
+    else:
+        produced = run_remote_inference(
+            specs=specs,
+            corpora=corpora,
+            prompt_mode=cast(PromptMode, args.prompt_mode),
+            processed_root=processed_root,
+            outputs_root=outputs_root,
+            project_root=project_root,
+            gpu=cast(Literal["L4", "A100"], args.gpu),
+            force=bool(args.force),
+            extract_val_logits=not bool(args.no_val_logits),
+            colab_bin=str(args.colab_bin),
+        )
     produced_rel: list[str] = []
     for path in produced:
         try:
@@ -160,6 +195,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             produced_rel.append(relpath_clean(path, outputs_root))
 
     summary = {
+        "backend": args.backend,
         "prompt_mode": args.prompt_mode,
         "gpu": args.gpu,
         "n_checkpoints": len(specs),

@@ -29,6 +29,7 @@ from posttrain_rt.config import (
 )
 
 PILOT_CORPUS: CorpusName = "provo"
+BackendName = Literal["colab", "modal"]
 PILOT_CHECKPOINT_KEYS: tuple[tuple[FamilyName, StageName], ...] = (
     ("olmo2_7b", "base"),
     ("olmo2_7b", "rlvr"),
@@ -279,11 +280,15 @@ def run_pilot(
     skip_chat_pilot: bool = False,
     force: bool = False,
     colab_bin: str = DEFAULT_COLAB_BIN,
+    backend: BackendName = "colab",
 ) -> dict[str, Any]:
     """Execute WP1.1 throughput pilot and (optionally) WP1.4 chat-template comparison."""
     pilot_dir = outputs_root / "pilot"
     raw_outputs_root = pilot_dir / "runs" / "raw"
     chat_outputs_root = pilot_dir / "runs" / "minimal_chat"
+
+    if backend not in ("colab", "modal"):
+        raise ValueError(f"Unsupported backend: {backend!r}")
 
     primary_gpu: Literal["L4", "A100"] = "L4" if gpu == "auto" else gpu
     fallback_gpus: tuple[Literal["L4", "A100"], ...] = ("A100",) if gpu == "auto" else ()
@@ -291,7 +296,21 @@ def run_pilot(
     if skip_chat_pilot:
         pilot_specs = [get_checkpoint("olmo2_7b", "base")]
         modes_to_run: list[tuple[PromptMode, Path]] = [("raw", raw_outputs_root)]
-        if fallback_gpus:
+        if backend == "modal":
+            from posttrain_rt.modal_runner import run_modal_inference
+
+            run_modal_inference(
+                specs=pilot_specs,
+                corpora=[PILOT_CORPUS],
+                prompt_mode="raw",
+                processed_root=processed_root,
+                outputs_root=raw_outputs_root,
+                project_root=project_root,
+                gpu=gpu,
+                force=force,
+                extract_val_logits=False,
+            )
+        elif fallback_gpus:
             run_remote_inference(
                 specs=pilot_specs,
                 corpora=[PILOT_CORPUS],
@@ -321,17 +340,30 @@ def run_pilot(
     else:
         pilot_specs = [get_checkpoint(family, stage) for family, stage in PILOT_CHECKPOINT_KEYS]
         modes_to_run = [("raw", raw_outputs_root), ("minimal_chat", chat_outputs_root)]
-        run_remote_multi_mode_inference(
-            specs=pilot_specs,
-            corpora=[PILOT_CORPUS],
-            mode_outputs=modes_to_run,
-            processed_root=processed_root,
-            project_root=project_root,
-            gpu=primary_gpu,
-            fallback_gpus=fallback_gpus,
-            force=force,
-            colab_bin=colab_bin,
-        )
+        if backend == "modal":
+            from posttrain_rt.modal_runner import run_modal_multi_mode_inference
+
+            run_modal_multi_mode_inference(
+                specs=pilot_specs,
+                corpora=[PILOT_CORPUS],
+                mode_outputs=modes_to_run,
+                processed_root=processed_root,
+                project_root=project_root,
+                gpu=gpu,
+                force=force,
+            )
+        else:
+            run_remote_multi_mode_inference(
+                specs=pilot_specs,
+                corpora=[PILOT_CORPUS],
+                mode_outputs=modes_to_run,
+                processed_root=processed_root,
+                project_root=project_root,
+                gpu=primary_gpu,
+                fallback_gpus=fallback_gpus,
+                force=force,
+                colab_bin=colab_bin,
+            )
 
     run_entries: list[tuple[CheckpointSpec, PromptMode, Path]] = [
         (spec, prompt_mode, mode_outputs_root)
@@ -350,6 +382,7 @@ def run_pilot(
 
     summary: dict[str, Any] = {
         "corpus": PILOT_CORPUS,
+        "backend": backend,
         "gpu": gpu,
         "skip_chat_pilot": skip_chat_pilot,
         "throughput_pilot": _safe_relpath(throughput_path, project_root, outputs_root),

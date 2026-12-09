@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal, cast
 
 from posttrain_rt.colab_runner import DEFAULT_COLAB_BIN
-from posttrain_rt.pilot import dumps_strict_json, run_pilot
+from posttrain_rt.pilot import BackendName, dumps_strict_json, run_pilot
 
 
 def _build_parser(default_root: Path) -> argparse.ArgumentParser:
@@ -17,10 +17,16 @@ def _build_parser(default_root: Path) -> argparse.ArgumentParser:
         description="Run WP1.1 Colab throughput pilot and WP1.4 chat-template pilot on Provo."
     )
     parser.add_argument(
+        "--backend",
+        choices=["colab", "modal"],
+        default="colab",
+        help="Remote GPU execution backend (default: colab).",
+    )
+    parser.add_argument(
         "--gpu",
         choices=["L4", "A100", "auto"],
         default="L4",
-        help="Colab GPU accelerator: L4, A100, or auto (L4 with A100 fallback; default: L4).",
+        help="Remote GPU accelerator: L4, A100, or auto (L4 with A100 fallback; default: L4).",
     )
     parser.add_argument(
         "--skip-chat-pilot",
@@ -78,6 +84,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         skip_chat_pilot=bool(args.skip_chat_pilot),
         force=bool(args.force),
         colab_bin=str(args.colab_bin),
+        backend=cast(BackendName, args.backend),
     )
     print(dumps_strict_json(summary))
     return 0

@@ -572,3 +572,152 @@ def test_pilot_json_sanitizes_nan_and_inf_to_null(
 
     stdout_data = json.loads(stdout_text)
     assert stdout_data["chat_results"]["olmo2_7b/base"]["pearson_r"] is None
+
+
+def test_run_pilot_cli_modal_backend(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import importlib.util
+
+    import posttrain_rt.modal_runner as modal_mod
+
+    project_root = tmp_path / "repo"
+    processed_root = project_root / "data" / "processed"
+    outputs_root = project_root / "outputs"
+    processed_root.mkdir(parents=True)
+
+    multi_calls: list[dict[str, Any]] = []
+    single_calls: list[dict[str, Any]] = []
+
+    def _fake_modal_multi(
+        *,
+        specs: Any,
+        corpora: Any,
+        mode_outputs: Any,
+        processed_root: Path,
+        project_root: Path,
+        gpu: str,
+        force: bool,
+    ) -> list[Path]:
+        del processed_root, project_root, force
+        multi_calls.append({"gpu": gpu, "corpora": list(corpora), "n_specs": len(specs)})
+        written: list[Path] = []
+        for prompt_mode, mode_out_root in mode_outputs:
+            for s in specs:
+                shift = 0.25 if (prompt_mode == "minimal_chat" and s.stage == "rlvr") else 0.0
+                df = _make_scored_df(
+                    [
+                        ("provo", "p1", 0, "The", 1, 1.0 + shift),
+                        ("provo", "p1", 1, "cat", 1, 2.0 + shift),
+                    ]
+                )
+                written.append(
+                    _write_synthetic_provo_output(
+                        mode_out_root,
+                        s.family,
+                        s.stage,
+                        prompt_mode,
+                        df,
+                        elapsed_sec=1.0,
+                        peak_vram_gb=14.9,
+                        gpu_name="NVIDIA L4",
+                    )
+                )
+        return written
+
+    def _fake_modal_single(
+        *,
+        specs: Any,
+        corpora: Any,
+        prompt_mode: str,
+        processed_root: Path,
+        outputs_root: Path,
+        project_root: Path,
+        gpu: str,
+        force: bool,
+        extract_val_logits: bool,
+    ) -> list[Path]:
+        del processed_root, project_root, force
+        single_calls.append(
+            {
+                "gpu": gpu,
+                "corpora": list(corpora),
+                "prompt_mode": prompt_mode,
+                "extract_val_logits": extract_val_logits,
+            }
+        )
+        df = _make_scored_df([("provo", "p1", 0, "The", 1, 1.0)])
+        return [
+            _write_synthetic_provo_output(
+                outputs_root,
+                specs[0].family,
+                specs[0].stage,
+                prompt_mode,
+                df,
+                elapsed_sec=0.5,
+                peak_vram_gb=14.7,
+                gpu_name="NVIDIA A100-SXM4-40GB",
+            )
+        ]
+
+    monkeypatch.setattr(modal_mod, "run_modal_multi_mode_inference", _fake_modal_multi)
+    monkeypatch.setattr(modal_mod, "run_modal_inference", _fake_modal_single)
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_pilot.py"
+    spec = importlib.util.spec_from_file_location("run_pilot_modal_cli", script_path)
+    assert spec is not None and spec.loader is not None
+    run_pilot_mod = importlib.util.module_from_spec(spec)
+    sys.modules["run_pilot_modal_cli"] = run_pilot_mod
+    spec.loader.exec_module(run_pilot_mod)
+
+    rc = run_pilot_mod.main(
+        [
+            "--backend",
+            "modal",
+            "--gpu",
+            "auto",
+            "--project-root",
+            str(project_root),
+            "--processed-dir",
+            str(processed_root),
+            "--outputs-dir",
+            str(outputs_root),
+        ]
+    )
+    assert rc == 0
+    assert len(multi_calls) == 1
+    assert multi_calls[0] == {"gpu": "auto", "corpora": ["provo"], "n_specs": 4}
+    full_summary = json.loads(capsys.readouterr().out)
+    assert full_summary["backend"] == "modal"
+    assert full_summary["gpu"] == "auto"
+
+    md_text = (outputs_root / "pilot" / "chat_template_pilot.md").read_text(encoding="utf-8")
+    assert "rfetha" not in md_text.lower()
+    assert "ersoy" not in md_text.lower()
+    assert str(tmp_path) not in md_text
+
+    outputs_skip = tmp_path / "outputs_skip"
+    rc_skip = run_pilot_mod.main(
+        [
+            "--backend",
+            "modal",
+            "--gpu",
+            "A100",
+            "--skip-chat-pilot",
+            "--project-root",
+            str(project_root),
+            "--processed-dir",
+            str(processed_root),
+            "--outputs-dir",
+            str(outputs_skip),
+        ]
+    )
+    assert rc_skip == 0
+    assert single_calls == [
+        {"gpu": "A100", "corpora": ["provo"], "prompt_mode": "raw", "extract_val_logits": False}
+    ]
+    skip_summary = json.loads(capsys.readouterr().out)
+    assert skip_summary["backend"] == "modal"
+    assert skip_summary["skip_chat_pilot"] is True
