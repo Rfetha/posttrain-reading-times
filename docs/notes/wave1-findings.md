@@ -1,6 +1,6 @@
-# Wave 1'den Çıkarılanlar — Bilimsel Analiz ve Wave 2'ye Geçiş Rehberi
+# Wave 1'den Çıkarılanlar — Bilimsel Bulgular ve Çıkarım Notları
 
-> **Bu doküman nedir?** Wave 1 (Faz 1–2) çıkarımlarının tamamlanmasının ardından, elde ettiğimiz 8 checkpoint × 4 korpus verisini formüllere boğulmadan anlamak, bulguların psikodilbilimsel yorumunu yapmak ve Wave 2 tasarım kararlarını stres testinden geçirmek için hazırlanmış kalıcı çalışma notudur.
+> **Bu doküman nedir?** Wave 1 (Faz 1–2) çıkarımlarının tamamlanmasının ardından elde edilen 8 checkpoint × 4 korpus verisinin sade bilimsel özetini, psikodilbilimsel yorumunu ve Wave 1 veri denetimlerinden öğrenilen dersleri kaydeden kalıcı analiz notudur. *(Wave 2'nin kilitlenen tasarım ve uygulama ayrıntıları için → [docs/superpowers/specs/2026-12-10-f1-wave2-design.md](../superpowers/specs/2026-12-10-f1-wave2-design.md).)*
 
 ---
 
@@ -173,28 +173,12 @@ Katılımcı × kelime tablolarını (`*_rt.parquet`) taradığımızda önemli 
 
 ---
 
-## 5. Başlık: H1–H3 Hipotezleri ve Wave 2'deki 7 Taslak Kararın Kontrolü
+## 5. Başlık: H1–H3 Hipotezleri İçin Wave 1 Bulguları
 
-Wave 1 sonuçları ışığında araştırma hipotezlerimiz ve Wave 2'deki 7 taslak tasarım kararı şu şekilde netleşiyor:
-
-### Hipotezlerde son durum
-- **H1 (Post-training PPP'yi düşürür):** PPL yükselişi ve aşırı güven açığı her aşamada son derece net; ancak "daha kötü PPL kesin daha düşük PPP mi getirir?" sorusunun cevabı Wave 2'deki LME/CV sonucuna bağlı.
-- **H2 (Hangi aşama sürüklüyor?):** OLMo-2'de SFT + DPO ağır basarken OLMo-3'te SFT çok sert ve RLVR de belirgin devam ediyor. Bu fark, mekanizmayı tek bir etikete değil "dağılım kaymasının şiddetine" bağlamak için harika bir fırsat.
-- **H3 ($T$-ölçeklemesi kaybı geri alır mı?):** En heyecanlı nokta burası. PPL'nin $T^*$'da bile Base'e dönmemesi, sadece entropi daralması değil **yapısal kelime sıralaması değişimi** de olduğunu şimdiden gösterdi. Wave 2, insan okuma sürelerinin hangisinden ne kadar etkilendiğini ayıracak.
-
-### Wave 2 için 7 taslak kararın Wave 1'e göre stres testi
-
-| # | Taslak Karar | Wave 1 Kontrolü ve Durum |
-|---|---|---|
-| **1** | Julia `MixedModels.jl` birincil + inner 21-$T$ CV ve testler için saf Python panel backend | **Onaylı.** Hız ve yakınsama açısından GECO (312K temiz satır) ve Natural Stories (847K satır) ölçeği için gerekli. |
-| **2** | Ham `ms` (`RT`) birincil; `log(RT)`, `go_past`, `total`, `skipped` ikincil | **Güncelleme Notu:** Birincil `first_pass` temiz; ancak **MECO-EN `rt_go_past == 0.0` (%38.6)** durumu ikincil `go_past` modellerinden önce `.rda` ham sütunlarına bakılarak çözülmeli. |
-| **3** | GECO için 500 kelimelik ardışık örtüşmeyen bloklar (~113 blok → 10-fold `GroupKFold`, blok ilk 2 kelime düşülür, `(1\|subject_id) + (1\|block_id)`) | **Wave 1 ile güçlü doğrulama:** GECO yalnız 4 pasajdan oluştuğu için `text_id` bazlı CV zaten imkânsız; 500 kelimelik blok tasarımı hem sızıntıyı önlüyor hem de `window_boundary` etkisini temizlemede kolaylık sağlıyor. |
-| **4** | Stimulus sıralı $w_{i-1}, w_{i-2}$ spillover (`n_subtokens == 0` atlanır) + göz takibi için `prev1_skipped` | **Wave 1 ile doğrulandı:** 3 `zero_subtokens` satırı ve yüksek atlama oranları (%31–52) bu tasarımı şart koşuyor. GECO'daki üç-noktalı/boşluklu satırların `has_non_alpha` ile ne kadar temizlendiğini spillover filtresinde de gözetmeliyiz. |
-| **5** | Çift-yönlü $T_{\text{eq}}$ (Base üzerinde $T_{\text{eq}}^{\text{low}} < 1$ ve $T_{\text{eq}}^{\text{high}} > 1$ + ortak ulaşılabilir taban) + gerekirse Modal kuyruk taraması | **Wave 1'le kesinleşen zorunluluk!** `val_logits.npz` üzerinde post-trained modeller kendi $T$ değerleriyle **asla** Base PPL'sine (`10.84` / `13.90`) inemiyor; buna karşılık Base model `[0.50, 2.50]` aralığında iki yönde de (`T<1` ve `T>1`) tüm SFT/DPO/RLVR PPL'lerine ulaşabiliyor (aşağıdaki tabloya bak). |
-| **6** | `spaCy` + `en_core_web_trf` + `naturalstories` gold UD/garden-path | **Dikkat notu:** GECO'daki `...` ve boşluklu satırlar ayrıştırıcıyı zorlayabilir; ham vs temiz kelime hizalamasına dikkat edilmeli. |
-| **7** | `text_id`/`block_id`-CV altında subject-conditional Gaussian logLik + cluster bootstrap/permütasyon + Provo `raw` vs `minimal_chat` kontrolü | **Wave 1 ile güçlendi:** OLMo-3 RLVR'de şablon kaynaklı `+2.84` bitlik ilk-5-kelime farkı görüldüğü için Provo `raw` vs `minimal_chat` PPP duyarlılık kontrolü hakemlere karşı mükemmel bir kalkan olacak. |
-
-*Karar 5'in sayısal kanıtı (`val_logits.npz` üzerinden PPL aralığı):*
+### Hipotezlerde ilk sinyaller
+- **H1 (Post-training PPP'yi düşürür):** PPL yükselişi ve aşırı güven açığı her aşamada son derece net; ancak "daha kötü PPL kesin daha düşük PPP mi getirir?" sorusunun kesin cevabı Wave 2'deki LME/CV sonucuna bağlı.
+- **H2 (Hangi aşama sürüklüyor?):** OLMo-2'de SFT + DPO ağır basarken OLMo-3'te SFT çok sert ve RLVR de belirgin devam ediyor. Bu fark, mekanizmayı tek bir etikete değil "dağılım kaymasının şiddetine" bağlamak için güçlü bir temel oluşturuyor.
+- **H3 ($T$-ölçeklemesi kaybı geri alır mı?):** `val_logits.npz` üzerinde PPL'nin $T^*$'da bile Base'e dönmemesi, post-training'in yalnızca entropi daralması değil **yapısal kelime sıralaması değişimi** de ürettiğini şimdiden gösterdi:
 
 | Aile | Aşama | $T=0.50$ | $T=1.00$ | En İyi PPL @ $T$ | $T=2.50$ |
 |---|---|---:|---:|---:|---:|
@@ -207,15 +191,8 @@ Wave 1 sonuçları ışığında araştırma hipotezlerimiz ve Wave 2'deki 7 tas
 | `olmo3_7b` | DPO | 267.52 | 31.23 | 27.95 @ 1.20 | 385.58 |
 | `olmo3_7b` | RLVR | 364.80 | 34.38 | 28.86 @ 1.20 | 330.32 |
 
-Görüldüğü gibi `olmo2_7b` Base, $T \in [0.50, 2.50]$ içinde `10.84`'ten `27.99`'a ve `114.36`'ya çıkabildiği için tüm post-trained aşamaların (`13.26`, `16.75`, `17.54`) PPL'sine **iki taraftan da** erişebiliyor (`olmo3_7b` Base de `13.90` tabanından `37.31` ve `183.29`'a çıkarak SFT `26.51`, DPO `31.23`, RLVR `34.38` değerlerine iki taraftan erişebiliyor). Tersi ise (RLVR'yi Base PPL'sine indirmek) mümkün değil; bu yüzden çift-yönlü $T_{\text{eq}}$ ve ortak ulaşılabilir taban tasarımı tam isabet.
+Görüldüğü gibi `olmo2_7b` ve `olmo3_7b` Base modelleri $[0.50, 2.50]$ aralığında tüm post-trained aşamaların PPL'sine **iki taraftan da** ($T < 1$ keskinleştirme ve $T > 1$ yumuşatma) ulaşabiliyorken, post-trained modeller hiçbir $T$'de Base PPL tabanına geri dönememektedir.
 
 ---
 
-## Adım 3 Tartışma Kontrol Listesi
-
-Bu dokümanı bölüm bölüm sindirip konuşabiliriz:
-- [ ] **Bölüm 1:** PPL artarken $H(P)$ düşüşü, aşırı güven açığı ve iki bileşenli mekanizma (keskinleşme + sıralama kayması)
-- [ ] **Bölüm 2:** OLMo-2 vs OLMo-3 ayrışması (Base farkı, OLMo-3 SFT sıçraması, RLVR farkı)
-- [ ] **Bölüm 3:** 4 korpusun yapısal farklılıkları (Provo kısa pasaj etkisi, GECO uzun roman, Natural Stories SPR)
-- [ ] **Bölüm 4:** `spike_audit.csv` & temizlik bulguları (GECO birleşimleri, pencere sınırı, MECO-EN `rt_go_past == 0.0`)
-- [ ] **Bölüm 5:** H1–H3 değerlendirmesi ve Wave 2 için 7 taslak kararın son kontrolü
+*Bu bulgular üzerine inşa edilen Wave 2 tasarım sözleşmesi için [2026-12-10-f1-wave2-design.md](../superpowers/specs/2026-12-10-f1-wave2-design.md), görev planı için [2026-12-10-f1-wave2-implementation.md](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*

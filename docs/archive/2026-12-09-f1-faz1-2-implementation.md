@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12 (`/home/ersoy/code/global_venv`), PyTorch `2.10.0+cu130`, Transformers `5.10.2` (`olmo2` + `olmo3`), Pandas, PyArrow, NumPy, `wordfreq`, `openpyxl`, `rdata`, `matplotlib`, `google-colab-cli` (`0.8.1`), `pytest`, `ruff`, `mypy`.
 
-**Spec:** [docs/superpowers/specs/2026-12-09-f1-faz1-2-design.md](../specs/2026-12-09-f1-faz1-2-design.md)
+**Spec:** [docs/archive/2026-12-09-f1-faz1-2-design.md](2026-12-09-f1-faz1-2-design.md)
 
 ---
 

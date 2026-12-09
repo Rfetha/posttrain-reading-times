@@ -13,13 +13,13 @@
 
 ## Güncel Proje Durumu
 
-- **Mevcut Faz:** **Wave 1 (Faz 1–2: WP1.1–WP2.3) TAMAMLANDI** ve `main` dalına birleştirildi (`dd63f1b`; 84/84 `pytest` + `ruff` + `mypy` yeşil). Şu an Wave 1 bilimsel analiz/tartışma aşamasındayız (`docs/wave1-findings.md`); sırada **Wave 2 (WP3.1–WP5.3)** tasarım ve uygulaması var.
+- **Mevcut Faz:** **Wave 1 (Faz 1–2: WP1.1–WP2.3) TAMAMLANDI** ve `main` dalına birleştirildi (`dd63f1b`; 84/84 `pytest` + `ruff` + `mypy` yeşil); Wave 1 dokümanları `docs/archive/` altına arşivlendi ve `docs/notes/wave1-findings.md` tamamlandı. **Wave 2 (Hafta 3+4: WP3.1–WP4.4)** tasarım ve uygulama planı (`docs/superpowers/specs/2026-12-10-f1-wave2-design.md`, `docs/superpowers/plans/2026-12-10-f1-wave2-implementation.md`) onaylandı; yürütme modu `subagent-driven-development` olarak kilitlendi ve `feat/wave2-faz3-4` dalı uygulamaya hazır.
 - **Tamamlanan Çekirdek Çıktılar:**
   - 4 aktif korpus (`provo`, `geco`, `meco_en`, `natural_stories` — Dundee 72s yedek moduyla) + sabit `wordfreq` `log_freq` (`data/processed/corpora_manifest.json`).
   - WP1.4 pilotu sonrası `--prompt-mode raw` (`BOS_TOKEN_ID = 100257`) kilitlendi (`minimal_chat` Provo duyarlılık kontrolü olarak tutuldu; `outputs/pilot/chat_template_pilot.md`).
   - Uzak GPU olarak **Modal** (`--backend modal --gpu auto`, A100-40GB / L4, tam `bf16`) birincil hat olarak çalıştırıldı (Google Colab yedek); 8 checkpoint × 4 korpus = 32/32 Parquet + 8/8 `val_logits.npz` (`max_abs_err_bits = 0.0`) ve WP2.2–WP2.3 diagnostikleri (`outputs/diagnostics/ppl_by_stage.png`, `outputs/diagnostics/entropy_by_stage.png`, `outputs/diagnostics/spike_audit.csv`, 4× `cleaning_audit_*.csv`) üretildi.
-- **Wave 1'den Öne Çıkan İlk Sinyaller (`docs/wave1-findings.md`):** Her iki ailede ve 4 korpusta `Base → SFT → DPO → RLVR` boyunca PPL monoton artarken $H(P)$ monoton düşüyor; OLMo-3'te Base → SFT sıçraması ve RLVR etkisi OLMo-2'den belirgin biçimde daha sert; 21-$T$ ızgarası + `val_logits.npz` hiçbir $T$ değerinin post-trained PPL'yi Base'e geri döndüremediğini gösteriyor (çift-yönlü $T_{\text{eq}}$ zorunlu); MECO-EN `rt_go_past == 0.0` (%38.6) Wave 2 ikincil ölçütleri öncesi kontrol edilecek.
-- **Aktif Sıradaki Adımlar:** (1) Wave 1 analiz turunun tamamlanması → (2) Wave 2 (WP3–WP5) spec & plan kilidi → (3) Yeni Wave 2 dalında LME/CV, $T^*$/$T_{\text{eq}}$ ve yapı bazlı analizler.
+- **Wave 1'den Öne Çıkan İlk Sinyaller (`docs/notes/wave1-findings.md`):** Her iki ailede ve 4 korpusta `Base → SFT → DPO → RLVR` boyunca PPL monoton artarken $H(P)$ monoton düşüyor; OLMo-3'te Base → SFT sıçraması ve RLVR etkisi OLMo-2'den belirgin biçimde daha sert; 21-$T$ ızgarası + `val_logits.npz` hiçbir $T$ değerinin post-trained PPL'yi Base'e geri döndüremediğini gösteriyor (çift-yönlü $T_{\text{eq}}$ zorunlu); MECO-EN `rt_go_past == 0.0` (%38.6) Wave 2 ikincil ölçütleri öncesi kontrol edilecek.
+- **Aktif Sıradaki Adımlar:** (1) `feat/wave2-faz3-4` dalında `subagent-driven-development` ile Wave 2 (Görev 1–10: LME/CV, $T^*$/$T_{\text{eq}}$, `en_core_web_trf` & Natural Stories gold UD, Kapı 1 & WP4.4) uygulaması → (2) Kapı 1 incelemesi → (3) Wave 3 (WP5.1–WP5.3: alt-grup analizleri, FDR ve nihai figürler).
 
 ## Temel İlke ve Konumlandırma Kalkanı
 
@@ -150,7 +150,7 @@ Ortam: `/home/ersoy/code/global_venv` (yeni `.venv` oluşturulmaz); büyük veri
 | Hafta | Tarih | Odak İşler ve Sorumluluk | Kontrol Noktası / Karar Kapısı |
 |---|---|---|---|
 | **1** | 8–15 Ara | ~~**[F]** `google-colab-cli` OAuth2 + Colab L4/A100 7B `bf16` (8 checkpoint) throughput pilotu + chat template & kayan pencere; **[F+E]** Korpus erişimi (Dundee 72s kuralı) ve ortak şema **[E]** Okuma ölçütü ve temizlik kuralı~~ ✅ Tamamlandı (Modal birincil GPU + `raw` kilitli) | ~~Tokenizer, Colab GPU akışı, şablon ve ölçüt kuralı dondu~~ ✅ Tamamlandı |
-| **2** | 16–22 Ara | ~~**[F]** 8 checkpoint × 4 korpus surprisal, $H(P)$ ve tek-geçişli $T$-ızgarası çıkarımı + validasyon logit özeti **[E]** Satır/noktalama temizlik denetimi~~ ✅ Tamamlandı | ~~PPL ve entropi ilk grafikleri~~ ✅ Tamamlandı (`docs/wave1-findings.md` analiz turu; MECO-EN `rt_go_past == 0.0` kontrol notu kayıtlı) |
+| **2** | 16–22 Ara | ~~**[F]** 8 checkpoint × 4 korpus surprisal, $H(P)$ ve tek-geçişli $T$-ızgarası çıkarımı + validasyon logit özeti **[E]** Satır/noktalama temizlik denetimi~~ ✅ Tamamlandı | ~~PPL ve entropi ilk grafikleri~~ ✅ Tamamlandı (`docs/notes/wave1-findings.md` analiz turu; MECO-EN `rt_go_past == 0.0` kontrol notu kayıtlı) |
 | **3** | 23–29 Ara | **[F]** LME baseline + gruplu *out-of-sample* $\Delta\text{LogLik}$ (PPP) boru hattı **[E]** İlk aşama eğrileri + `spaCy` bağımlılık mesafesi ön etiketlemesi | **Kapı 1 (29 Ara):** Eğriler gürültülüyse yeni analize geçmeden birim/baseline düzelt *(Sırada: Wave 2)* |
 | **4** | 30 Ara – 5 Oca | **[F]** H3: Sızıntısız $T^*$ + PPL-eşitlemeli kontrol **[E]** Sözdizimsel zorluk alt kümeleri **[F+E]** CMCL 2027 OpenReview kontrolü | Mekanizma sonuçları (4'lü matris) netleşti |
 | **5** | 6–12 Oca | **[E]** Yapı bazlı analiz (frekans, entropi, sözdizimsel zorluk) **[F]** BH-FDR / Holm-Bonferroni düzeltmeleri ve nihai grafikler | **Kapı 2 (12 Oca):** Tüm ana figür ve tablolar dondu |
@@ -171,7 +171,7 @@ Ortam: `/home/ersoy/code/global_venv` (yeni `.venv` oluşturulmaz); büyük veri
 - **WP2.1 [F]:** ~~8 checkpoint'ten 4 korpustaki tüm kelimeler için kelime düzeyinde surprisal, sonraki-token entropisi $H(P)$ (ana: ilk alt-token; kontrol: ortalama) ve tek-geçişli $T \in [0.50, 2.50]$ ızgara tablolarını çıkar; ~2.000 token'lık validasyon alt kümesinin ham logit özetini diske kaydet (`inference.py`).~~ ✅ Tamamlandı (32/32 inference Parquet + 8/8 `val_logits.npz`, `max_abs_err_bits = 0.0`)
 - **WP2.2 [F]:** ~~Aşama başına ortalama korpus perplexity (PPL) ve entropi dağılımı grafiklerini çiz; olağandışı token/uzunluk sıçraması kontrolü yap.~~ ✅ Tamamlandı (`outputs/diagnostics/ppl_by_stage.png`, `entropy_by_stage.png`)
 - **WP2.3 [E]:** ~~Korpuslardaki sorunlu satırları (noktalama yapışması, sayı/özel karakter) gözden geçirip temizlik listesini onayla.~~ ✅ Tamamlandı — `spike_audit.csv` ve 4× `cleaning_audit_*.csv` üretildi; Wave 2 öncesi MECO-EN `rt_go_past == 0.0` (%38.6) notu kayıtlı
-- **Çıktı:** ~~8 checkpoint × 4 korpus surprisal + entropi + $T$-ızgarası çıktıları ve ilk PPL/entropi grafikleri.~~ ✅ Tamamlandı (`docs/wave1-findings.md` incelemede)
+- **Çıktı:** ~~8 checkpoint × 4 korpus surprisal + entropi + $T$-ızgarası çıktıları ve ilk PPL/entropi grafikleri.~~ ✅ Tamamlandı (`docs/notes/wave1-findings.md` incelemede)
 
 #### Hafta 3 (23–29 Aralık) — Baseline, LME ve PPP ($\Delta\text{LogLik}$)
 - **WP3.1 [F]:** Spillover değişkenlerini ($w_{i-1}$, $w_{i-2}$ uzunluk, frekans, surprisal) tabloya ekle (ilk 2 kelime hariç); `text_id` gruplu $K$-katlı CV (ana) ve katılımcı bazlı CV (kontrol) bölmelerini oluştur (`lme_cv.py`).

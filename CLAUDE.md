@@ -7,8 +7,11 @@
 ## Dokümanlar
 
 - Araştırma sorusu, H1–H3 hipotezleri, yöntem kalkanı, haftalık iş paketleri (WP1.1–WP8.3), karar kapıları, literatür taraması ve gönderim sırası → [docs/research-plan.md](docs/research-plan.md)
-- Faz 1–2 veri şeması, token hizalama ve çıkarım sözleşmesi (Wave 1 çıktılarını okurken / Wave 2 kurarken) → [docs/superpowers/specs/2026-12-09-f1-faz1-2-design.md](docs/superpowers/specs/2026-12-09-f1-faz1-2-design.md)
-- Aktif Faz 1–2 görev kontrol listesi (sıradaki görevi seçerken / ilerlemeyi işlerken) → [docs/superpowers/plans/2026-12-09-f1-faz1-2-implementation.md](docs/superpowers/plans/2026-12-09-f1-faz1-2-implementation.md)
+- Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` & gold UD) tasarım dokümanı → [docs/superpowers/specs/2026-12-10-f1-wave2-design.md](docs/superpowers/specs/2026-12-10-f1-wave2-design.md)
+- Wave 2 (Faz 3–4) uygulama planı → [docs/superpowers/plans/2026-12-10-f1-wave2-implementation.md](docs/superpowers/plans/2026-12-10-f1-wave2-implementation.md)
+- Faz 1–2 veri şeması, token hizalama ve çıkarım sözleşmesi (Wave 1 arşivlenmiş referans) → [docs/archive/2026-12-09-f1-faz1-2-design.md](docs/archive/2026-12-09-f1-faz1-2-design.md)
+- Faz 1–2 görev kontrol listesi (Wave 1 arşivlenmiş referans) → [docs/archive/2026-12-09-f1-faz1-2-implementation.md](docs/archive/2026-12-09-f1-faz1-2-implementation.md)
+- Wave bazlı bilimsel analiz ve çıkarım notları (`docs/notes/`) → [docs/notes/wave1-findings.md](docs/notes/wave1-findings.md)
 - F1 → F4/F3/F5 araştırma köprüleri ve ortak omurga kararları (aşama ötesi tasarım veya ortak omurga kararlarında) → [/home/ersoy/code/fikir/Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md](/home/ersoy/code/fikir/Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md)
 
 ## Roller
