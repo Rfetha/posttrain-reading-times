@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -12,7 +14,11 @@ from posttrain_rt.lme_cv import (
     ModelingConfig,
     assign_geco_blocks,
     build_cv_splits,
+    cluster_bootstrap_delta,
+    cluster_permutation_pvalue,
+    fit_panel_within_ols,
     prepare_modeling_frame,
+    sanitize_error_text,
     standardize_fold_columns,
 )
 
@@ -528,3 +534,212 @@ def test_build_cv_splits_and_leak_free_standardization() -> None:
     assert np.allclose(te_pert["const_col"].to_numpy(), -999.0 - 7.5)
     # Input frame_df must remain unmodified
     assert np.allclose(frame_df["const_col"].to_numpy(), 7.5)
+
+
+def _make_crossed_panel_frame(seed: int = 123) -> pd.DataFrame:
+    """Create a synthetic crossed subject x group dataset with positive surprisal effect."""
+    rng = np.random.default_rng(seed)
+    n_subjects = 18
+    n_groups = 12
+    n_words = 8
+    subj_effects = rng.normal(0.0, 28.0, size=n_subjects)
+    group_effects = rng.normal(0.0, 18.0, size=n_groups)
+
+    rows: list[dict[str, object]] = []
+    row_uid = 0
+    for s_idx in range(n_subjects):
+        for g_idx in range(n_groups):
+            for _w_idx in range(n_words):
+                word_len = float(rng.normal(5.0, 1.5))
+                log_freq = float(rng.normal(4.5, 1.2))
+                surp = float(rng.normal(4.0, 1.4))
+                noise = float(rng.normal(0.0, 20.0))
+                y = (
+                    240.0
+                    + 8.0 * word_len
+                    - 6.0 * log_freq
+                    + 14.0 * surp
+                    + subj_effects[s_idx]
+                    + group_effects[g_idx]
+                    + noise
+                )
+                rows.append(
+                    {
+                        "row_uid": row_uid,
+                        "subject_id": f"s{s_idx:02d}",
+                        "group_id": f"g{g_idx:02d}",
+                        "word_len": word_len,
+                        "log_freq": log_freq,
+                        "surp": surp,
+                        "const_col": 3.5,
+                        "y": y,
+                    }
+                )
+                row_uid += 1
+    return pd.DataFrame(rows)
+
+
+def test_fit_panel_within_ols_recovers_surprisal_signal() -> None:
+    frame_df = _make_crossed_panel_frame(seed=123)
+    group_splits = build_cv_splits(frame_df, cv_type="group", n_splits=6, seed=42)
+
+    m0_sum_ll = 0.0
+    m1_sum_ll = 0.0
+    expected_keys = {
+        "mean_loglik",
+        "sum_loglik",
+        "sigma_resid",
+        "sigma_unseen",
+        "n_train",
+        "n_test",
+    }
+
+    for train_idx, test_idx, _ in group_splits:
+        ll_m0, stats_m0 = fit_panel_within_ols(
+            frame_df, train_idx, test_idx, ["word_len", "log_freq"], cv_type="group"
+        )
+        ll_m1, stats_m1 = fit_panel_within_ols(
+            frame_df, train_idx, test_idx, ["word_len", "log_freq", "surp"], cv_type="group"
+        )
+        assert set(stats_m0.keys()) == expected_keys
+        assert set(stats_m1.keys()) == expected_keys
+        assert ll_m0.shape == (len(test_idx),)
+        assert ll_m1.shape == (len(test_idx),)
+        assert np.all(np.isfinite(ll_m0))
+        assert np.all(np.isfinite(ll_m1))
+        assert np.isclose(stats_m1["sum_loglik"], float(np.sum(ll_m1)))
+        assert np.isclose(stats_m1["mean_loglik"], float(np.mean(ll_m1)))
+        assert stats_m1["sigma_resid"] > 0.0
+        assert stats_m1["sigma_unseen"] >= 0.0
+        assert stats_m1["n_train"] == len(train_idx)
+        assert stats_m1["n_test"] == len(test_idx)
+        m0_sum_ll += stats_m0["sum_loglik"]
+        m1_sum_ll += stats_m1["sum_loglik"]
+
+    assert m1_sum_ll > m0_sum_ll
+
+    # Intercept-only (formula_cols == []) and subject CV work cleanly without NaNs
+    train_idx, test_idx, _ = group_splits[0]
+    ll_null, stats_null = fit_panel_within_ols(
+        frame_df, train_idx, test_idx, [], cv_type="group"
+    )
+    assert set(stats_null.keys()) == expected_keys
+    assert np.all(np.isfinite(ll_null))
+
+    subj_splits = build_cv_splits(frame_df, cv_type="subject", n_splits=6, seed=42)
+    s_tr, s_te, _ = subj_splits[0]
+    ll_s0, stats_s0 = fit_panel_within_ols(
+        frame_df, s_tr, s_te, ["word_len", "log_freq"], cv_type="subject"
+    )
+    ll_s1, stats_s1 = fit_panel_within_ols(
+        frame_df, s_tr, s_te, ["word_len", "log_freq", "surp"], cv_type="subject"
+    )
+    assert np.all(np.isfinite(ll_s0)) and np.all(np.isfinite(ll_s1))
+    assert stats_s1["sum_loglik"] > stats_s0["sum_loglik"]
+
+    # Constant predictor (std == 0) produces no NaNs and matches model without constant column
+    ll_base, stats_base = fit_panel_within_ols(
+        frame_df, train_idx, test_idx, ["word_len", "log_freq", "surp"], cv_type="group"
+    )
+    ll_const, stats_const = fit_panel_within_ols(
+        frame_df,
+        train_idx,
+        test_idx,
+        ["word_len", "log_freq", "surp", "const_col"],
+        cv_type="group",
+    )
+    assert np.all(np.isfinite(ll_const))
+    assert np.allclose(ll_const, ll_base)
+    assert np.isclose(stats_const["sigma_resid"], stats_base["sigma_resid"])
+    assert np.isclose(stats_const["sigma_unseen"], stats_base["sigma_unseen"])
+
+    # Test-perturbation invariance: perturbing test_idx must not leak into train or test_idx[0]
+    perturbed = frame_df.copy()
+    pert_slice = test_idx[1:]
+    perturbed.loc[pert_slice, "surp"] = 9999.0
+    perturbed.loc[pert_slice, "const_col"] = -777.0
+    perturbed.loc[pert_slice, "y"] = 50_000.0
+    ll_pert, stats_pert = fit_panel_within_ols(
+        perturbed,
+        train_idx,
+        test_idx,
+        ["word_len", "log_freq", "surp", "const_col"],
+        cv_type="group",
+    )
+    assert np.isclose(stats_pert["sigma_resid"], stats_const["sigma_resid"])
+    assert np.isclose(stats_pert["sigma_unseen"], stats_const["sigma_unseen"])
+    assert np.isclose(ll_pert[0], ll_const[0])
+
+
+def test_cluster_bootstrap_and_permutation() -> None:
+    # Unequal cluster sizes with strong positive cluster-level signal (12 clusters)
+    diffs_pos: list[float] = []
+    clusters_pos: list[str] = []
+    for k in range(12):
+        size = 5 + (k % 4) * 3
+        val = 0.08 + 0.01 * (k % 3)
+        diffs_pos.extend([val] * size)
+        clusters_pos.extend([f"g{k:02d}"] * size)
+    arr_pos = np.asarray(diffs_pos, dtype=np.float64)
+    cl_pos = np.asarray(clusters_pos)
+
+    boot1 = cluster_bootstrap_delta(arr_pos, cl_pos, n_boot=2000, seed=42)
+    boot2 = cluster_bootstrap_delta(arr_pos, cl_pos, n_boot=2000, seed=42)
+    assert boot1 == boot2
+    assert boot1["boot_ci_low"] < boot1["mean"] < boot1["boot_ci_high"]
+    assert np.isclose(boot1["mean"], float(np.mean(arr_pos)))
+
+    # Cluster-size weighting: size 1 (val=0) and size 9 (val=10) -> weighted mean 9.0
+    arr_w = np.asarray([0.0] + [10.0] * 9, dtype=np.float64)
+    cl_w = np.asarray(["small"] + ["large"] * 9)
+    boot_w = cluster_bootstrap_delta(arr_w, cl_w, n_boot=2000, seed=42)
+    assert np.isclose(boot_w["mean"], 9.0)
+    assert boot_w["mean"] > 5.0
+
+    p_pos = cluster_permutation_pvalue(arr_pos, cl_pos, n_perm=5000, seed=42)
+    p_pos_repeat = cluster_permutation_pvalue(arr_pos, cl_pos, n_perm=5000, seed=42)
+    assert p_pos == p_pos_repeat
+    assert 0.0 < p_pos < 0.01
+
+    # Symmetric zero-mean clusters -> non-significant p_perm > 0.2
+    diffs_sym = np.concatenate([np.full(10, 0.25), np.full(10, -0.25)] * 5)
+    cl_sym = np.repeat([f"c{i}" for i in range(10)], 10)
+    p_sym = cluster_permutation_pvalue(diffs_sym, cl_sym, n_perm=5000, seed=42)
+    assert p_sym > 0.2
+
+    # Single-cluster boundary case: CI collapses to observed mean, p_perm == 1.0
+    arr_single = np.array([0.1, 0.2, 0.3], dtype=np.float64)
+    cl_single = np.array(["only", "only", "only"])
+    boot_single = cluster_bootstrap_delta(arr_single, cl_single, n_boot=200, seed=42)
+    assert np.isclose(boot_single["boot_ci_low"], 0.2)
+    assert np.isclose(boot_single["mean"], 0.2)
+    assert np.isclose(boot_single["boot_ci_high"], 0.2)
+    assert cluster_permutation_pvalue(arr_single, cl_single, n_perm=200, seed=42) == 1.0
+
+
+def test_sanitize_error_text_strips_home_paths() -> None:
+    repo_root = Path("/home/alice/code/posttrain-reading-times")
+    raw = (
+        "Error in /home/alice/code/posttrain-reading-times/src/posttrain_rt/julia/fit_lme.jl "
+        "using --project=/home/alice/code/posttrain-reading-times; "
+        "see /home/alice/code/other_repo/err.log, "
+        "/Users/charlie/Documents/trace.txt, "
+        "and C:\\Users\\bob\\AppData\\Local\\julia_err.txt"
+    )
+    cleaned = sanitize_error_text(raw, project_root=repo_root)
+    assert "src/posttrain_rt/julia/fit_lme.jl" in cleaned
+    assert "<project_root>" in cleaned
+    assert "<path>" in cleaned
+    assert "/home/" not in cleaned
+    assert "/Users/" not in cleaned
+    assert "C:\\Users\\" not in cleaned
+    assert "alice" not in cleaned
+    assert "bob" not in cleaned
+    assert "charlie" not in cleaned
+    assert "other_repo" not in cleaned
+
+    # Default project_root (None) resolves repo root and yields clean relative path
+    default_cleaned = sanitize_error_text(f"Trace at {Path(__file__).resolve()}", project_root=None)
+    assert default_cleaned == "Trace at tests/test_lme_cv.py"
+    assert "/home/" not in default_cleaned
+    assert sanitize_error_text("") == ""

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 
 import numpy as np
@@ -785,3 +787,291 @@ def standardize_fold_columns(
         test_df[col] = (te_vals - mean_val) / std_val
 
     return train_df, test_df
+
+
+_UNIX_HOME_PATH_RE = re.compile(r"/(?:home|Users)/[^\s'\":;,)\]>]+")
+_WIN_USER_PATH_RE = re.compile(r"(?:[A-Za-z]:|/mnt/[A-Za-z])(?:\\|/)Users(?:\\|/)[^\s'\":;,)\]>]+")
+
+
+def sanitize_error_text(text: str, project_root: Path | None = None) -> str:
+    """Strip personal home directories and usernames, replacing repo paths with relative paths."""
+    if not text:
+        return ""
+
+    out = text
+    root = project_root if project_root is not None else Path(__file__).resolve().parents[2]
+    root_candidates: list[str] = []
+    for cand in (root, root.resolve()):
+        if len(cand.parts) > 1:
+            root_str = str(cand).rstrip("/\\")
+            if root_str and root_str not in root_candidates:
+                root_candidates.append(root_str)
+    # Match longest path variant first (e.g. resolved path before symlink).
+    root_candidates.sort(key=len, reverse=True)
+
+    for root_str in root_candidates:
+        pattern = re.compile(
+            re.escape(root_str) + r"(?:[/\\]+(?P<rel>[^\s'\":;,)\]>]*)|(?=$|[\s'\":;,)\]>]))"
+        )
+
+        def _replace_repo_match(match: re.Match[str]) -> str:
+            rel = match.group("rel")
+            if rel:
+                return rel.replace("\\", "/")
+            return "<project_root>"
+
+        out = pattern.sub(_replace_repo_match, out)
+
+    home_dir = Path.home()
+    home_str = str(home_dir).rstrip("/\\")
+    if len(home_dir.parts) > 1 and home_str:
+        home_re = re.compile(re.escape(home_str) + r"(?:[/\\][^\s'\":;,)\]>]*)?")
+        out = home_re.sub("<path>", out)
+
+    out = _UNIX_HOME_PATH_RE.sub("<path>", out)
+    out = _WIN_USER_PATH_RE.sub("<path>", out)
+    return out
+
+
+def _anova_mom_components(
+    values: np.ndarray,
+    inv: np.ndarray,
+    counts: np.ndarray,
+    df_consumed: float,
+) -> tuple[np.ndarray, float, float]:
+    """Decompose 1-way cluster variance via ANOVA method of moments."""
+    n_obs = len(values)
+    n_clusters = len(counts)
+    cluster_means = np.bincount(inv, weights=values, minlength=n_clusters) / counts
+    e_within = values - cluster_means[inv]
+    df_within = max(1.0, float(n_obs - n_clusters) - df_consumed)
+    sigma2_within = max(0.0, float(np.sum(e_within**2) / df_within))
+
+    if n_clusters > 1:
+        grand_mean = float(np.mean(values))
+        ss_between = float(np.sum(counts * (cluster_means - grand_mean) ** 2))
+        n0 = float(n_obs - np.sum(counts**2) / n_obs)
+        sigma2_between = (
+            max(0.0, (ss_between - (n_clusters - 1) * sigma2_within) / n0) if n0 > 0.0 else 0.0
+        )
+    else:
+        sigma2_between = 0.0
+    return cluster_means, sigma2_within, sigma2_between
+
+
+def fit_panel_within_ols(
+    frame_df: pd.DataFrame,
+    train_idx: np.ndarray,
+    test_idx: np.ndarray,
+    formula_cols: Sequence[str],
+    cv_type: Literal["group", "subject"],
+) -> tuple[np.ndarray, dict[str, float]]:
+    """Fit within-cluster OLS with shrinkage BLUPs and MoM variance decomposition."""
+    if cv_type == "group":
+        seen_col, unseen_col = "subject_id", "group_id"
+    elif cv_type == "subject":
+        seen_col, unseen_col = "group_id", "subject_id"
+    else:
+        raise ValueError(f"Unsupported cv_type: {cv_type!r}")
+
+    train_arr = np.asarray(train_idx, dtype=np.int64)
+    test_arr = np.asarray(test_idx, dtype=np.int64)
+    if train_arr.ndim != 1 or len(train_arr) == 0:
+        raise ValueError("train_idx must be a non-empty 1D index array.")
+    if test_arr.ndim != 1:
+        raise ValueError("test_idx must be a 1D index array.")
+    for col in ("y", "subject_id", "group_id"):
+        if col not in frame_df.columns:
+            raise KeyError(f"frame_df missing required column {col!r}")
+
+    cols_list = list(formula_cols)
+    train_df, test_df = standardize_fold_columns(frame_df, train_arr, test_arr, cols_list)
+
+    y_tr = pd.to_numeric(train_df["y"], errors="raise").to_numpy(dtype=np.float64)
+    y_te = pd.to_numeric(test_df["y"], errors="raise").to_numpy(dtype=np.float64)
+    if not np.all(np.isfinite(y_tr)) or not np.all(np.isfinite(y_te)):
+        raise ValueError("Target column 'y' must contain only finite values.")
+
+    n_train = len(y_tr)
+    n_test = len(y_te)
+    if cols_list:
+        X_tr = train_df.loc[:, cols_list].to_numpy(dtype=np.float64)
+        X_te = test_df.loc[:, cols_list].to_numpy(dtype=np.float64)
+        if not np.all(np.isfinite(X_tr)) or not np.all(np.isfinite(X_te)):
+            raise ValueError("Predictor columns must contain only finite values.")
+    else:
+        X_tr = np.empty((n_train, 0), dtype=np.float64)
+        X_te = np.empty((n_test, 0), dtype=np.float64)
+
+    seen_tr = train_df[seen_col].astype(str).to_numpy()
+    seen_te = test_df[seen_col].astype(str).to_numpy()
+    unseen_tr = train_df[unseen_col].astype(str).to_numpy()
+
+    seen_unique, seen_inv = np.unique(seen_tr, return_inverse=True)
+    n_seen = len(seen_unique)
+    seen_counts = np.bincount(seen_inv, minlength=n_seen).astype(np.float64)
+
+    if cols_list:
+        y_seen_mean = np.bincount(seen_inv, weights=y_tr, minlength=n_seen) / seen_counts
+        X_seen_mean = np.column_stack(
+            [
+                np.bincount(seen_inv, weights=X_tr[:, j], minlength=n_seen) / seen_counts
+                for j in range(X_tr.shape[1])
+            ]
+        )
+        y_dm = y_tr - y_seen_mean[seen_inv]
+        X_dm = X_tr - X_seen_mean[seen_inv]
+        beta, _, rank_val, _ = np.linalg.lstsq(X_dm, y_dm, rcond=None)
+        rank = int(rank_val)
+        raw_res = y_tr - X_tr @ beta
+    else:
+        beta = np.empty(0, dtype=np.float64)
+        rank = 0
+        raw_res = y_tr.copy()
+
+    r_seen_mean, sigma2_within_seen, sigma2_u = _anova_mom_components(
+        raw_res, seen_inv, seen_counts, df_consumed=float(rank)
+    )
+    denom_seen = seen_counts * sigma2_u + sigma2_within_seen
+    if np.any(denom_seen > 0.0):
+        safe_denom = np.where(denom_seen > 0.0, denom_seen, 1.0)
+        gls_weights = np.where(denom_seen > 0.0, seen_counts / safe_denom, 0.0)
+        beta_0 = float(np.sum(gls_weights * r_seen_mean) / np.sum(gls_weights))
+        lambdas = np.where(denom_seen > 0.0, (seen_counts * sigma2_u) / safe_denom, 0.0)
+    else:
+        beta_0 = float(np.mean(raw_res))
+        lambdas = np.zeros(n_seen, dtype=np.float64)
+
+    u_hat = lambdas * (r_seen_mean - beta_0)
+    rem_res = raw_res - beta_0 - u_hat[seen_inv]
+
+    unseen_unique, unseen_inv = np.unique(unseen_tr, return_inverse=True)
+    unseen_counts = np.bincount(unseen_inv, minlength=len(unseen_unique)).astype(np.float64)
+    df_u_eff = max(0.0, float(np.sum(lambdas)) - 1.0)
+    _, sigma2_resid, sigma2_unseen = _anova_mom_components(
+        rem_res, unseen_inv, unseen_counts, df_consumed=float(rank) + df_u_eff
+    )
+
+    u_map = dict(zip(seen_unique.tolist(), u_hat.tolist(), strict=True))
+    u_test = np.array([u_map.get(label, 0.0) for label in seen_te], dtype=np.float64)
+    fixed_te = X_te @ beta if cols_list else np.zeros(n_test, dtype=np.float64)
+    y_hat = beta_0 + fixed_te + u_test
+
+    sigma2_pred = max(sigma2_resid + sigma2_unseen, 1e-12)
+    obs_ll = np.asarray(
+        -0.5 * np.log(2.0 * np.pi * sigma2_pred) - 0.5 * ((y_te - y_hat) ** 2) / sigma2_pred,
+        dtype=np.float64,
+    )
+
+    sum_ll = float(np.sum(obs_ll)) if n_test > 0 else 0.0
+    mean_ll = float(np.mean(obs_ll)) if n_test > 0 else float("nan")
+    stats: dict[str, float] = {
+        "mean_loglik": mean_ll,
+        "sum_loglik": sum_ll,
+        "sigma_resid": float(np.sqrt(sigma2_resid)),
+        "sigma_unseen": float(np.sqrt(sigma2_unseen)),
+        "n_train": float(n_train),
+        "n_test": float(n_test),
+    }
+    return obs_ll, stats
+
+
+def _aggregate_cluster_diffs(
+    diffs: np.ndarray,
+    clusters: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Sum observation-level differences and counts by unique cluster labels."""
+    diffs_arr = np.asarray(diffs, dtype=np.float64)
+    clusters_arr = np.asarray(clusters)
+    if diffs_arr.ndim != 1 or clusters_arr.ndim != 1:
+        raise ValueError("diffs and clusters must be 1D arrays.")
+    if len(diffs_arr) != len(clusters_arr):
+        raise ValueError(
+            f"diffs and clusters length mismatch: {len(diffs_arr)} vs {len(clusters_arr)}"
+        )
+    if len(diffs_arr) == 0:
+        raise ValueError("diffs and clusters must not be empty.")
+    if not np.all(np.isfinite(diffs_arr)):
+        raise ValueError("diffs must contain only finite values.")
+    if pd.isna(clusters_arr).any():
+        raise ValueError("clusters must not contain missing values.")
+
+    cluster_labels = clusters_arr.astype(str)
+    unique_clusters, inv = np.unique(cluster_labels, return_inverse=True)
+    n_clusters = len(unique_clusters)
+    cluster_sums = np.bincount(inv, weights=diffs_arr, minlength=n_clusters).astype(np.float64)
+    cluster_counts = np.bincount(inv, minlength=n_clusters).astype(np.float64)
+    return cluster_sums, cluster_counts
+
+
+def cluster_bootstrap_delta(
+    diffs: np.ndarray,
+    clusters: np.ndarray,
+    n_boot: int = 2000,
+    seed: int = 42,
+) -> dict[str, float]:
+    """Compute paired cluster-bootstrap 95% CI weighted by cluster observation counts."""
+    if n_boot < 1:
+        raise ValueError(f"n_boot must be >= 1, got {n_boot}")
+    cluster_sums, cluster_counts = _aggregate_cluster_diffs(diffs, clusters)
+    total_obs = float(np.sum(cluster_counts))
+    observed_mean = float(np.sum(cluster_sums) / total_obs)
+    n_clusters = len(cluster_sums)
+
+    if n_clusters == 1:
+        return {
+            "mean": observed_mean,
+            "boot_ci_low": observed_mean,
+            "boot_ci_high": observed_mean,
+        }
+
+    rng = np.random.default_rng(seed)
+    batch_size = max(1, min(n_boot, 2_000_000 // max(1, n_clusters)))
+    boot_means = np.empty(n_boot, dtype=np.float64)
+    pos = 0
+    while pos < n_boot:
+        cur = min(batch_size, n_boot - pos)
+        sample_idx = rng.integers(0, n_clusters, size=(cur, n_clusters))
+        sum_draws = np.sum(cluster_sums[sample_idx], axis=1)
+        count_draws = np.sum(cluster_counts[sample_idx], axis=1)
+        boot_means[pos : pos + cur] = sum_draws / count_draws
+        pos += cur
+
+    ci_low, ci_high = np.quantile(boot_means, [0.025, 0.975])
+    return {
+        "mean": observed_mean,
+        "boot_ci_low": float(ci_low),
+        "boot_ci_high": float(ci_high),
+    }
+
+
+def cluster_permutation_pvalue(
+    diffs: np.ndarray,
+    clusters: np.ndarray,
+    n_perm: int = 5000,
+    seed: int = 42,
+) -> float:
+    """Compute two-sided paired Rademacher cluster sign-flip permutation p-value."""
+    if n_perm < 1:
+        raise ValueError(f"n_perm must be >= 1, got {n_perm}")
+    cluster_sums, cluster_counts = _aggregate_cluster_diffs(diffs, clusters)
+    total_obs = float(np.sum(cluster_counts))
+    obs_abs = abs(float(np.sum(cluster_sums)) / total_obs)
+    n_clusters = len(cluster_sums)
+
+    if n_clusters == 1 or obs_abs == 0.0:
+        return 1.0
+
+    rng = np.random.default_rng(seed)
+    tol = 1e-12 * obs_abs
+    batch_size = max(1, min(n_perm, 2_000_000 // max(1, n_clusters)))
+    hits = 0
+    pos = 0
+    while pos < n_perm:
+        cur = min(batch_size, n_perm - pos)
+        signs = rng.integers(0, 2, size=(cur, n_clusters), dtype=np.int8) * 2.0 - 1.0
+        perm_abs = np.abs((signs @ cluster_sums) / total_obs)
+        hits += int(np.sum(perm_abs >= obs_abs - tol))
+        pos += cur
+
+    return float((hits + 1) / (n_perm + 1))
