@@ -11,7 +11,7 @@
 >
 > Her wave kapanınca güncellenir. Ayrıntılı analiz wave notlarında ([wave1-findings.md](wave1-findings.md), [wave2-findings.md](wave2-findings.md)), iş paketleri ve takvim [research-plan.md](../research-plan.md) içinde.
 >
-> **Son güncelleme:** 10 Aralık 2026. Durum: Wave 1 kapandı; Wave 2 LME/CV sonuçları final; H3 sıcaklık koşusu sürüyor; keşif + replikasyon planı kilitlendi.
+> **Son güncelleme:** 10 Aralık 2026. Durum: Wave 1 kapandı; Wave 2 LME/CV sonuçları final; H3 sıcaklık koşusu sürüyor; keşif + replikasyon planı kilitlendi ve Wave 2 kapsamı genişletildi ([uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–18).
 
 ---
 
@@ -54,7 +54,7 @@
 |---|---|---|---|
 | Keşif | OLMo 2 7B (Tülu 3 reçetesi) | Base → SFT → DPO → RLVR | ✅ Wave 1–2 |
 | Keşif (çapraz nesil) | Olmo 3 7B | Base → SFT → DPO → RLVR | ✅ Wave 1–2 |
-| Önceden belirlenmiş replikasyon | Tülu 3 8B (Llama-3.1 tabanı; farklı ön eğitim) | Base → SFT → DPO → RLVR | ⏳ 11 Ara – 5 Oca |
+| Önceden belirlenmiş replikasyon | Tülu 3 8B (Llama-3.1 tabanı; farklı ön eğitim; BOS `128000`, sözlük 128264 / Base 128256) | Base → SFT → DPO → RLVR | ⏳ Görev 12–16 (11 Ara – 5 Oca) |
 | TACL rezervi | `Olmo-3-7B-Think`, OLMo-2 13B/32B | — | 2027 |
 
 ### 2.2 Korpuslar
@@ -174,8 +174,12 @@ Değerler Base'e farktır (×10⁻³ nats/gözlem); köşeli parantezde %95 küm
 
 Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız raporlanıyor.
 
-### 4.5 Bekleyen (Wave 2 kapanışı)
-- **H3.** Nested $T^*$ kaybı geri alıyor mu? Eşit PPL'de fark sürüyor mu? Toplamsal ayrıştırma ve `h3_matrix_report.md` ↔ yorum matrisi eşlemesi.
+### 4.5 Bekleyen (Wave 2 kapanışı ve genişletmesi; [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md))
+- **H3 (Görev 10).** Nested $T^*$ kaybı geri alıyor mu? Eşit PPL'de fark sürüyor mu? Toplamsal ayrıştırma ve `h3_matrix_report.md` ↔ yorum matrisi eşlemesi.
+- **Birincil doğrulayıcı test ve ardışık kontrastlar (Görev 11).** Kayıtlı `obs_loglik.arrow`'dan; yeni fit yok.
+- **Replikasyon (Görev 12–16).** Tülu 3 kaydı → OneStop adaptörü → Modal çıkarımı → hipotez kilidi (H3 sonrası) → replikasyon LME/CV + doğrulayıcı test. Çıktılar `outputs/replication/`.
+- **Keşifsel ekler (Görev 17).** Meta-tahmin, Base sinyali–kayıp, nesil kalibrasyonu, Base–aşama $r/\rho$.
+- **Kapanış (Görev 18).** Notlar, kapılar, temizlik, PR kararı.
 
 ---
 
@@ -224,7 +228,8 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 
 | Tarih | Adım |
 |---|---|
-| 11 Ara – 5 Oca | Replikasyon |
+| 10–11 Ara | Wave 2 genişletmesi başlar (Görev 11–13 sıcaklık koşusuyla paralel) |
+| 11 Ara – 5 Oca | Replikasyon (Görev 14–16) |
 | 6–12 Oca | Wave 3 |
 | 12 Oca | Kapı 2 |
 | 13–19 Oca | Taslak |
@@ -254,6 +259,7 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 | 2026-12-10 | Keşif + önceden belirlenmiş replikasyon: Tülu 3 8B (Llama-3.1) + OneStop; hipotez H3'ten sonra, replikasyon verisine bakmadan kilitlenir | Tek korpus ve "yalnız OLMo" zayıflıklarını kapatmak; CELER (LDC lisansı) ve UCL (bağlamsız cümle, düşük güç) elendi |
 | 2026-12-10 | Birincil doğrulayıcı test: aile başına ort(DPO, RLVR) − SFT, göz takibi birleşik, aileler arası Holm; 24 hücre keşifsel BH-FDR | H2'yi doğrudan test eder, başlıkla birebir uyumlu; çoklu karşılaştırma yükünü azaltır |
 | 2026-12-10 | Wave 3'e mevcut veriyle ek analizler: meta-tahmin, Base sinyali–kayıp figürü, nesil kalibrasyonu, ardışık kontrast + Base–aşama $r/\rho$ (keşifsel etiketli) | "Etki küçük", "istisnalar" ve mekanizma itirazlarına yeni model fit'i gerektirmeden cevap |
+| 2026-12-10 | Wave 2 kapsamı genişletildi: birincil test, replikasyon ve keşifsel ekler Wave 2'de (plan Görev 11–18); replikasyon çıktıları ayrı kökte (`outputs/replication/`), OneStop yalnız `onestop_*` + `replication_manifest.json` yazar; CLI `--family all` yalnız keşif aileleri | Wave 2 erken bitti, takvim boşluğu replikasyona verildi; `prepare_all_corpora` manifest ve `validation_subset`'i yeniden yazdığı için mevcut dosyaları korumak gerekiyor |
 
 ---
 
@@ -262,6 +268,8 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 - **Cache anahtarı.** Julia işçi kodu (`fit_lme.jl`) ya da `julia_env` değişirse, `--force` verilmeden önbellekteki eski LME sonuçları dönebilir. Cache anahtarı yalnız veriyi ve iş tanımını hash'liyor. Bu wave'de işçi kodu değişmedi.
 - **$T_{\text{eq}}$ kökü arama aralığı.** Base'in $T=1$ PPL'si hedef aşamanınkinden kötüyse kök arama aralığı boş kalıp NaN dönebilir. Mevcut veride bu durum oluşmuyor: tüm kökler sonlu.
 - **Natural Stories `random_slopes` kararsızlığı.** PPP değerleri ölçek dışı (−14 … +16 ×10⁻³). Bu hücreler yorumdan dışlandı; kök neden incelenmedi.
+- **OneStop bellek yükü.** Ordinary Reading alt korpusunda gözlem sayısı GECO'nun birkaç katı olabilir; Julia işçisi 15 GB WSL'de zorlanabilir. Önce thread düşürülür; alt örnekleme gerekirse karar F'ye sorulur.
+- **Tokenizasyon eşitliği.** Tülu 3 sözlüğü Base'ten 8 özel token büyük; düz metnin aynı token'lara bölünmesi testle doğrulanmalı (Görev 12).
 - **Tek korpus bağımlılığı.** Birincil testteki anlamlılık GECO'ya dayanıyor. Replikasyon (OneStop) gecikirse ana iddia keşifsel düzeyde kalır.
 - **Llama 3.1 lisansı ve BOS.** Replikasyon zinciri iki ön koşula bağlı: gated lisans onayı ve aile başına BOS ayarı. OLMo'daki `100257` kilidi değişmez; `CLAUDE.md` değişmezi replikasyon başlarken güncellenecek.
 - **CogSci kuralları.** Ek dosya, AI beyanı ve PCS hesabı ile ilgili bazı iddialar doğrulanmadı; resmî siteden teyit edilecek.

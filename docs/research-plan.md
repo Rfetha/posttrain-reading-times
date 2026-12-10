@@ -1,6 +1,6 @@
 # F1 — Post-Training Aşamaları ve İnsan Okuma Davranışı (Ana Araştırma ve Uygulama Planı)
 
-> **Tek doğruluk kaynağı.** İlk sürüm 9 Aralık 2026 (kök kaynak: `Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md`, 8 Aralık 2026). **Son güncelleme: 10 Aralık 2026** — Wave 1 kapandı, Wave 2 kapanış aşamasında, keşif + replikasyon planı kilitlendi.
+> **Tek doğruluk kaynağı.** İlk sürüm 9 Aralık 2026 (kök kaynak: `Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md`, 8 Aralık 2026). **Son güncelleme: 10 Aralık 2026** — Wave 1 kapandı; Wave 2 kapanış aşamasında ve kapsamı birincil test + replikasyonla genişletildi (plan Görev 11–18).
 > **Birincil hat:** **CogSci 2027** (1 Şubat 2027, 6 sayfa, arşivsel değil) $\rightarrow$ **TACL** (7–10 sayfa, aylık, ücretsiz açık erişim).
 > **İkincil / alternatif sıra:** **TACL** $\rightarrow$ **ARR / EMNLP 2027** veya **CoNLL 2027** $\rightarrow$ **Cognitive Science** / **JML**.
 > **Paralel geri bildirim (arşivsel değil):** **AMLaP 2027**.
@@ -24,9 +24,9 @@
 | Wave | Kapsam | Durum |
 |---|---|---|
 | **Wave 1** (Faz 1–2) | WP1.1–WP2.3: kurulum, korpuslar, girdi kilidi, 8 checkpoint × 4 korpus çıkarımı, diagnostikler | ✅ **Tamamlandı**, `main`'e birleştirildi (`dd63f1b`; 84/84 `pytest` + `ruff` + `mypy`); dokümanlar `docs/archive/`, bulgular [wave1-findings.md](notes/wave1-findings.md) |
-| **Wave 2** (Faz 3–4) | WP3.1–WP4.4: LME/CV + PPP, sızıntısız $T^*$ / $T_{\text{eq}}$, `spaCy` + gold UD, Kapı 1, CMCL kontrolü | 🔄 **Kapanış aşamasında** (`feat/wave2-faz3-4`): kod (Görev 1–9) tamam ve review'dan geçti; LME/CV final (32 + 248 hücre, Kapı 1 ✅); H3 sıcaklık koşusu sürüyor; bulgular [wave2-findings.md](notes/wave2-findings.md) |
-| **Replikasyon** | Tülu 3 8B (Llama-3.1) + OneStop; önceden kilitli hipotez (§4.3) | ⏳ H3 sonrası başlar (11 Ara – 5 Oca) |
-| **Wave 3** (Faz 5) | WP5.1–WP5.3: yapı analizi, FDR, meta-tahmin, nihai figürler | ⏳ 6–12 Ocak; Kapı 2 (12 Ocak) |
+| **Wave 2** (Faz 3–4) | WP3.1–WP4.4: LME/CV + PPP, sızıntısız $T^*$ / $T_{\text{eq}}$, `spaCy` + gold UD, Kapı 1, CMCL kontrolü | 🔄 **Kapanış aşamasında** (`feat/wave2-faz3-4`): kod (Görev 1–9) tamam ve review'dan geçti; LME/CV final (32 + 248 hücre, Kapı 1 ✅); H3 sıcaklık koşusu sürüyor; **kapsam 10 Ara'da genişletildi:** birincil doğrulayıcı test, replikasyon ve keşifsel ekler [uygulama planı](superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–18; bulgular [wave2-findings.md](notes/wave2-findings.md) |
+| **Replikasyon** | Tülu 3 8B (Llama-3.1) + OneStop; önceden kilitli hipotez (§4.3) | ⏳ Wave 2 genişletmesinin parçası (plan Görev 12–16): hazırlık (kayıt, adaptör) hemen; kilit H3 sonrası; replikasyon LME'si kilitten sonra (11 Ara – 5 Oca) |
+| **Wave 3** (Faz 5) | WP5.1–WP5.3: yapı analizi, BH-FDR, nihai figürler (birincil test ve keşifsel ekler Wave 2 genişletmesine çekildi) | ⏳ 6–12 Ocak; Kapı 2 (12 Ocak) |
 | **Yazım** | WP6–WP8: CogSci 6 sayfa taslak, iç hakemlik, teslim | ⏳ 13 Ocak – 1 Şubat |
 
 - **Wave 1'in kesin bulguları** ([wave1-findings.md](notes/wave1-findings.md)):
@@ -53,11 +53,12 @@
   - Birincil test: ort(DPO, RLVR) − SFT.
   - Wave 3'e ek analizler alındı.
 - **Aktif sıradaki adımlar:**
-  1. H3 sonucu → Wave 2 kapanışı (notlar, kapılar, commit) ve PR kararı.
-  2. Replikasyon hipotezinin kilitlenmesi (§4.3).
-  3. Tülu 3 + OneStop çıkarımı ve LME/CV.
-  4. Wave 3.
-  5. Yazım.
+  1. Şimdi, sıcaklık koşusuyla paralel: birincil test kodu (Görev 11), Tülu 3 kaydı (Görev 12), OneStop adaptörü (Görev 13).
+  2. Modal çıkarımı (Görev 14; maliyet onayıyla).
+  3. H3 sonucu → replikasyon hipotezinin kilitlenmesi (Görev 15, §4.3).
+  4. Replikasyon LME/CV + doğrulayıcı test (Görev 16); keşifsel ekler (Görev 17).
+  5. Wave 2 kapanışı (Görev 18: notlar, kapılar, PR kararı) → Wave 3 → yazım.
+  - Görev numaraları: [uygulama planı](superpowers/plans/2026-12-10-f1-wave2-implementation.md).
 
 ## Temel İlke ve Konumlandırma Kalkanı
 
@@ -136,7 +137,9 @@ SFT → DPO → RLVR aşamalarından hangisi LLM surprisal'ının insan okuma s�
   - Zincir: `meta-llama/Llama-3.1-8B` (Base, lisans onayı gerekir) $\rightarrow$ `allenai/Llama-3.1-Tulu-3-8B-SFT` $\rightarrow$ `allenai/Llama-3.1-Tulu-3-8B-DPO` $\rightarrow$ `allenai/Llama-3.1-Tulu-3-8B` (RLVR).
   - Gerekçe: Aynı Tülu 3 reçetesi, farklı ön eğitim (Meta). "Bulgu OLMo'ya özgü" itirazını test eder.
   - Lisans: Llama 3.1.
-  - BOS: Llama tokenizer'ı nedeniyle `raw` modda aile başına ayarlanır. OLMo'daki `100257` kilidi değişmez.
+  - BOS: Llama `<|begin_of_text|>` = `128000`; `raw` mod tüm ailelerde tek tip. OLMo'daki `100257` kilidi değişmez.
+  - Sözlük: Tülu 3 checkpoint'leri 128264 token (Llama Base 128256 + 8 özel sohbet token'ı). Düz metnin dört checkpoint'te aynı token'lara bölündüğü testle doğrulanır.
+  - Kod: aile adı `tulu3_8b`. CLI'larda `--family all` yalnız keşif ailelerini kapsar; mevcut Wave 2 komutlarının davranışı değişmez.
 - **CogSci kapsam kilidi:** **8 keşif checkpoint'i** (2 aile × 4 aşama) + **4 replikasyon checkpoint'i** (Tülu 3 8B) = 12 checkpoint.
 - **Donanım ve hassasiyet kalkanı:**
   - Yerel RTX 5070 Ti Laptop **12 GB VRAM** taşıyor; 7B `bf16` ağırlıklar ~14 GB, 8B ~16 GB tutuyor.
@@ -247,12 +250,14 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
 |---|---|---|---|
 | `src/posttrain_rt/corpora.py` | Korpus yükleme, ortak şema, sabit `log_freq`, 0 ms / konum / temizlik filtreleri | WP1.2, WP1.3, WP2.3 | ✅ Wave 1 |
 | `src/posttrain_rt/token_align.py` | Kayan pencere (`2048/512`), Kiegeland alt-kelime → kelime birleştirme, noktalama kuralı | WP1.4 | ✅ Wave 1 |
-| `src/posttrain_rt/inference.py` | Checkpoint `bf16` yükleme (Modal birincil; Colab / CPU offload yedek), `float32 log_softmax`, $H(P)$, tek-geçişli $T$-ızgarası | WP1.1, WP1.4, WP2.1 | ✅ Wave 1 (Tülu için aile başına BOS ⏳) |
+| `src/posttrain_rt/inference.py` | Checkpoint `bf16` yükleme (Modal birincil; Colab / CPU offload yedek), `float32 log_softmax`, $H(P)$, tek-geçişli $T$-ızgarası | WP1.1, WP1.4, WP2.1 | ✅ Wave 1 (Tülu kaydı + BOS `128000` ⏳ Görev 12) |
 | `src/posttrain_rt/lme_cv.py` + `julia/fit_lme.jl` | Spillover, gruplu $K$-katlı CV, LME / *random slopes* / GLMM, $\Delta\text{LogLik}$, küme bootstrap & permütasyon, Kapı 1 raporu | WP3.1, WP3.2 | ✅ Wave 2 (FDR ⏳ WP5.2) |
 | `src/posttrain_rt/temperature.py` | Sızıntısız nested $T^*$, sürekli validasyon kalibrasyonu, çift yönlü $T_{\text{eq}}$, eşit-PPL takımı, H3 matris raporu | WP4.1, WP4.2 | ✅ Wave 2 (koşu sürüyor) |
 | `src/posttrain_rt/linguistics.py` | spaCy `en_core_web_trf` anotasyonu, gold UD hizalaması, *dependency length* & *garden-path* alt kümeleri | WP3.3, WP4.3, WP5.1 | ✅ Wave 2 (alt grup analizi ⏳ WP5.1) |
 | `src/posttrain_rt/figures.py` | Yayın kalitesinde figürler ve özet tablolar (çift kör temiz) | WP2.2, WP5.3 | ⏳ Wave 3 |
-| OneStop adaptörü (`corpora.py`) | Replikasyon korpusu yükleme ve ortak şema | §4.3 | ⏳ Replikasyon |
+| OneStop adaptörü (`corpora.py`: `load_onestop`, `prepare_replication_corpus`) | Replikasyon korpusu; yalnız `onestop_*` ve `replication_manifest.json` yazar, mevcut `data/processed/` dosyalarına dokunmaz | §4.3 | ⏳ Görev 13 |
+| `src/posttrain_rt/contrasts.py` + `scripts/run_contrasts.py` | Kayıtlı gözlem log-olabilirliklerinden (`obs_loglik.arrow`) birincil doğrulayıcı test ve ardışık aşama kontrastları; yeni LME fit'i yok | §1.4, §4.3 | ⏳ Görev 11 |
+| `src/posttrain_rt/extras.py` + `scripts/run_extras.py` | Keşifsel ekler: meta-tahmin, Base sinyali–kayıp, nesil kalibrasyonu, Base–aşama $r/\rho$ | §4.3 madde 5 | ⏳ Görev 17 |
 
 > **Yardımcı modüller ve CLI'lar:** `config.py`, `diagnostics.py`, `pilot.py`, `modal_runner.py`, `colab_runner.py`, `colab_worker.py` (Wave 1); `scripts/run_lme_cv.py`, `scripts/run_temperature.py`, `scripts/prepare_linguistics.py` (Wave 2).
 
@@ -341,6 +346,7 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
   - OneStop adaptörü;
   - 12 checkpoint × OneStop ve Tülu 3 × 4 korpus çıkarımı (Modal);
   - LME/CV (yerel, sırayla).
+  - Uygulama: plan Görev 12–16. Tüm replikasyon çıktıları ayrı kökte (`outputs/replication/{inference,validation_logits,lme_cv,contrasts,temperature}`); Wave 1/2 çıktıları ezilmez.
 - **Çıktı:** Entropi daralması ile yapısal olasılık sıralaması değişimini ayıran mekanizma sonuçları + replikasyon sonucu.
 
 #### Hafta 5 (6–12 Ocak) — Yapı Bazlı Psikodilbilimsel Analiz ve İstatistik Kilidi
@@ -348,7 +354,7 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
   - kelime sıklığı çeyrekleri;
   - bağlam entropisi dilimleri;
   - sözdizimsel zorluk (*garden-path* / uzun bağımlılık mesafesi).
-- **WP5.2 [F]:** BH-FDR ve Holm-Bonferroni düzeltmeleri; birincil doğrulayıcı test. Ek olarak §4.3 madde 5 analizleri:
+- **WP5.2 [F]:** 24 hücre keşifsel BH-FDR. Birincil doğrulayıcı test (Görev 11) ve §4.3 madde 5 analizleri (Görev 17) Wave 2 genişletmesine çekildi; burada yalnız figürleştirilir:
   - meta-tahmin;
   - Base sinyali–kayıp figürü;
   - nesil kalibrasyonu;
@@ -405,7 +411,8 @@ Aşağıdaki kararlar bu bulgunun beş zayıf noktasını kapatmak için alınd�
 **Takvim:** Wave 2 planlanandan (29 Ara) erken kapandığı için replikasyon işleri **11 Aralık – 5 Ocak** aralığına (eski Hafta 3–4 penceresi) yerleşir.
 - Sıra: Tülu 3 + OneStop çıkarımı (Modal) → LME/CV (yerel, sırayla).
 - Replikasyon sonucu Kapı 2'den (12 Ocak) önce alınır.
-- Madde 5 analizleri Hafta 5'te (WP5.1–WP5.3) yapılır.
+- Madde 5 analizleri Wave 2 genişletmesinde hesaplanır (Görev 17); figürleri Hafta 5'te (WP5.3) kilitlenir.
+- Görev eşlemesi: test Görev 11 · kayıt Görev 12 · OneStop Görev 13 · çıkarım Görev 14 · kilit Görev 15 · replikasyon LME Görev 16 · ekler Görev 17 · kapanış Görev 18.
 
 ---
 
