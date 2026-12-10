@@ -1,7 +1,7 @@
 # F1 Wave 2 (Faz 3 + Faz 4: WP3.1–WP4.4) Uygulama Planı
 
 > **Ajan çalışanlar için:** ZORUNLU ALT-BECERİ: Bu planı görev görev uygulamak için `subagent-driven-development` kullanın. Adımlar takip için onay kutusu (`- [ ]`) sözdizimini kullanır.  
-> **Seçili Yürütme Modu:** `subagent-driven-development` (kullanıcı tarafından onaylanıp kilitlendi; Görev 1–10 henüz başlatılmadı, sonraki oturumda `feat/wave2-faz3-4` dalında yürütülecek).
+> **Seçili Yürütme Modu:** `subagent-driven-development` (kullanıcı tarafından onaylanıp kilitlendi; `feat/wave2-faz3-4` dalında yürütülüyor). **Durum (10 Ara 2026):** Görev 1–9 tamam; Görev 10 sıcaklık koşusunu bekliyor; Görev 11–18 (10 Ara kararlarıyla eklenen genişletme) sırada.
 
 **Amaç:** Wave 2'yi (WP3.1–WP3.3 & WP4.1–WP4.4) uçtan uca uygulamak, test etmek ve çalıştırmak: istatistiksel modelleme ve gruplu CV boru hattı (`lme_cv.py` + durumsuz Julia `MixedModels.jl` Arrow batch worker), veri sızıntısız nested-CV sıcaklık ölçeklemesi ve çift-yönlü eşit-PPL kalibrasyonu (`temperature.py` + hedefli Modal kuyruk taraması kancası), kelime düzeyinde dilbilimsel/sözdizimsel ön etiketleme (`linguistics.py`), ardından tüm Wave 2 çıktıları, Kapı 1 tanıları ve H3 raporunun üretilmesi.
 
@@ -449,12 +449,12 @@ git commit -m "feat(linguistics): add WP3.3/WP4.3 spaCy trf annotation and Natur
 - Tüketir: Tüm Wave 2 CLI scriptleri (`scripts/prepare_linguistics.py`, `scripts/run_lme_cv.py`, `scripts/run_temperature.py`) ve Wave 1 dondurulmuş çıktıları.
 - Üretir: `data/processed/{corpus}_linguistics.parquet`, `outputs/diagnostics/linguistics_summary.csv`, `outputs/lme_cv/{summary_primary,summary_sensitivity}.csv`, `outputs/lme_cv/gate1_diagnostics.md`, `outputs/temperature/{nested_tstar_results,val_logits_calibration,teq_equal_ppl_results}.csv`, `outputs/temperature/h3_matrix_report.md` ve güncellenmiş `docs/research-plan.md`.
 
-- [ ] **Adım 1: `scripts/prepare_linguistics.py` komutunu çalıştır**
+- [x] **Adım 1: `scripts/prepare_linguistics.py` komutunu çalıştır**
 
 Çalıştır: `<global_venv>/bin/python scripts/prepare_linguistics.py`
 Doğrula: 4 `{corpus}_linguistics.parquet` dosyası üretildi ve `outputs/diagnostics/linguistics_summary.csv` dosyasında `align_ok_rate` ile `natural_stories` gold korelasyonu ($r \ge 0.70$) temiz.
 
-- [ ] **Adım 2: `scripts/run_lme_cv.py --suite all` komutunu çalıştır**
+- [x] **Adım 2: `scripts/run_lme_cv.py --suite all` komutunu çalıştır**
 
 Çalıştır: `<global_venv>/bin/python scripts/run_lme_cv.py --suite all`
 Doğrula: `outputs/lme_cv/summary_primary.csv` (32 satır: 8 checkpoint × 4 korpus), `outputs/lme_cv/summary_sensitivity.csv` ve `outputs/lme_cv/gate1_diagnostics.md` üretildi; birincilde `n_failed_folds == 0` ve Kapı 1 eğri kararlılığını incele.
@@ -465,7 +465,7 @@ Doğrula: `outputs/lme_cv/summary_primary.csv` (32 satır: 8 checkpoint × 4 kor
 `outputs/temperature/nested_tstar_results.csv` ve `val_logits_calibration.csv` dosyalarını kontrol et; `needs_tail_scan == True` olan hedef varsa Modal üzerinde `<global_venv>/bin/python scripts/run_temperature.py --run-tail-scan` çalıştır.
 Doğrula: `outputs/temperature/teq_equal_ppl_results.csv` ve `outputs/temperature/h3_matrix_report.md` eksiksiz üretildi.
 
-- [ ] **Adım 4: WP4.4 CMCL 2027 kontrolü yap ve `docs/research-plan.md` dosyasını güncelle**
+- [x] **Adım 4: WP4.4 CMCL 2027 kontrolü yap ve `docs/research-plan.md` dosyasını güncelle**
 
 CMCL 2027 OpenReview / COLING 2027 çalıştay takvimini ve formatını doğrula; `docs/research-plan.md` Bölüm 4, 6.2 ve 7.1–7.2'yi güncelleyip tamamlanan Wave 2 maddelerini işaretle.
 
@@ -483,3 +483,287 @@ CMCL 2027 OpenReview / COLING 2027 çalıştay takvimini ve formatını doğrula
 git add docs/research-plan.md
 git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule update"
 ```
+
+---
+
+## Wave 2 Genişletmesi (10 Ara 2026 kararları): Birincil Doğrulayıcı Test, Önceden Belirlenmiş Replikasyon ve Kapanış (Görev 11–18)
+
+**Amaç:** 10 Aralık 2026 F kararlarını (`docs/research-plan.md` §4.3; `docs/notes/cumulative-findings.md` §7) uygulamak, test etmek ve çalıştırmak. Kapsam:
+- birincil doğrulayıcı test (aile başına ort(DPO, RLVR) − SFT, Holm);
+- Tülu 3 8B (Llama-3.1) zinciri ve OneStop korpusuyla önceden kilitli replikasyon;
+- mevcut veriyle keşifsel ek analizler;
+- Wave 2 kapanışı.
+
+**Mimari:**
+- Yeni hesaplar Wave 2'nin kalıcı ara çıktılarını kullanır; yeni LME fit'i gerektirmez. Bunlar `outputs/lme_cv/runs/*/obs_loglik.arrow` + `frame.arrow` (satır başına `row_uid`, `job_id`, `loglik`) ve `outputs/inference/`.
+- Replikasyon mevcut boru hattını yeniden kullanır. Tek fark ayrı bir çıktı kökü: `outputs/replication/{inference,validation_logits,lme_cv,temperature}`. Bu sayede Wave 1/2 çıktıları hiç ezilmez.
+
+**Tasarım kaynağı:** `docs/research-plan.md` §1.1, §1.3, §1.4, §4.3 (spec yerine; kararlar orada kilitli).
+
+### Genişletme Küresel Kısıtları
+
+- Yukarıdaki tüm Wave 2 küresel kısıtları geçerli.
+- **Yeni dosyalar ayrı yerde.** `data/processed/` içinde mevcut hiçbir dosya (manifest ve `validation_*` dahil) yeniden yazılmaz; OneStop yalnız `onestop_*` dosyaları ve ayrı `replication_manifest.json` ekler.
+- **Replikasyon çıktı kökü.** Tüm replikasyon çıktıları `outputs/replication/` altına yazılır.
+- **Ağır CPU sırayla.** LME, sıcaklık ve tam `pytest` sırayla çalışır: `nice -n 10 taskset -c 0-7`, `OMP/OPENBLAS/MKL_NUM_THREADS=4`. Boş RAM < 800 MB olursa durdurulur ve daha az thread'le sürdürülür.
+- **Modal izni.** Modal/Colab işi her seferinde tahmini maliyetle sorulur ve onay alınmadan başlatılmaz.
+- **Hipotez kilidi sırası.** Kilit H3 sonucu geldikten sonra (Görev 10 Adım 3), replikasyon LME'sinden (Görev 16) önce, tarihli ayrı bir commit'le yapılır. Kilitten önce replikasyon PPP'si hesaplanmaz ve bakılmaz. Surprisal çıkarımı kilit gerektirmez.
+- **BOS.** OLMo aileleri `100257` ile kilitli kalır. Tülu/Llama `128000` (`<|begin_of_text|>`) kullanır; `raw` mod tüm ailelerde tek tip.
+- **Tülu 3 sabitleri** (HF `config.json`, 10 Ara 2026):
+  - `model_type="llama"`, `vocab_size=128264`, `max_position_embeddings=131072`, `bos_token_id=128000`, `bf16`.
+  - Base `meta-llama/Llama-3.1-8B` gated; değerleri lisans onayından sonra okunur.
+- **Birincil doğrulayıcı test:**
+  - Gözlem başına $d_i = \tfrac12(\Delta LL^{\text{DPO}}_i + \Delta LL^{\text{RLVR}}_i) - \Delta LL^{\text{SFT}}_i$; burada $\Delta LL = \text{loglik}_{M1} - \text{loglik}_{M0}$ ve satırlar `row_uid` ile hizalanır.
+  - Göz takibi korpusları birleştirilir; küme kimliği `"{corpus}:{group_id}"`.
+  - Küme bootstrap B = 2000 ve işaret çevirmeli permütasyon B = 5000, `seed = 42` (mevcut `lme_cv.cluster_bootstrap_delta` / `cluster_permutation_pvalue`).
+  - Aileler arası Holm, α = .05.
+- **Commit.** Ajan imzası yok (Co-Authored-By, Claude-Session).
+
+### Genişletme İnceleme Odağı
+
+1. **Satır hizalaması.** Aşamalar arasında `row_uid` kümesi farklıysa (başarısız fold, farklı filtre) kontrast yalnız ortak satırlarda hesaplanmalı ve düşen satır sayısı çıktıya yazılmalı. Sessiz `NaN` ya da yanlış hizalama olmamalı.
+2. **Çift BOS.** Llama tokenizer'ı `add_special_tokens=True` iken kendi BOS'unu ekler. `raw` önek `[128000]` ile metin token'ları birleşince tek bir BOS kalmalı.
+3. **Tülu ile Base'in tokenizasyonu.** Tülu sözlüğü +8 özel token içeriyor (128264 ve 128256). Düz metin dört checkpoint'te aynı token kimliklerine bölünmeli; aksi hâlde surprisal'lar karşılaştırılamaz.
+4. **OneStop boyutu ve RAM.** Ordinary Reading, ilk okuma ve `first_pass` > 0 filtresinden sonra gözlem sayısı GECO'nun birkaç katı olabilir. Julia işçisi 15 GB WSL'de bellek dışına çıkmamalı; aşılırsa thread düşürülür. Bu da yetmezse alt örnekleme **sorulur**, sessizce yapılmaz.
+5. **Wave 1 dosya bütünlüğü.** OneStop hazırlığı ve replikasyon koşusu, mevcut `data/processed/*` ve `outputs/{inference,validation_logits,pilot,lme_cv,temperature}/*` dosyalarının SHA-256'sını değiştirmemeli.
+
+### Genişletme Dosya Yapısı
+
+| Dosya | Sorumluluk | Görev |
+|---|---|---|
+| `src/posttrain_rt/contrasts.py`, `scripts/run_contrasts.py`, `tests/test_contrasts.py` | Hücre ΔLL yükleme, aşama kontrastları, birincil doğrulayıcı test, Holm | 11, 16 |
+| `src/posttrain_rt/config.py`, `scripts/run_{inference,lme_cv,temperature}.py`, `tests/test_config.py` | `tulu3_8b` ailesi, Llama BOS, CLI aile seçenekleri | 12 |
+| `src/posttrain_rt/corpora.py`, `scripts/prepare_corpora.py`, `tests/test_corpora_onestop.py` | `load_onestop`, `prepare_replication_corpus` | 13 |
+| `src/posttrain_rt/extras.py`, `scripts/run_extras.py`, `tests/test_extras.py` | Meta-tahmin, Base sinyali–kayıp verisi, nesil kalibrasyonu, Base–aşama $r/\rho$ | 17 |
+| `docs/research-plan.md` §4.3, `CLAUDE.md` | Hipotez kilidi; BOS değişmezi | 12, 15 |
+
+---
+
+### Görev 11: Birincil Doğrulayıcı Test ve Ardışık Aşama Kontrastları (`contrasts.py`)
+
+**Dosyalar:**
+- Oluştur: `src/posttrain_rt/contrasts.py`, `scripts/run_contrasts.py`, `tests/test_contrasts.py`
+- Düzenle (yapısal, ayrı commit): `scripts/run_lme_cv.py:471` `_extract_valid_m1_m0_obs` → `src/posttrain_rt/lme_cv.py` içinde public `extract_valid_m1_m0_obs` (davranış değişmez; çağıran güncellenir)
+
+**Arayüzler:**
+- Tüketir:
+  - `lme_cv.extract_valid_m1_m0_obs(frame_df, obs_ll_df, job_results) -> pd.DataFrame`;
+  - `lme_cv.cluster_bootstrap_delta(diffs, clusters, n_boot, seed) -> dict[str, float]`;
+  - `lme_cv.cluster_permutation_pvalue(diffs, clusters, n_perm, seed) -> float`.
+- Üretir:
+  - `load_cell_delta(run_dir: Path) -> pd.DataFrame`: sütunlar `row_uid:int64`, `cluster:str`, `delta_ll:float64`.
+  - `stage_contrast(cells: Mapping[StageName, pd.DataFrame], weights: Mapping[StageName, float]) -> pd.DataFrame`: ortak `row_uid` üzerinde $\sum_s w_s \Delta LL_s$; sütunlar `row_uid`, `cluster`, `d`.
+  - `confirmatory_test(runs_root: Path, families: Sequence[FamilyName], corpora: Sequence[CorpusName], n_boot=2000, n_perm=5000, seed=42) -> pd.DataFrame`: satır başına aile; sütunlar `family, contrast, estimate, ci_low, ci_high, p_perm, p_holm, n_obs, n_clusters, n_dropped_rows`.
+  - `sequential_contrasts(runs_root, families, corpora) -> pd.DataFrame`: korpus × aile × {`sft-base`, `dpo-sft`, `rlvr-dpo`}; aynı sütunlar, `p_holm` yok.
+  - CLI: `scripts/run_contrasts.py --runs-root <dir> --out-dir <dir> [--families ...] [--corpora ...]`. Yazdığı dosyalar: `confirmatory_test.csv`, `sequential_contrasts.csv`.
+
+- [ ] **Adım 1: Başarısız testleri yaz** (`tests/test_contrasts.py`)
+  - `test_stage_contrast_weights_mean_dpo_rlvr_minus_sft`: 4 satırlık sentetik hücreler, ağırlıklar `{"dpo": .5, "rlvr": .5, "sft": -1}`. `d == [0.5*(a+b)-c]` birebir.
+  - `test_stage_contrast_aligns_on_common_row_uid_and_reports_dropped`: SFT'de 1 satır eksik. Sonuç 3 satır olmalı; `attrs["n_dropped_rows"] == 1`.
+  - `test_confirmatory_test_pools_corpora_with_prefixed_clusters`: iki sahte korpus aynı `group_id`'yi kullanıyor. `n_clusters`, iki korpusun küme sayılarının toplamı olmalı.
+  - `test_confirmatory_test_holm_two_families`: p = (0.01, 0.04) → p_holm = (0.02, 0.04).
+  - `test_load_cell_delta_matches_existing_summary` (`@pytest.mark.slow`): `outputs/lme_cv/runs/primary__geco__olmo2_7b__dpo__primary` için `delta_ll.mean()`, `summary_primary.csv`'deki `ppp` ile `abs < 1e-9`.
+- [ ] **Adım 2: Testleri koştur, başarısız olduklarını doğrula.** Komut: `<global_venv>/bin/pytest tests/test_contrasts.py -m ""`. Beklenen: `ImportError`/FAIL.
+- [ ] **Adım 3: Yapısal commit.** `_extract_valid_m1_m0_obs` taşınır. `pytest tests/test_lme_cv.py` yeşil kalmalı. Commit mesajı: `refactor(lme_cv): expose extract_valid_m1_m0_obs for reuse`.
+- [ ] **Adım 4: `contrasts.py` ve `run_contrasts.py`'yi uygula.** Bootstrap ve permütasyon mevcut `lme_cv` fonksiyonlarıyla yapılır; yeniden yazılmaz. Holm için `statsmodels` yoksa 5 satırlık yerel uygulama yazılır.
+- [ ] **Adım 5: Kapıları çalıştır.** `pytest tests/test_contrasts.py -m ""`, `ruff check . scripts`, `mypy`, `mypy scripts`: hepsi yeşil.
+- [ ] **Adım 6: Keşif verisinde koştur.**
+  - Komut: `nice -n 10 taskset -c 0-7 <global_venv>/bin/python scripts/run_contrasts.py --runs-root outputs/lme_cv/runs --out-dir outputs/contrasts --corpora provo geco meco_en`
+  - Natural Stories ayrı satır olarak, `--corpora natural_stories` ile koşulur.
+  - Doğrula: `outputs/contrasts/{confirmatory_test,sequential_contrasts}.csv` var; GECO `dpo-sft` nokta tahmini `wave2-findings.md` §3 ile tutarlı (olmo2 ≈ −0.23, olmo3 ≈ −0.37 ×10⁻³).
+- [ ] **Adım 7: Davranışsal commit.** Mesaj: `feat(contrasts): add primary confirmatory test and sequential stage contrasts`.
+
+### Görev 12: Tülu 3 8B Checkpoint Kaydı ve Aile Başına BOS
+
+**Dosyalar:**
+- Düzenle: `src/posttrain_rt/config.py`, `scripts/run_inference.py:59`, `scripts/run_lme_cv.py:220`, `scripts/run_temperature.py:37,98`, `CLAUDE.md` (Deney Değişmezleri, BOS satırı)
+- Test: `tests/test_config.py`, `tests/test_token_align.py`
+
+**Arayüzler:**
+- Üretir:
+  - `FamilyName = Literal["olmo2_7b", "olmo3_7b", "tulu3_8b"]`;
+  - `CheckpointSpec.model_type: Literal["olmo2", "olmo3", "llama"]`;
+  - `LLAMA_BOS_TOKEN_ID: int = 128000`;
+  - `DISCOVERY_FAMILIES: tuple[FamilyName, ...] = ("olmo2_7b", "olmo3_7b")`;
+  - `REPLICATION_FAMILIES = ("tulu3_8b",)`.
+- CLI'ların `--family` seçenekleri `get_args(FamilyName) + ("all",)` olur. `all` yalnız `DISCOVERY_FAMILIES`'i kapsar: mevcut Wave 2 komutlarının davranışı değişmez. `tulu3_8b` açıkça verilir.
+- 4 yeni `CheckpointSpec`:
+
+| Aşama | Repo | `has_chat_template` | `chat_family` |
+|---|---|---|---|
+| base | `meta-llama/Llama-3.1-8B` | `False` | `"none"` |
+| sft | `allenai/Llama-3.1-Tulu-3-8B-SFT` | `True` | `"tulu3"` |
+| dpo | `allenai/Llama-3.1-Tulu-3-8B-DPO` | `True` | `"tulu3"` |
+| rlvr | `allenai/Llama-3.1-Tulu-3-8B` | `True` | `"tulu3"` |
+
+`vocab_size` Tülu'da 128264, base'de lisans sonrası okunan değer (beklenen 128256). Tümünde `max_position_embeddings=131072` ve `bos_token_id=128000`.
+
+- [ ] **Adım 1: Ön koşul (F).** `meta-llama/Llama-3.1-8B` lisansını HF hesabında kabul et. Doğrula: `config.json` isteği 200 döner. Ardından base'in `vocab_size` değeri okunur ve sabitlenir.
+- [ ] **Adım 2: Başarısız testleri yaz.**
+  - `test_tulu3_registry_four_stages`: `iter_checkpoints("tulu3_8b")` 4 kayıt döndürür; hepsinde `bos_token_id == 128000`.
+  - `test_cli_all_family_is_discovery_only`: `all` seçeneği yalnız OLMo ailelerini döndürür.
+  - `test_raw_prefix_single_bos_llama` (`@pytest.mark.slow`, tokenizer indirir): önek + metin kodlamasında `128000` tam bir kez geçer.
+  - `test_tulu_tokenization_matches_base_on_plain_text` (`@pytest.mark.slow`): 3 Provo pasajında 4 tokenizer aynı kimlik dizisini üretir.
+- [ ] **Adım 3: Testlerin başarısız olduğunu doğrula.**
+- [ ] **Adım 4: Uygula.** Ayrıca `CLAUDE.md` BOS satırını güncelle: "OLMo: `BOS_TOKEN_ID = 100257`; Tülu/Llama replikasyonu: `128000`; `raw` tüm ailelerde tek tip". Yeni BOS kuralı kod değişikliğiyle aynı commit'e girer.
+- [ ] **Adım 5: Kapıları çalıştır** (`pytest -m ""` hedefli + tam `pytest`, `ruff`, `mypy` ×2). Ardından commit: `feat(config): add Tulu 3 8B replication chain with Llama BOS`.
+
+### Görev 13: OneStop Adaptörü (Replikasyon Korpusu)
+
+**Dosyalar:**
+- Düzenle: `src/posttrain_rt/config.py`, `src/posttrain_rt/corpora.py`, `scripts/prepare_corpora.py`
+- Test: `tests/test_corpora_onestop.py`
+
+**Arayüzler:**
+- Tüketir:
+  - `finalize_corpus_tables(staged, corpus, modality, cfg)`;
+  - `_build_eye_tracking_staged`;
+  - `_download_file_atomic`, `_iter_osf_files`;
+  - `_write_parquet_atomic`.
+- Üretir:
+  - `CorpusName` içine `"onestop"`;
+  - `REPLICATION_CORPORA: tuple[CorpusName, ...] = ("onestop",)` (`OPEN_CORPORA` değişmez);
+  - `load_onestop(raw_dir: Path, cfg: CleaningConfig) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]`;
+  - `prepare_replication_corpus(corpus: CorpusName, project_root: Path, raw_dir: Path, processed_dir: Path, cfg: CleaningConfig, force: bool = False) -> dict[str, object]`. Yalnız `onestop_{rt,texts,passages}.parquet` ve `replication_manifest.json` yazar.
+  - CLI: `scripts/prepare_corpora.py --replication onestop`.
+
+- [ ] **Adım 1: Keşif (spike), kod yok.**
+  - OSF `2prdq` dosya listesini al; toplam boyutu raporla. 10 GB'ı aşıyorsa indirmeden önce **sor**.
+  - İlgili dosyaları indir: kelime/IA düzeyi rapor ve paragraf metinleri.
+  - Sütun eşlemesini bu adımın altına yaz:
+    - katılımcı, makale, paragraf, zorluk düzeyi, kelime sırası, kelime;
+    - `first_pass` (IA ilk koşu süresi), `go_past`, `total`, atlama;
+    - Ordinary Reading bayrağı (soru önizlemesi yok), ilk okuma bayrağı.
+  - Kurallar:
+    - `text_id = f"{article}_{paragraph}_{level}"`;
+    - CV grubu `text_id`, $K = 10$;
+    - yalnız Ordinary Reading ve ilk okuma (`reread == 0`) satırları.
+  - Doğrula: eşleme tablosu plana yazıldı; Ordinary Reading alt korpusunun katılımcı ve gözlem sayısı kaydedildi.
+- [ ] **Adım 2: Başarısız testleri yaz.** Ham şemaya uyan küçük bir CSV fikstürüyle:
+  - `test_load_onestop_filters_ordinary_first_reading`;
+  - `test_load_onestop_text_id_includes_level`;
+  - `test_load_onestop_schema_matches_rt_columns` (`RT_COLUMNS`, `TEXTS_COLUMNS`, `PASSAGES_COLUMNS` birebir);
+  - `test_prepare_replication_corpus_leaves_existing_processed_untouched`: önceden var olan sahte `provo_rt.parquet` ve `corpora_manifest.json`'ın SHA-256'sı değişmez.
+- [ ] **Adım 3: Testlerin başarısız olduğunu doğrula.**
+- [ ] **Adım 4: Uygula.** Satır/konum bayrakları mevcut `_compute_line_flags` ile hesaplanır; temizlik `apply_cleaning_filters`'ın aynısıdır.
+- [ ] **Adım 5: Kapılar, gerçek hazırlık ve commit.**
+  - Kapılar yeşil.
+  - Gerçek hazırlığı koş: `prepare_corpora.py --replication onestop`.
+  - Doğrula:
+    - 3 `onestop_*.parquet` dosyası ve `replication_manifest.json` (çift kör temiz) oluştu;
+    - mevcut `data/processed/*` SHA-256'ları değişmedi.
+  - Commit: `feat(corpora): add OneStop replication adapter`.
+
+### Görev 14: Replikasyon Surprisal Çıkarımı (Modal)
+
+**Dosyalar:** kod değişikliği yok. Çıktılar `outputs/replication/{inference,validation_logits}/`.
+
+**Arayüzler:**
+- Tüketir: Görev 12 kaydı, Görev 13 `onestop_*` dosyaları, mevcut `scripts/run_inference.py --backend modal`.
+- Üretir:
+  - `outputs/replication/inference/{family}/{stage}/{corpus}.parquet` + `.manifest.json`;
+  - `outputs/replication/validation_logits/tulu3_8b/{stage}/val_logits.npz`.
+
+- [ ] **Adım 1: Maliyet tahmini ve SOR.**
+  - İş listesi: `tulu3_8b` × 4 aşama × {provo, geco, meco_en, natural_stories, onestop} + val logits; `olmo2_7b`/`olmo3_7b` × 4 aşama × onestop (`--no-val-logits`).
+  - Wave 1 Modal sürelerinden GPU saatini ve tahmini maliyeti çıkar; F'ye sor. **Onay yoksa dur.**
+- [ ] **Adım 2: Tülu'yu koştur.** `run_inference.py --backend modal --gpu auto --prompt-mode raw --family tulu3_8b --corpora provo geco meco_en natural_stories onestop --outputs-dir outputs/replication`
+- [ ] **Adım 3: OLMo × OneStop'u koştur.** `run_inference.py --backend modal --gpu auto --prompt-mode raw --family all --corpora onestop --no-val-logits --outputs-dir outputs/replication`
+- [ ] **Adım 4: Doğrula.**
+  - 28 Parquet + 4 `val_logits.npz` var; manifest SHA ve satır sayıları geçerli.
+  - Tülu kelime PPL'si aşama boyunca raporlanır (yalnız tanı; PPP değil, kilidi etkilemez).
+  - `outputs/inference/` ve `outputs/validation_logits/` SHA-256'ları değişmedi.
+
+### Görev 15: Replikasyon Hipotezinin Kilitlenmesi
+
+**Ön koşul:** Görev 10 Adım 3 (H3) tamam. `outputs/replication/lme_cv/` mevcut değil.
+
+**Dosyalar:** `docs/research-plan.md` §4.3 madde 1.
+
+- [ ] **Adım 1: Kilit metnini yaz.** §4.3 madde 1'deki taslak şu bileşenlerle kesinleşir:
+  - **Birincil hipotez:** "Her ailede ort(DPO, RLVR) − SFT < 0 (göz takibi `first_pass` PPP; Tülu 3 8B: provo + geco + meco_en + onestop birleşik)."
+  - **Test:** Görev 11 `confirmatory_test`; tek yönlü yorum, Holm, α = .05.
+  - **Ek replikasyon:** OLMo-2/3 × OneStop, aynı test.
+  - **İkincil hipotezler:**
+    - "SFT − Base nötr (%95 GA 0'ı içerir)";
+    - H3 maddesi: Görev 10 Adım 3 sonucuna göre bir cümle; yön ve eşik açıkça yazılır.
+  - **Başarı ölçütü ve raporlama:** sonuç ne çıkarsa çıksın, replikasyon ayrı katman olarak raporlanır.
+- [ ] **Adım 2: Doğrula, sonra commit.**
+  - Doğrula: `outputs/replication/lme_cv/` yok; `git log` kilidin replikasyon LME'sinden önce olduğunu gösteriyor.
+  - Commit (tarihli, yalnız bu değişiklik): `docs(research-plan): lock replication hypothesis before replication analysis (YYYY-MM-DD)`.
+
+### Görev 16: Replikasyon LME/CV ve Doğrulayıcı Test
+
+**Ön koşul:**
+- Görev 14 ve 15 tamam.
+- Yerel sıcaklık koşusu bitmiş (CPU sırayla).
+
+**Dosyalar:** kod değişikliği yok. Çıktılar `outputs/replication/{lme_cv,contrasts,temperature}/`.
+
+- [ ] **Adım 1: LME/CV.** `nice -n 10 taskset -c 0-7 <global_venv>/bin/python scripts/run_lme_cv.py --suite primary --family tulu3_8b --corpora provo geco meco_en natural_stories onestop --processed-dir data/processed --inference-dir outputs/replication/inference --out-dir outputs/replication/lme_cv --work-dir outputs/replication/lme_cv/runs --skip-minimal-chat --julia-bin <julia>`
+  - OLMo × OneStop için aynı komut `--family all --corpora onestop` ile koşulur.
+  - Bitiş işaretini (`.end`) SDD `logs/`'a yaz. Düşerse aynı komutla sürdür.
+  - Doğrula: 28 hücre; `n_failed_folds == 0`.
+- [ ] **Adım 2: Doğrulayıcı test.** `run_contrasts.py --runs-root outputs/replication/lme_cv/runs --out-dir outputs/replication/contrasts --families tulu3_8b --corpora provo geco meco_en onestop`
+  - OLMo × OneStop için ayrıca `--families olmo2_7b olmo3_7b --corpora onestop`.
+  - Doğrula: `confirmatory_test.csv` var. Sonuç, kilitli ölçüte göre "replike oldu / olmadı" diye tek cümleyle not edilir.
+- [ ] **Adım 3 (koşullu): H3 replikasyonu.** Yalnız kilitli hipotez bir H3 maddesi içeriyorsa:
+  - Komut: `run_temperature.py --family tulu3_8b --corpora provo geco meco_en onestop --outputs-dir outputs/replication`.
+  - `needs_tail_scan == True` ise Modal **sorulur**.
+
+### Görev 17: Keşifsel Ek Analizler (mevcut veriyle; "sonradan eklenmiş, keşifsel" etiketli)
+
+**Dosyalar:**
+- Oluştur: `src/posttrain_rt/extras.py`, `scripts/run_extras.py`, `tests/test_extras.py`
+- Çıktılar: `outputs/extras/{meta_estimate,base_signal_vs_loss,generation_calibration,base_stage_correlation}.csv`
+
+**Arayüzler:**
+- Tüketir: Görev 11 `load_cell_delta` / `stage_contrast`; `outputs/lme_cv/summary_primary.csv`; `outputs/inference/{family}/{stage}/{corpus}.parquet` (`surprisal` sütunu).
+- Üretir:
+  - `random_effects_meta(estimates: np.ndarray, ses: np.ndarray) -> dict[str, float]` (DerSimonian–Laird; `estimate, ci_low, ci_high, tau2, i2`);
+  - `base_signal_vs_loss(summary: pd.DataFrame) -> pd.DataFrame` (korpus × aile: `base_ppp`, `loss_dpo`, `loss_rlvr`);
+  - `generation_calibration(summary) -> pd.DataFrame` (korpus başına `olmo3_base − olmo2_base` ile `loss_dpo`/`loss_rlvr` oranı);
+  - `base_stage_correlation(inference_root, families, corpora) -> pd.DataFrame` (geçerli kelimelerde Pearson $r$, Spearman $\rho$).
+
+- [ ] **Adım 1: Başarısız testleri yaz.**
+  - `test_random_effects_meta_homogeneous_equals_fixed`: eşit tahminlerde `tau2 == 0`, sonuç sabit etkiye eşit.
+  - `test_random_effects_meta_known_values`: Borenstein örneğiyle elle hesaplanan değerler, `abs < 1e-6`.
+  - `test_base_stage_correlation_identity_is_one`.
+  - `test_generation_calibration_geco_ratio`: sentetik özet → beklenen oran.
+- [ ] **Adım 2: Testlerin başarısız olduğunu doğrula.**
+- [ ] **Adım 3: Uygula.** Meta-tahmin aile başına, göz takibi korpusları (provo, geco, meco_en) üzerinden, DPO ve RLVR için ayrı yapılır. SE, küme-bootstrap GA'sından $(\text{hi} - \text{lo}) / 3.92$ ile türetilir.
+- [ ] **Adım 4: Kapıları çalıştır, sonra koştur.** `run_extras.py --out-dir outputs/extras`. Doğrula:
+  - 4 CSV var;
+  - GECO `generation_calibration` oranı `research-plan.md` §4.3 ile tutarlı (0.94'e karşı 0.45–0.55);
+  - çift kör temiz.
+- [ ] **Adım 5: Commit.** Mesaj: `feat(extras): add exploratory meta-estimate, base-signal, generation calibration and profile correlation`.
+
+### Görev 18: Wave 2 Kapanışı (Notlar, Kapılar, Temizlik)
+
+- [ ] **Adım 1: H3 ve sıcaklık çıktılarını doğrula.** `outputs/temperature/` altındaki 4 dosya var. `needs_tail_scan == True` ise Modal **sorulur** (Görev 10 Adım 3).
+- [ ] **Adım 2: Notları güncelle.**
+  - `docs/notes/wave2-findings.md`:
+    - H3 bölümü: toplamsal ayrıştırma, $\text{Base}_{T^*}$, eşit-PPL, matris eşlemesi;
+    - birincil doğrulayıcı test (Görev 11);
+    - replikasyon (Görev 16);
+    - keşifsel ekler (Görev 17).
+  - `docs/notes/cumulative-findings.md`: hipotez durumu, §4.5 ve §5.
+  - `docs/research-plan.md`: Güncel Proje Durumu, Hafta 4, WP4.1–4.2, WP4.5, §7.1.
+  - Ek kural: her sayı çıktı dosyasından alınır; belirsiz yorum "açık soru" olarak yazılır.
+- [ ] **Adım 3: Brifingi güncelle.** `f1-proje-durumu.md` (scratchpad, çift kör) final sayılarla.
+- [ ] **Adım 4: Kapıları çalıştır.**
+  - `pytest`, `pytest -m julia`, `ruff check . scripts`, `mypy`, `mypy scripts`: hepsi yeşil.
+  - Çift kör grep (ev dizini yolu `/home/`, yazar/kullanıcı adları, kurum alan adı) → 0 eşleşme. Taranacak yerler:
+    - `outputs/{lme_cv,temperature,contrasts,extras}/*.{csv,md}`;
+    - `outputs/replication/**/*.{csv,md,json}`;
+    - `outputs/diagnostics/linguistics_summary.csv`;
+    - `data/processed/replication_manifest.json`;
+    - `docs/research-plan.md`, `docs/notes/*.md`.
+- [ ] **Adım 5: Commit'ler** (ayrı ayrı): doküman + plan onay kutuları; notlar. Sonra `git status` temiz olmalı.
+- [ ] **Adım 6: Temizlik.** `SDD/progress.md` içindeki kalıcı ertelenmiş notlar `cumulative-findings.md` §8'e taşınır; ardından `.superpowers/sdd/2026-12-10-f1-wave2-implementation/` silinir.
+- [ ] **Adım 7: SOR ve DUR.**
+  - PR açılıp `main`'e merge edilsin mi?
+  - Şunlar ayrı iş olsun mu?
+    - (a) Julia cache anahtarı `fit_lme.jl`/`julia_env`'i hash'lemiyor;
+    - (b) $T_{\text{eq}}$ kök kenar durumu (`temperature.py:900-916`);
+    - (c) CogSci 2027 ek kurallarının resmî siteden teyidi.
