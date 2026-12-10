@@ -1376,7 +1376,9 @@ def load_onestop(
     staged["position_in_line"] = pos_l
     staged["is_line_initial"] = init_l
     staged["is_line_final"] = final_l
-    return finalize_corpus_tables(staged, "onestop", "eye_tracking", cfg=cfg)
+    tables = finalize_corpus_tables(staged, "onestop", "eye_tracking", cfg=cfg)
+    tables[0].attrs["n_dropped_nonmodal_trials"] = n_dropped
+    return tables
 
 
 def build_validation_subset(
@@ -1683,6 +1685,10 @@ def prepare_replication_corpus(
             "passages": relpath_clean(passages_path, project_root),
         },
         "sha256": shas,
+        "n_dropped_nonmodal_trials": int(rt_df.attrs.get("n_dropped_nonmodal_trials", 0)),
+        "dropped_trials_reason": (
+            "reader-trials whose word sequence differs from the modal sequence of their text"
+        ),
         "n_subjects": int(rt_df["subject_id"].nunique()),
         "n_articles": int(article_ids.nunique()),
         "n_passages": int(len(passages_df)),

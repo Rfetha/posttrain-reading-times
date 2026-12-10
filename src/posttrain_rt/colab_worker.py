@@ -56,13 +56,7 @@ DEFAULT_HF_CACHE_DIR: Path = resolve_default_hf_cache_dir()
 
 _FAMILY_CHOICES: tuple[FamilyName, ...] = get_args(FamilyName)
 _STAGE_CHOICES: tuple[StageName, ...] = ("base", "sft", "dpo", "rlvr")
-_CORPUS_CHOICES: tuple[CorpusName, ...] = (
-    "provo",
-    "geco",
-    "meco_en",
-    "natural_stories",
-    "dundee",
-)
+_CORPUS_CHOICES: tuple[CorpusName, ...] = get_args(CorpusName)
 _PROMPT_MODE_CHOICES: tuple[PromptMode, ...] = ("raw", "minimal_chat")
 
 _MODEL_CACHE: dict[str, tuple[PreTrainedModel, PreTrainedTokenizerBase]] = {}

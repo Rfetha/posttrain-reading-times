@@ -7,7 +7,7 @@ import json
 import logging
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, cast, get_args
 
 from posttrain_rt.colab_runner import DEFAULT_COLAB_BIN, run_remote_inference
 from posttrain_rt.config import (
@@ -21,13 +21,7 @@ from posttrain_rt.config import (
     relpath_clean,
 )
 
-_ALL_CORPUS_CHOICES: tuple[CorpusName, ...] = (
-    "provo",
-    "geco",
-    "meco_en",
-    "natural_stories",
-    "dundee",
-)
+_ALL_CORPUS_CHOICES: tuple[CorpusName, ...] = get_args(CorpusName)
 
 
 def _resolve_default_corpora(processed_root: Path) -> list[CorpusName]:

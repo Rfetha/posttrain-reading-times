@@ -4,9 +4,11 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from posttrain_rt.config import CleaningConfig
 from posttrain_rt.corpora import (
@@ -72,6 +74,7 @@ def test_load_onestop_filters_ordinary_first_reading(tmp_path: Path) -> None:
     assert set(rt["subject_id"]) == {"s1", "s2", "s3"}  # s4 deviates; practice/repeat dropped
     assert len(rt) == 3 * 3 * len(_WORDS)
     assert rt["skipped"].sum() == 9
+    assert rt.attrs["n_dropped_nonmodal_trials"] == 1
     assert not rt.loc[rt["skipped"], "rt_first_pass"].notna().any()
 
 
@@ -178,3 +181,53 @@ def test_onestop_model_specs_include_is_advanced_only_for_onestop() -> None:
         for s in module._build_model_specs(other, "eye_tracking", kind):
             assert "is_advanced" not in s["fixed_cols"]
     assert np.isfinite(onestop["y"]).all()
+
+
+@pytest.mark.slow
+def test_real_onestop_rt_has_180_readers_and_30_articles() -> None:
+    path = Path(__file__).resolve().parents[1] / "data" / "processed" / "onestop_rt.parquet"
+    if not path.is_file():
+        pytest.skip("data/processed/onestop_rt.parquet not built")
+    rt = pd.read_parquet(path, columns=["subject_id", "text_id"])
+    assert rt["subject_id"].nunique() == 180
+    assert rt["text_id"].astype(str).str.split("__").str[0].nunique() == 30
+
+
+def _load_script(name: str) -> object:
+    path = Path(__file__).resolve().parents[1] / "scripts" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"{name}_onestop_cli", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_cli_inference_accepts_onestop_and_keeps_defaults(tmp_path: Path) -> None:
+    mod: Any = _load_script("run_inference")
+    args = mod._build_parser(tmp_path).parse_args(
+        ["--prompt-mode", "raw", "--corpora", "onestop"]
+    )
+    assert args.corpora == ["onestop"]
+    (tmp_path / "corpora_manifest.json").write_text(
+        json.dumps({"active_corpora": ["provo", "onestop"]}), encoding="utf-8"
+    )
+    assert mod._resolve_default_corpora(tmp_path) == ["provo", "onestop"]
+    assert mod._resolve_default_corpora(tmp_path / "none") == [
+        "provo", "geco", "meco_en", "natural_stories"
+    ]
+
+
+def test_cli_temperature_accepts_onestop(tmp_path: Path) -> None:
+    mod: Any = _load_script("run_temperature")
+    args = mod._build_parser(tmp_path).parse_args(["--corpora", "onestop"])
+    assert args.corpora == ["onestop"]
+    assert mod._build_parser(tmp_path).parse_args([]).corpora is None
+
+
+def test_cli_colab_worker_accepts_onestop() -> None:
+    from posttrain_rt import colab_worker
+
+    args = colab_worker._build_parser().parse_args(
+        ["--family", "tulu3_8b", "--stage", "base", "--corpus", "onestop", "--prompt-mode", "raw"]
+    )
+    assert args.corpus == "onestop"

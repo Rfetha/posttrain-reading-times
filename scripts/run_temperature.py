@@ -9,7 +9,7 @@ import math
 import os
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, cast, get_args
 
 import pandas as pd
 
@@ -29,13 +29,7 @@ from posttrain_rt.lme_cv import ComparisonResult, ModelingConfig, sanitize_error
 
 logger = logging.getLogger(__name__)
 
-_ALL_CORPUS_CHOICES: tuple[CorpusName, ...] = (
-    "provo",
-    "geco",
-    "meco_en",
-    "natural_stories",
-    "dundee",
-)
+_ALL_CORPUS_CHOICES: tuple[CorpusName, ...] = get_args(CorpusName)
 _STAGE_ORDER: tuple[StageName, ...] = ("base", "sft", "dpo", "rlvr")
 _TAIL_GRID_LOW_MIN: float = 0.50
 _TAIL_GRID_HIGH_MAX: float = 2.50
