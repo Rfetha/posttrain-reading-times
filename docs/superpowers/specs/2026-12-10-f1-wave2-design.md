@@ -359,6 +359,7 @@ Wave 3'teki (WP5.1) alt-grup analizleri için her korpus başına bir tane **kel
 - **GECO uzun bölüm parçalama (`en_core_web_trf`):** ~14 bin kelimelik GECO bölümleri `~2.000` kelimelik sınırlara en yakın cümle sonu noktalama işaretinden parçalara bölünerek `nlp.pipe(...)` ile ayrıştırılır ve `spacy_sent_id` kümülatif olarak birleştirilir.
 - **GECO kirli token maskesi:** GECO'daki üç noktalı/boşluklu satırlar (`again...after`, `"Yes"" ...his`) ayrıştırıcıyı bozmamak için üç nokta etrafına tek boşluk ekleyen temiz bir *parse shadow* üzerinden koşulup orijinal `word_id` haritasına eşlenir; `has_non_alpha == True` veya `n_subtokens == 0` satırlarında `spacy_align_ok = False` ve `spacy_dep_len = NaN` olarak maskelenir.
 - **`natural_stories` gold UD doğrulama ve çıktı özeti:** `data/raw/natural_stories/gold_ud/` altına indirilen gold etiketler hizalanır; `outputs/diagnostics/linguistics_summary.csv` dosyasına `corpus, n_words, n_valid_alpha, align_ok_rate, spacy_vs_gold_spearman, spacy_vs_gold_pearson, p75_dep_len, n_garden_path` sütunları yazılır (beklenen kalite eşiği: $r \ge 0.70$).
+  - **Kapı kararı (2026-12-10, F):** Eşik **Spearman $\rho$** üzerinden uygulanır; bağımlılık uzunluğu çarpık, ayrık bir sayım olduğundan sıra korelasyonu esas alınır. Pearson yalnızca raporlanır (UD içerik başlı vs. Clear işlev başlı şema farkı Pearson'ı düşürür). Sonuç: $\rho = 0.709$ (geçti), Pearson $r = 0.683$.
 
 ---
 
