@@ -61,27 +61,27 @@
 **Arayüzler:**
 - Üretir: Kurulu `julia` yürütülebilir dosyası (`julia >= 1.11`), örneklenmiş `julia_env/Project.toml` (`MixedModels`, `Arrow`, `DataFrames`, `JSON3`, `StatsModels`, `GLM`, `Distributions`), `<global_venv>` içinde kurulu `spacy-transformers` + `en_core_web_trf` ve `pyproject.toml` içinde `julia` pytest işareti.
 
-- [ ] **Adım 1: `pyproject.toml` içine `julia` işaretini ve varsayılan dışlamayı ekle**
+- [x] **Adım 1: `pyproject.toml` içine `julia` işaretini ve varsayılan dışlamayı ekle**
 
 `pyproject.toml:33-37` satırlarını varsayılan `pytest` çağrısı `slow`, `gpu` ve `julia` testlerini atlayacak biçimde güncelle (`addopts = "-m 'not slow and not gpu and not julia'"`) ve `markers` altına `"julia: Julia MixedModels.jl entegrasyon testi"` ekle.
 
-- [ ] **Adım 2: `julia_env/Project.toml` dosyasını oluştur**
+- [x] **Adım 2: `julia_env/Project.toml` dosyasını oluştur**
 
 Bağımlılıkları (`Arrow`, `DataFrames`, `Distributions`, `GLM`, `JSON3`, `MixedModels`, `StatsModels`) ve `[compat]` (`julia = "1.11"`) alanını içeren `julia_env/Project.toml` dosyasını yaz.
 
-- [ ] **Adım 3: Onaylı Wave 2 araçlarını kur (`spacy-transformers`, `en_core_web_trf`, Julia LTS ve `julia_env`)**
+- [x] **Adım 3: Onaylı Wave 2 araçlarını kur (`spacy-transformers`, `en_core_web_trf`, Julia LTS ve `julia_env`)**
 
 Çalıştır:
 1. `<global_venv>/bin/pip install spacy-transformers` ve `<global_venv>/bin/python -m spacy download en_core_web_trf`
 2. Makinede yoksa Julia 1.11+ LTS kur (`juliaup` veya resmî arşiv ile), ardından `julia_env` ortamını örnekle:
    `julia --project=julia_env -e 'using Pkg; Pkg.instantiate(); using MixedModels, Arrow, DataFrames, JSON3, StatsModels, GLM, Distributions; println("JULIA_ENV_OK")'`
 
-- [ ] **Adım 4: Ortamı ve mevcut testleri doğrula**
+- [x] **Adım 4: Ortamı ve mevcut testleri doğrula**
 
 Çalıştır: `<global_venv>/bin/python -c "import spacy; nlp = spacy.load('en_core_web_trf'); print('TR_OK', [t.dep_ for t in nlp('The horse raced past the barn fell.')])"` ve `<global_venv>/bin/pytest`
 Beklenen: `TR_OK ...`, `JULIA_ENV_OK` ve mevcut 84/84 testin tamamı geçer.
 
-- [ ] **Adım 5: Commit**
+- [x] **Adım 5: Commit**
 
 ```bash
 git add pyproject.toml julia_env/Project.toml
@@ -100,7 +100,7 @@ git commit -m "chore: configure julia_env, spacy en_core_web_trf, and pytest jul
 - Tüketir: `posttrain_rt.config` (`CorpusName`, `FamilyName`, `StageName`, `RtMetricName`, `temp_col_suffix`), Wave 1 şemaları (`{corpus}_rt`, `{corpus}_texts`, `{family}/{stage}/{corpus}.parquet`).
 - Üretir: `ModelingConfig`, `FoldResult`, `ComparisonResult`, `assign_geco_blocks(texts_df: pd.DataFrame, block_size: int = 500, min_tail: int = 100) -> pd.DataFrame`, `prepare_modeling_frame(rt_df: pd.DataFrame, inf_df: pd.DataFrame, texts_df: pd.DataFrame, cfg: ModelingConfig, temp: float = 1.00) -> pd.DataFrame`, `build_cv_splits(frame_df: pd.DataFrame, cv_type: Literal["group", "subject"], n_splits: int = 10, seed: int = 42) -> list[tuple[np.ndarray, np.ndarray, str]]`, `standardize_fold_columns(frame_df: pd.DataFrame, train_idx: np.ndarray, test_idx: np.ndarray, cols: Sequence[str]) -> tuple[pd.DataFrame, pd.DataFrame]`.
 
-- [ ] **Adım 1: Bloklama, Wave 1 kalkanları, spillover, CV bölmeleri ve sızıntısız ölçekleme için başarısız testleri yaz**
+- [x] **Adım 1: Bloklama, Wave 1 kalkanları, spillover, CV bölmeleri ve sızıntısız ölçekleme için başarısız testleri yaz**
 
 `tests/test_lme_cv.py` içinde şu testleri yaz:
 - `test_assign_geco_blocks_merges_short_tail`: 1050 kelimelik sentetik GECO pasajı (`block_size=500, min_tail=100`) 2 blok (`0..499`, `500..1049`) üretir; 1150 kelimelik pasaj 3 blok (`0..499`, `500..999`, `1000..1149`) üretir ve `is_block_initial_2` her bloğun ilk 2 kelimesini işaretler.
@@ -112,12 +112,12 @@ git commit -m "chore: configure julia_env, spacy en_core_web_trf, and pytest jul
   - `passage_mean_surp` değerinin `group_id` bazında geçerli kelimeler (`n_subtokens > 0 & ~has_non_alpha`) üzerinden hesaplandığını doğrular.
 - `test_build_cv_splits_and_leak_free_standardization`: `group` vs `subject` ayrıklığını, `n_groups <= n_splits` iken LOTO davranışını, `std == 0` sabit sütununun `1.0`'a düşmesini (`NaN` yok) ve `test` değerleri bozulduğunda `train` z-skorlarının değişmediğini doğrular (`İnceleme Odağı #1`).
 
-- [ ] **Adım 2: Testlerin başarısız olduğunu doğrula**
+- [x] **Adım 2: Testlerin başarısız olduğunu doğrula**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_lme_cv.py -v`
 Beklenen: FAIL (`ModuleNotFoundError: No module named 'posttrain_rt.lme_cv'`).
 
-- [ ] **Adım 3: `src/posttrain_rt/lme_cv.py` içinde `ModelingConfig`, veri sınıfları, bloklama, `prepare_modeling_frame`, `build_cv_splits` ve `standardize_fold_columns` fonksiyonlarını yaz**
+- [x] **Adım 3: `src/posttrain_rt/lme_cv.py` içinde `ModelingConfig`, veri sınıfları, bloklama, `prepare_modeling_frame`, `build_cv_splits` ve `standardize_fold_columns` fonksiyonlarını yaz**
 
 Tasarım §4.2 kurallarını bire bir uygula:
 - `assign_geco_blocks`: `< min_tail` kuyruk kelimelerini önceki bloğa birleştirir, `pos_in_block` ve `is_block_initial_2` hesaplar.
@@ -125,12 +125,12 @@ Tasarım §4.2 kurallarını bire bir uygula:
 - `build_cv_splits`: `np.random.default_rng(seed)` ile grup etiketlerini deterministik karıştırıp `GroupKFold(n_splits=min(n_splits, n_groups))` döndürür.
 - `standardize_fold_columns`: `mean` ve `ddof=0` `std` (`0.0` veya sonlu olmayan durumda `1.0`) değerlerini yalnızca `train_idx` üzerinde hesaplayıp uygular.
 
-- [ ] **Adım 4: Testleri, linter'ı ve tip kontrolünü çalıştır**
+- [x] **Adım 4: Testleri, linter'ı ve tip kontrolünü çalıştır**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_lme_cv.py -v`, `<global_venv>/bin/ruff check src/posttrain_rt/lme_cv.py tests/test_lme_cv.py` ve `<global_venv>/bin/mypy`
 Beklenen: PASS.
 
-- [ ] **Adım 5: Commit**
+- [x] **Adım 5: Commit**
 
 ```bash
 git add src/posttrain_rt/lme_cv.py tests/test_lme_cv.py
@@ -149,29 +149,29 @@ git commit -m "feat(lme_cv): add ModelingConfig, GECO blocking, Wave 1 shields, 
 - Tüketir: `standardize_fold_columns` (Görev 2).
 - Üretir: `fit_panel_within_ols(frame_df: pd.DataFrame, train_idx: np.ndarray, test_idx: np.ndarray, formula_cols: Sequence[str], cv_type: Literal["group", "subject"]) -> tuple[np.ndarray, dict[str, float]]`, `cluster_bootstrap_delta(diffs: np.ndarray, clusters: np.ndarray, n_boot: int = 2000, seed: int = 42) -> dict[str, float]`, `cluster_permutation_pvalue(diffs: np.ndarray, clusters: np.ndarray, n_perm: int = 5000, seed: int = 42) -> float`, `sanitize_error_text(text: str, project_root: Path | None = None) -> str`.
 
-- [ ] **Adım 1: Panel OLS logLik, bootstrap/permütasyon ve yol temizleme için başarısız testleri yaz**
+- [x] **Adım 1: Panel OLS logLik, bootstrap/permütasyon ve yol temizleme için başarısız testleri yaz**
 
 `tests/test_lme_cv.py` içine ekle:
 - `test_fit_panel_within_ols_recovers_surprisal_signal`: gerçek `y`'nin `surp` ile arttığı sentetik çapraz rastgele etkili veri setinde (`subject_id` + `group_id`) `M1` (`surp`) modelinin test `sum_loglik` açısından `M0`'ı geçtiğini, `stats` sözlüğünün tam olarak `{"mean_loglik", "sum_loglik", "sigma_resid", "sigma_unseen", "n_train", "n_test"}` anahtarlarını döndürdüğünü ve `std == 0` / test-pertürbasyon değişmezliğini (`İnceleme Odağı #1`) doğrular.
 - `test_cluster_bootstrap_and_permutation`: deterministik güven aralıklarını (`boot_ci_low < mean < boot_ci_high`), güçlü pozitif küme sinyalinde `p_perm < 0.01`, simetrik sıfır-ortalamalı kümelerde `p_perm > 0.2` ve tek-küme sınır durumunu doğrular.
 - `test_sanitize_error_text_strips_home_paths`: `/home/alice/code/...` ve `C:\Users\bob\...` metinlerinin `<path>` / göreli depo yollarına temizlendiğini doğrular.
 
-- [ ] **Adım 2: Testlerin başarısız olduğunu doğrula**
+- [x] **Adım 2: Testlerin başarısız olduğunu doğrula**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_lme_cv.py -k "panel or cluster or sanitize" -v`
 Beklenen: FAIL (`ImportError`).
 
-- [ ] **Adım 3: `fit_panel_within_ols`, `cluster_bootstrap_delta`, `cluster_permutation_pvalue` ve `sanitize_error_text` fonksiyonlarını `src/posttrain_rt/lme_cv.py` içinde uygula**
+- [x] **Adım 3: `fit_panel_within_ols`, `cluster_bootstrap_delta`, `cluster_permutation_pvalue` ve `sanitize_error_text` fonksiyonlarını `src/posttrain_rt/lme_cv.py` içinde uygula**
 
 - `fit_panel_within_ols`: `formula_cols`'u `standardize_fold_columns` ile yalnızca `train_idx` üzerinde z-skorla; görülen küme (`"group"` CV için `subject_id`, `"subject"` CV için `group_id`) ortalamalarından arındırıp OLS `beta` değerini `np.linalg.lstsq` ile çöz; görülen küme küçültme (shrinkage) BLUP'larını $\hat{u}$ hesapla ve toplam artık varyansını yöntem-of-moments ile $\hat{\sigma}_{\text{resid}}^2$ ve $\hat{\sigma}_{\text{unseen}}^2$ (`>= 0.0`) olarak ayrıştır; `test_idx` için Gaussian $\ell_i$ üret.
 - `cluster_bootstrap_delta` & `cluster_permutation_pvalue`: `diffs` vektörünü benzersiz kümelere göre topla; `B=2000` küme yeniden örnekleme (küme gözlem sayısı ağırlıklı) ve `B=5000` eşleştirilmiş Rademacher $\pm 1$ işaret-çevirme (`seed=42`) çalıştır.
 
-- [ ] **Adım 4: Testleri, linter'ı ve tip kontrolünü çalıştır**
+- [x] **Adım 4: Testleri, linter'ı ve tip kontrolünü çalıştır**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_lme_cv.py -v`, `<global_venv>/bin/ruff check src/posttrain_rt/lme_cv.py tests/test_lme_cv.py` ve `<global_venv>/bin/mypy`
 Beklenen: PASS.
 
-- [ ] **Adım 5: Commit**
+- [x] **Adım 5: Commit**
 
 ```bash
 git add src/posttrain_rt/lme_cv.py tests/test_lme_cv.py
@@ -192,7 +192,7 @@ git commit -m "feat(lme_cv): add pure-Python panel OLS backend, cluster inferenc
 - Tüketir: `ModelingConfig`, `FoldResult`, `ComparisonResult`, `cluster_bootstrap_delta`, `cluster_permutation_pvalue`, `sanitize_error_text` (Görev 2–3); `sha256_file` (`posttrain_rt.colab_runner`).
 - Üretir: `fit_lme.jl` CLI (`--data <frame.arrow> --jobs <jobs.json> --out-dir <out_dir>`), `build_model_jobs(frame_df: pd.DataFrame, splits: Sequence[tuple[np.ndarray, np.ndarray, str]], model_specs: Sequence[dict[str, object]], cv_type: Literal["group", "subject"]) -> tuple[pd.DataFrame, list[dict[str, object]]]`, `run_julia_batch(frame_df: pd.DataFrame, jobs: Sequence[dict[str, object]], work_dir: Path, julia_bin: str = "julia", force: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]`, `aggregate_comparison(family: FamilyName, stage: StageName, corpus: CorpusName, modality: Literal["eye_tracking", "spr"], cv_type: Literal["group", "subject"], variant: str, contrast_name: str, frame_df: pd.DataFrame, results_df: pd.DataFrame, obs_ll_df: pd.DataFrame, alt_job_prefix: str, base_job_prefix: str, base_stage_diffs: np.ndarray | None = None) -> tuple[ComparisonResult, np.ndarray]`, `build_gate1_diagnostics(primary_df: pd.DataFrame, sensitivity_df: pd.DataFrame | None, out_path: Path) -> Path`.
 
-- [ ] **Adım 1: Sahte (mock) Julia birim testlerini ve `@pytest.mark.julia` entegrasyon testlerini yaz**
+- [x] **Adım 1: Sahte (mock) Julia birim testlerini ve `@pytest.mark.julia` entegrasyon testlerini yaz**
 
 - `tests/test_lme_cv.py` içinde:
   - `test_run_julia_batch_resume_and_partial_failure`: `subprocess.run` çağrısını mock'layarak 1 katmanın `converged=False, error_msg="/home/user/err"` ve 1 katmanın `is_singular=True` döndüğü `job_results.json` + `obs_loglik.arrow` üret; geçerli `run.manifest.json` SHA-256 önbelleğinin yeniden koşuyu atladığını, bozuk manifestte yeniden çalıştığını, `error_msg` içindeki mutlak yolların temizlendiğini ve `aggregate_comparison` içinde yalnızca başarısız katmanın dışlanıp `n_failed_folds=1`, `n_singular_folds=1` raporlandığını doğrula (`İnceleme Odağı #3`).
@@ -201,24 +201,24 @@ git commit -m "feat(lme_cv): add pure-Python panel OLS backend, cluster inferenc
   - `test_julia_gaussian_lme_matches_python_panel`: sentetik çapraz rastgele etkili çerçeve (`N=1200`) üzerinde gerçek `run_julia_batch` ile `M0`, `M1`, `M1_quad`, `M1_rs` koş ve katman logLik'lerini `fit_panel_within_ols` ile karşılaştır (`r > 0.99` ve aynı `M1 > M0` kazananı).
   - `test_julia_binomial_glmm_and_partial_failure`: `M0_skip` / `M1_skip` (`family="binomial"`) ile aynı batch içine bilerek hatalı bir iş ekle; geçerli işlerin başarılı olup (`obs_loglik.arrow` test satır sayısını tutar) hatalı işin çökmeden `converged=false` döndüğünü doğrula (`İnceleme Odağı #3`).
 
-- [ ] **Adım 2: Birim testlerinin başarısız olduğunu doğrula**
+- [x] **Adım 2: Birim testlerinin başarısız olduğunu doğrula**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_lme_cv.py -k "julia_batch or gate1" -v`
 Beklenen: FAIL (`ImportError`).
 
-- [ ] **Adım 3: `src/posttrain_rt/julia/fit_lme.jl` ve `src/posttrain_rt/lme_cv.py` içindeki Julia runner/toplayıcı fonksiyonlarını uygula**
+- [x] **Adım 3: `src/posttrain_rt/julia/fit_lme.jl` ve `src/posttrain_rt/lme_cv.py` içindeki Julia runner/toplayıcı fonksiyonlarını uygula**
 
 `fit_lme.jl` için temel kurallar:
 - `frame.arrow` (`Arrow.Table` → `DataFrame`) ve `jobs.json` dosyalarını tek seferde oku.
 - Her iş için `train = df[df[fold_col] .!= test_fold, :]` ve `test = df[df[fold_col] .== test_fold, :]` dilimlerini al; `standardize_cols` için `mean`/`std` (`std == 0` ise `1.0`) yalnız `train` üzerinde hesaplayıp katmana özel `z_*` ve `z_*_sq` sütunlarını oluştur; `MixedModel` (ML, `REML=false`, `BOBYQA`, `maxfeval=10000`) veya `GeneralizedLinearMixedModel(..., Bernoulli(), LogitLink(); fast=true)` uydur; `ranef(m)` ile BLUP'ları çekip *subject-conditional Gaussian logLik* (`"group"` CV'de $+\hat{\sigma}_{\text{group}}^2$, `"subject"` CV'de $+\hat{\sigma}_{\text{subject}}^2$) ya da `[1e-12, 1-1e-12]` kırpılmış Bernoulli logLik hesapla; her işi `try ... catch` ile sararak çökme olmadan `converged=false` + temizlenmiş `error_msg` yaz; `job_results.json` ve `obs_loglik.arrow` çıktılarını atomik yaz.
 - `lme_cv.py` içinde `julia_env` yolunu `Path(__file__).resolve().parents[2] / "julia_env"` ile çöz, `shutil.which(julia_bin)` yoksa kurulum ipucuyla hemen hata ver, SHA-256 `run.manifest.json` atomik devamlılığını yönet ve `aggregate_comparison` + `build_gate1_diagnostics` fonksiyonlarını yaz.
 
-- [ ] **Adım 4: Hem birim testlerini hem `@pytest.mark.julia` entegrasyon testlerini çalıştır**
+- [x] **Adım 4: Hem birim testlerini hem `@pytest.mark.julia` entegrasyon testlerini çalıştır**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_lme_cv.py -v`, `<global_venv>/bin/pytest -m julia tests/test_julia_integration.py -v`, `<global_venv>/bin/ruff check .` ve `<global_venv>/bin/mypy`
 Beklenen: PASS.
 
-- [ ] **Adım 5: Commit**
+- [x] **Adım 5: Commit**
 
 ```bash
 git add src/posttrain_rt/julia/fit_lme.jl src/posttrain_rt/lme_cv.py tests/test_lme_cv.py tests/test_julia_integration.py
