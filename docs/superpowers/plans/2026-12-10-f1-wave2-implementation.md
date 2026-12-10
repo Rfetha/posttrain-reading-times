@@ -690,7 +690,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
     - ek sabit etki `is_advanced` (`level == "adv"`, 0/1; standardize edilmez). `run_lme_cv._build_model_specs` bu sütunu yalnız onestop'ta M0 ve M1'e ekler.
   - CLI: `scripts/prepare_corpora.py --replication onestop`.
 
-- [ ] **Adım 1: Keşif (spike), kod yok.**
+- [x] **Adım 1: Keşif (spike), kod yok.**
   - OSF `2prdq` dosya listesini al ve toplam boyutu raporla. 10 GB'ı aşıyorsa indirmeden önce **sor**.
   - IA/kelime düzeyi raporu ve paragraf metinlerini indir.
   - Sütun eşlemesini bu adımın altına yaz:
@@ -698,16 +698,16 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
     - `first_pass`, `go_past`, `total`, atlama;
     - Ordinary Reading bayrağı, ilk okuma bayrağı.
   - Doğrula: Ordinary Reading alt korpusunda 180 katılımcı ve 30 makale çıkıyor; gözlem sayısı kaydedildi.
-- [ ] **Adım 2: Başarısız testleri yaz.** Ham şemaya uyan küçük bir CSV fikstürüyle:
+- [x] **Adım 2: Başarısız testleri yaz.** Ham şemaya uyan küçük bir CSV fikstürüyle:
   - `test_load_onestop_filters_ordinary_first_reading`
   - `test_load_onestop_text_id_article_paragraph_level`
   - `test_load_onestop_schema_matches_rt_columns` (`RT_COLUMNS`, `TEXTS_COLUMNS` ve `PASSAGES_COLUMNS` birebir)
   - `test_prepare_replication_corpus_leaves_existing_processed_untouched`: önceden var olan sahte `provo_rt.parquet` ve `corpora_manifest.json` dosyalarının SHA-256'sı değişmez.
   - `test_onestop_group_id_is_article_and_folds_never_split_article`: aynı makalenin adv/ele ve farklı paragrafları aynı katta kalır (İnceleme Odağı #2).
   - `test_onestop_model_specs_include_is_advanced_only_for_onestop`
-- [ ] **Adım 3: Testlerin başarısız olduğunu doğrula.**
-- [ ] **Adım 4: Uygula.** Temizlik `apply_cleaning_filters` ile aynıdır. K = 10, `_resolve_n_splits` varsayılanı.
-- [ ] **Adım 5: Kapılar, gerçek hazırlık ve commit.**
+- [x] **Adım 3: Testlerin başarısız olduğunu doğrula.**
+- [x] **Adım 4: Uygula.** Temizlik `apply_cleaning_filters` ile aynıdır. K = 10, `_resolve_n_splits` varsayılanı.
+- [x] **Adım 5: Kapılar, gerçek hazırlık ve commit.**
   - Kapılar yeşil olmalı.
   - Hazırlığı koş: `prepare_corpora.py --replication onestop`.
   - Doğrula: 3 `onestop_*.parquet` dosyası ve `replication_manifest.json` var (çift kör temiz); mevcut `data/processed/*` SHA-256'ları değişmedi.
