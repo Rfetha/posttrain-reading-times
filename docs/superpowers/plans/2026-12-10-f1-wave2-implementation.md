@@ -15,7 +15,7 @@
 > - Notlar, `research-plan.md` ve `CLAUDE.md` güncellendi.
 >
 > **Yarıda kalan (kapanışla öldü):**
-> 1. **Sıcaklık koşusu (Görev 10 Adım 3'ün girdisi).** 26 run dizini var; son dizin `nested_t1__olmo2_7b__base__natural_stories`. Kalanlar: OLMo-2 × Natural Stories, OLMo-3 × 4 korpus, T_eq/eşit-PPL takımı. Tahmini süre ~6–7 saat. Aynı komutla sürdür:
+> 1. **Sıcaklık koşusu (Görev 10 Adım 3'ün girdisi).** F'nin isteğiyle 10 Aralık akşamı elle durduruldu; RAM bekçisi de durduruldu. 42 run dizini var; son dizin `nested_t1__olmo3_7b__base__geco` ve yarım olabilir. Yeniden başlatmadan önce bu dizinin tamam olup olmadığına bak; yarımsa yalnız onu sil, diğerlerine dokunma. Kalanlar: OLMo-3'ün geri kalanı ve T_eq/eşit-PPL takımı, tahmini ~4–5 saat. Aynı komutla sürdür:
 >    `OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 nice -n 10 taskset -c 0-7 ~/code/global_venv/bin/python scripts/run_temperature.py --julia-bin ~/.juliaup/bin/julia >> SDD/logs/temperature.log 2>&1`
 >    Yanında RAM bekçisini de başlat (MemAvailable < 800 MB → durdur). Mevcut run dizinlerinin atlanıp atlanmadığını ilk dakikada logdan doğrula. `--force` verme.
 >
