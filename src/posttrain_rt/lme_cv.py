@@ -487,6 +487,10 @@ def prepare_modeling_frame(
         word_tbl.loc[valid_pmean].groupby("group_id", sort=False)["surp"].mean()
     )
     word_tbl["passage_mean_surp"] = word_tbl["group_id"].map(pmean_map).astype(np.float64)
+    if corpus == "onestop":
+        # Why: CV folds and bootstrap clusters are articles; adv/ele versions and all
+        # paragraphs of an article must stay on one side (text_id = article__paragraph__level).
+        word_tbl["group_id"] = word_tbl["text_id"].str.split("__").str[0].astype("string")
 
     # Stimulus-ordered spillover computed BEFORE skip filtering, skipping n_subtokens == 0 rows.
     valid_stim = word_tbl.loc[word_tbl["n_subtokens"] > 0].copy()
@@ -708,6 +712,8 @@ def prepare_modeling_frame(
             "passage_mean_surp": filtered["passage_mean_surp"].astype(np.float64),
         }
     )
+    if corpus == "onestop":
+        out["is_advanced"] = out["text_id"].astype(str).str.endswith("__adv")
     out.attrs["go_past_nonpos_count"] = nonpos_count
     out.attrs["go_past_nonpos_pct"] = nonpos_pct
     return out

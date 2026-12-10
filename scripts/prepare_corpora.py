@@ -8,8 +8,14 @@ import logging
 from collections.abc import Sequence
 from pathlib import Path
 
-from posttrain_rt.config import OPEN_CORPORA, CleaningConfig, CorpusName, RtMetricName
-from posttrain_rt.corpora import prepare_all_corpora
+from posttrain_rt.config import (
+    OPEN_CORPORA,
+    REPLICATION_CORPORA,
+    CleaningConfig,
+    CorpusName,
+    RtMetricName,
+)
+from posttrain_rt.corpora import prepare_all_corpora, prepare_replication_corpus
 
 _ALL_CORPUS_CHOICES: tuple[CorpusName, ...] = (
     "provo",
@@ -31,6 +37,12 @@ def _build_parser(default_root: Path) -> argparse.ArgumentParser:
         choices=list(_ALL_CORPUS_CHOICES),
         default=list(OPEN_CORPORA),
         help="Corpora to download and normalize (default: all 4 open corpora).",
+    )
+    parser.add_argument(
+        "--replication",
+        choices=list(REPLICATION_CORPORA),
+        default=None,
+        help="Prepare only this replication corpus (<corpus>_* and replication_manifest.json).",
     )
     parser.add_argument(
         "--rt-metric",
@@ -90,6 +102,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     ).resolve()
 
     cfg = CleaningConfig(primary_rt_metric=args.rt_metric)
+    if args.replication is not None:
+        rep_manifest = prepare_replication_corpus(
+            args.replication, project_root, raw_root, processed_root, cfg, force=args.force
+        )
+        print(json.dumps(rep_manifest, indent=2))
+        return 0
     corpora: list[CorpusName] = list(args.corpora)
     manifest = prepare_all_corpora(
         raw_root=raw_root,

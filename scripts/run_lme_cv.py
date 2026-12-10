@@ -34,6 +34,7 @@ _ALL_CORPUS_CHOICES: tuple[CorpusName, ...] = (
     "meco_en",
     "natural_stories",
     "dundee",
+    "onestop",
 )
 _STAGE_ORDER: dict[StageName, int] = {"base": 0, "sft": 1, "dpo": 2, "rlvr": 3}
 _LOTO_CORPORA: frozenset[str] = frozenset({"meco_en", "natural_stories"})
@@ -373,6 +374,10 @@ def _build_model_specs(
         base_cov.append("position_in_line")
     if modality == "eye_tracking" and "prev1_skipped" in frame_df.columns:
         base_cov.append("prev1_skipped")
+
+    # Why: OneStop paragraphs are adv or ele; difficulty enters M0 and M1 as a fixed effect.
+    if "is_advanced" in frame_df.columns:
+        base_cov.append("is_advanced")
 
     surp_terms = ["surp", "surp_prev1", "surp_prev2"]
     m1_cov = base_cov + surp_terms

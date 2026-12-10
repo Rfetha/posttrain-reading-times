@@ -8,7 +8,7 @@ from typing import Literal, get_args
 
 FamilyName = Literal["olmo2_7b", "olmo3_7b", "tulu3_8b"]
 StageName = Literal["base", "sft", "dpo", "rlvr"]
-CorpusName = Literal["provo", "geco", "meco_en", "natural_stories", "dundee"]
+CorpusName = Literal["provo", "geco", "meco_en", "natural_stories", "dundee", "onestop"]
 PromptMode = Literal["raw", "minimal_chat"]
 RtMetricName = Literal["first_pass", "go_past", "total"]
 
@@ -21,6 +21,7 @@ MAX_LEN: int = 2048
 STRIDE: int = 512
 T_GRID: tuple[float, ...] = tuple(round(0.5 + 0.1 * k, 2) for k in range(21))
 OPEN_CORPORA: tuple[CorpusName, ...] = ("provo", "geco", "meco_en", "natural_stories")
+REPLICATION_CORPORA: tuple[CorpusName, ...] = ("onestop",)
 
 
 @dataclass(frozen=True)
