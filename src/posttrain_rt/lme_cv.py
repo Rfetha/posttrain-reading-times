@@ -1601,6 +1601,92 @@ def _extract_fold_id(row: pd.Series) -> int:
     raise ValueError(f"Unable to determine fold_id for job {row['job_id']!r}")
 
 
+def extract_valid_m1_m0_obs(
+    frame_df: pd.DataFrame,
+    results_df: pd.DataFrame,
+    obs_ll_df: pd.DataFrame,
+) -> tuple[pd.DataFrame, set[int], set[int], set[int]]:
+    """Return valid per-observation M1-M0 diffs keyed by (subject_id, text_id, word_id)."""
+    m1_df = _select_jobs_by_prefix(results_df, "M1")
+    m0_df = _select_jobs_by_prefix(results_df, "M0")
+    m1_by_fold = {_extract_fold_id(row): row for _, row in m1_df.iterrows()}
+    m0_by_fold = {_extract_fold_id(row): row for _, row in m0_df.iterrows()}
+    all_folds = set(m1_by_fold.keys()) | set(m0_by_fold.keys())
+    obs_job_ids = obs_ll_df["job_id"].astype(str)
+
+    valid_folds: set[int] = set()
+    singular_folds: set[int] = set()
+    valid_m1_jobs: list[str] = []
+    valid_m0_jobs: list[str] = []
+
+    for fold_id in sorted(all_folds):
+        r1 = m1_by_fold.get(fold_id)
+        r0 = m0_by_fold.get(fold_id)
+        if r1 is None or r0 is None:
+            continue
+        j1 = str(r1["job_id"])
+        j0 = str(r0["job_id"])
+        ok1 = bool(r1.get("converged", False)) and np.isfinite(
+            _to_float_or_nan(r1.get("mean_loglik"))
+        )
+        ok0 = bool(r0.get("converged", False)) and np.isfinite(
+            _to_float_or_nan(r0.get("mean_loglik"))
+        )
+        o1 = obs_ll_df.loc[obs_job_ids == j1, "loglik"]
+        o0 = obs_ll_df.loc[obs_job_ids == j0, "loglik"]
+        if (
+            ok1
+            and ok0
+            and not o1.empty
+            and not o0.empty
+            and np.all(np.isfinite(o1.to_numpy(dtype=np.float64)))
+            and np.all(np.isfinite(o0.to_numpy(dtype=np.float64)))
+        ):
+            valid_folds.add(fold_id)
+            valid_m1_jobs.append(j1)
+            valid_m0_jobs.append(j0)
+            if bool(r1.get("is_singular", False)) or bool(r0.get("is_singular", False)):
+                singular_folds.add(fold_id)
+
+    if not valid_folds:
+        empty = pd.DataFrame(
+            columns=["subject_id", "text_id", "word_id", "group_id", "d_i"]
+        )
+        return empty, all_folds, valid_folds, singular_folds
+
+    m1_obs = obs_ll_df.loc[obs_job_ids.isin(valid_m1_jobs), ["row_uid", "loglik"]].rename(
+        columns={"loglik": "ll_m1"}
+    )
+    m0_obs = obs_ll_df.loc[obs_job_ids.isin(valid_m0_jobs), ["row_uid", "loglik"]].rename(
+        columns={"loglik": "ll_m0"}
+    )
+    keys = pd.DataFrame(
+        {
+            "row_uid": frame_df["row_uid"].astype(np.int64),
+            "subject_id": frame_df["subject_id"].astype(str),
+            "text_id": frame_df["text_id"].astype(str),
+            "word_id": frame_df["word_id"].astype(np.int32),
+            "group_id": frame_df["group_id"].astype(str),
+            "_pos": np.arange(len(frame_df), dtype=np.int64),
+        }
+    )
+    paired = (
+        keys.merge(m0_obs, on="row_uid", how="inner", sort=False)
+        .merge(m1_obs, on="row_uid", how="inner", sort=False)
+        .sort_values("_pos", kind="mergesort")
+        .reset_index(drop=True)
+    )
+    paired["d_i"] = paired["ll_m1"].to_numpy(dtype=np.float64) - paired["ll_m0"].to_numpy(
+        dtype=np.float64
+    )
+    return (
+        paired.loc[:, ["subject_id", "text_id", "word_id", "group_id", "d_i"]],
+        all_folds,
+        valid_folds,
+        singular_folds,
+    )
+
+
 def aggregate_comparison(
     family: FamilyName,
     stage: StageName,
