@@ -16,11 +16,13 @@ import pandas as pd
 import posttrain_rt.modal_runner as modal_runner
 import posttrain_rt.temperature as temp_mod
 from posttrain_rt.config import (
+    FAMILY_CLI_CHOICES,
     OPEN_CORPORA,
     CheckpointSpec,
     CorpusName,
     FamilyName,
     StageName,
+    families_from_cli,
     get_checkpoint,
 )
 from posttrain_rt.lme_cv import ComparisonResult, ModelingConfig, sanitize_error_text
@@ -34,7 +36,6 @@ _ALL_CORPUS_CHOICES: tuple[CorpusName, ...] = (
     "natural_stories",
     "dundee",
 )
-_FAMILY_ORDER: tuple[FamilyName, ...] = ("olmo2_7b", "olmo3_7b")
 _STAGE_ORDER: tuple[StageName, ...] = ("base", "sft", "dpo", "rlvr")
 _TAIL_GRID_LOW_MIN: float = 0.50
 _TAIL_GRID_HIGH_MAX: float = 2.50
@@ -95,7 +96,7 @@ def _build_parser(default_root: Path) -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--family",
-        choices=["olmo2_7b", "olmo3_7b", "all"],
+        choices=list(FAMILY_CLI_CHOICES),
         default="all",
         help="Model family filter (default: all).",
     )
@@ -344,11 +345,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.corpora is not None
         else list(OPEN_CORPORA)
     )
-    families: list[FamilyName] = (
-        list(_FAMILY_ORDER)
-        if args.family == "all"
-        else [cast(FamilyName, args.family)]
-    )
+    families = list(families_from_cli(args.family))
     run_tail_scan = bool(args.run_tail_scan)
     gpu = cast(modal_runner.ModalGpu, args.gpu)
     julia_bin = str(args.julia_bin)

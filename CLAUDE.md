@@ -39,7 +39,7 @@
 - Kayan pencere: `max_len=2048, stride=512`; yalnız örtüşmeyen token olasılıkları alınır.
 - Alt-kelime → kelime birleştirmede boşluk ön eki tüm modellerde aynı kuralla toplanır; noktalama kelime surprisal'ına katılmaz (Kiegeland vd., ACL 2026).
 - Sonraki-token entropisi $H(P)$: ana ölçüt kelimenin ilk alt-token'ı, duyarlılık kontrolü alt-token ortalamasıdır.
-- Kilitli WP1.4 protokolü: **`--prompt-mode raw`** tüm 8 checkpoint'te tek tip `BOS_TOKEN_ID = 100257` ile kilitlidir (`minimal_chat` yalnızca Provo duyarlılık kontrolü olarak tutulur).
+- Kilitli WP1.4 protokolü: **`--prompt-mode raw`** tüm ailelerde tek tiptir (OLMo: `BOS_TOKEN_ID = 100257`; Tülu/Llama replikasyonu: `128000`) (`minimal_chat` yalnızca Provo duyarlılık kontrolü olarak tutulur).
 - Çift kör hijyen: çıktı, figür, manifest ve makale taslaklarını anonim tut; yazar adı, kurum, GitHub/HF/Modal kullanıcı adı veya kişisel yol (home dizini) yer almaz.
 
 ## Veri, Çıktı ve Süreç

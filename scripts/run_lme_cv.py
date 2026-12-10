@@ -16,11 +16,13 @@ import pandas as pd
 
 import posttrain_rt.lme_cv as lme_cv
 from posttrain_rt.config import (
+    FAMILY_CLI_CHOICES,
     OPEN_CORPORA,
     CheckpointSpec,
     CorpusName,
     FamilyName,
     StageName,
+    families_from_cli,
     iter_checkpoints,
 )
 
@@ -217,7 +219,7 @@ def _build_parser(default_root: Path) -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--family",
-        choices=["olmo2_7b", "olmo3_7b", "all"],
+        choices=list(FAMILY_CLI_CHOICES),
         default="all",
         help="Model family filter (default: all).",
     )
@@ -637,12 +639,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.corpora is not None
         else list(OPEN_CORPORA)
     )
-    family_filter: FamilyName | None = (
-        None if args.family == "all" else cast(FamilyName, args.family)
-    )
     stage_filter: StageName | None = None if args.stage == "all" else cast(StageName, args.stage)
     specs = sorted(
-        iter_checkpoints(family=family_filter, stage=stage_filter),
+        (
+            cp
+            for family in families_from_cli(args.family)
+            for cp in iter_checkpoints(family=family, stage=stage_filter)
+        ),
         key=lambda cp: (cp.family, _STAGE_ORDER[cp.stage]),
     )
     if not specs:
