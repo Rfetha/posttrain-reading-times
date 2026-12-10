@@ -1583,14 +1583,11 @@ def _select_jobs_by_prefix(results_df: pd.DataFrame, prefix: str) -> pd.DataFram
     if prefix.endswith("_f"):
         pat = re.compile(rf"^{re.escape(prefix)}\d+$")
     elif prefix.endswith("_"):
-        pat = re.compile(rf"^{re.escape(prefix)}f\d+$")
+        pat = re.compile(rf"^{re.escape(prefix)}f?\d+$")
     else:
-        pat = re.compile(rf"^{re.escape(prefix)}_f\d+$")
+        pat = re.compile(rf"^{re.escape(prefix)}(?:_f\d+|_fold_?\d+|_\d+)?$")
     mask = job_ids.str.match(pat)
-    if mask.any():
-        return results_df.loc[mask].copy()
-    fallback = job_ids.str.startswith(prefix)
-    return results_df.loc[fallback].copy()
+    return results_df.loc[mask].copy()
 
 
 def _extract_fold_id(row: pd.Series) -> int:

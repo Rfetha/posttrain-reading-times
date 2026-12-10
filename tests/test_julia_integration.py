@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +15,7 @@ from posttrain_rt.lme_cv import (
     build_cv_splits,
     build_model_jobs,
     fit_panel_within_ols,
+    resolve_julia_bin,
     run_julia_batch,
 )
 
@@ -210,14 +213,14 @@ def test_julia_binomial_glmm_and_partial_failure(tmp_path: Path) -> None:
         {
             "job_id": "BAD_JOB_f0",
             "model_code": "BAD_JOB",
-            "fixed_cols": ["missing_predictor_xyz"],
+            "fixed_cols": ["missing_predictor_çğıöşü"],
             "quad_cols": [],
             "random_spec": "(1 | subject_id) + (1 | group_id)",
             "family": "binomial",
             "cv_type": "group",
             "fold_col": "fold_id",
             "test_fold": 0,
-            "standardize_cols": ["missing_predictor_xyz"],
+            "standardize_cols": ["missing_predictor_çğıöşü"],
         },
     ]
 
@@ -255,3 +258,33 @@ def test_julia_binomial_glmm_and_partial_failure(tmp_path: Path) -> None:
     assert comp_skip.n_failed_folds == 0
     assert comp_skip.mean_delta_ll > 0.0
     assert comp_skip.p_perm < 0.05
+
+
+@pytest.mark.julia
+def test_julia_sanitize_error_text_multibyte_utf8() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    fit_lme_jl = repo_root / "src" / "posttrain_rt" / "julia" / "fit_lme.jl"
+    julia_env = repo_root / "julia_env"
+    julia_exe = resolve_julia_bin("julia")
+
+    julia_code = (
+        f"include({json.dumps(str(fit_lme_jl))}); "
+        's1 = joinpath(PROJECT_ROOT, "çğıöşü_deneme") * ": hata sonrası_çğıöşü"; '
+        'c1 = sanitize_error_text(s1); '
+        '@assert c1 == "çğıöşü_deneme: hata sonrası_çğıöşü" "got: $c1"; '
+        's2 = joinpath(PROJECT_ROOT, "alt_çğıöşü") * " " * PROJECT_ROOT * " bitiş"; '
+        'c2 = sanitize_error_text(s2); '
+        '@assert c2 == "alt_çğıöşü <project_root> bitiş" "got: $c2"; '
+        's3 = "prefix_çğıöşü " * joinpath(PROJECT_ROOT, "dosya_üöç.jl") * ":42"; '
+        'c3 = sanitize_error_text(s3); '
+        '@assert c3 == "prefix_çğıöşü dosya_üöç.jl:42" "got: $c3"; '
+        'println("UTF8_SANITIZE_OK")'
+    )
+    proc = subprocess.run(
+        [julia_exe, f"--project={julia_env}", "-e", julia_code],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"stderr: {proc.stderr}\nstdout: {proc.stdout}"
+    assert "UTF8_SANITIZE_OK" in proc.stdout

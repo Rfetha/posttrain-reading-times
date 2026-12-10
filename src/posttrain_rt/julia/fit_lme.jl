@@ -55,16 +55,20 @@ function sanitize_error_text(text::AbstractString)::String
         parts = IOBuffer()
         last_idx = 1
         for m in eachmatch(pat, out)
-            print(parts, SubString(out, last_idx, prevind(out, m.offset)))
+            if m.offset > last_idx
+                print(parts, SubString(out, last_idx, prevind(out, m.offset)))
+            end
             rel = m.captures[1]
             if rel !== nothing && !isempty(rel)
                 print(parts, replace(rel, "\\" => "/"))
             else
                 print(parts, "<project_root>")
             end
-            last_idx = m.offset + lastindex(m.match)
+            last_idx = m.offset + ncodeunits(m.match)
         end
-        print(parts, SubString(out, last_idx))
+        if last_idx <= ncodeunits(out)
+            print(parts, SubString(out, last_idx))
+        end
         out = String(take!(parts))
     end
 
@@ -113,11 +117,8 @@ end
 
 
 function strip_quad_base(col::AbstractString)::String
-    s = endswith(col, "_sq") ? col[1:(end - 3)] : String(col)
-    if startswith(s, "z_")
-        s = s[3:end]
-    end
-    return s
+    s = chopsuffix(col, "_sq")
+    return String(chopprefix(s, "z_"))
 end
 
 
@@ -145,9 +146,9 @@ function resolve_raw_col(tok::AbstractString, available_cols::Set{String})::Stri
     if tok in available_cols
         return String(tok)
     elseif startswith(tok, "z_")
-        base = tok[3:end]
+        base = String(chopprefix(tok, "z_"))
         if base in available_cols
-            return String(base)
+            return base
         end
     end
     throw(ArgumentError("Missing required column '$tok' in frame.arrow"))

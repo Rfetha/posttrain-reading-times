@@ -1146,3 +1146,84 @@ def test_resolve_julia_bin_juliaup_fallback_and_subject_cv_specs(
     assert subj_jobs[0]["random_spec"] == "(1 | subject_id) + (1 | group_id)"
     assert subj_jobs[0]["standardize_cols"] == ["word_len", "log_freq", "surp"]
     assert "prev1_skipped" in subj_jobs[0]["fixed_cols"]  # type: ignore[operator]
+
+
+def test_select_jobs_by_prefix_does_not_misattribute_suffix_models() -> None:
+    frame_df = _make_crossed_panel_frame(seed=17)
+    splits = build_cv_splits(frame_df, cv_type="group", n_splits=3, seed=42)
+    fold_df, _ = build_model_jobs(
+        frame_df,
+        splits,
+        [{"model_code": "M0", "fixed_cols": ["word_len", "log_freq"]}],
+        cv_type="group",
+    )
+
+    # Batch has M0, M1_quad, and M1_rs, but NO M1 jobs
+    rows: list[dict[str, object]] = []
+    obs_chunks: list[pd.DataFrame] = []
+    for fold_id in range(3):
+        te_uids = fold_df.loc[fold_df["fold_id"] == fold_id, "row_uid"].to_numpy(dtype=np.int64)
+        for prefix, mcode in (("M0", "M0"), ("M1_quad", "M1_quad"), ("M1_rs", "M1_rs")):
+            jid = f"{prefix}_f{fold_id}"
+            rows.append(
+                {
+                    "job_id": jid,
+                    "fold_id": fold_id,
+                    "model_code": mcode,
+                    "cv_type": "group",
+                    "converged": True,
+                    "is_singular": False,
+                    "n_train": len(fold_df) - len(te_uids),
+                    "n_test": len(te_uids),
+                    "mean_loglik": -4.0,
+                    "sum_loglik": -4.0 * len(te_uids),
+                    "sigma_resid": 15.0,
+                    "sigma_unseen": 10.0,
+                    "error_msg": "",
+                }
+            )
+            obs_chunks.append(
+                pd.DataFrame(
+                    {
+                        "row_uid": te_uids,
+                        "job_id": [jid] * len(te_uids),
+                        "loglik": np.full(len(te_uids), -4.0, dtype=np.float64),
+                    }
+                )
+            )
+    results_df = pd.DataFrame(rows)
+    obs_ll_df = pd.concat(obs_chunks, ignore_index=True)
+
+    with pytest.raises(ValueError, match="alt_job_prefix='M1'"):
+        aggregate_comparison(
+            family="olmo2_7b",
+            stage="base",
+            corpus="provo",
+            modality="eye_tracking",
+            cv_type="group",
+            variant="primary",
+            contrast_name="M1-M0",
+            frame_df=fold_df,
+            results_df=results_df,
+            obs_ll_df=obs_ll_df,
+            alt_job_prefix="M1",
+            base_job_prefix="M0",
+        )
+
+    # Exact prefix M1_quad still works cleanly
+    comp_quad, _ = aggregate_comparison(
+        family="olmo2_7b",
+        stage="base",
+        corpus="provo",
+        modality="eye_tracking",
+        cv_type="group",
+        variant="quadratic",
+        contrast_name="M1_quad-M0",
+        frame_df=fold_df,
+        results_df=results_df,
+        obs_ll_df=obs_ll_df,
+        alt_job_prefix="M1_quad",
+        base_job_prefix="M0",
+    )
+    assert comp_quad.n_folds == 3
+    assert comp_quad.n_obs == len(fold_df)
