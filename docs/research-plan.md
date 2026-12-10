@@ -410,6 +410,74 @@ Aşağıdaki kararlar bu bulgunun beş zayıf noktasını kapatmak için alınd�
    - **Nasıl:** Hipotez ve test tarihli bir commit'le bu bölüme yazılır.
    - **Makalede:** İki katman ayrı raporlanır: **Keşif** (OLMo-2/3 × 4 korpus) ve **Önceden belirlenmiş replikasyon** (yeni aile + yeni korpus).
    - *Kilitlenecek hipotez taslağı:* "Tercih/ödül optimizasyonu aşamaları (DPO, RLVR), göz takibi `first_pass` PPP'sini SFT'ye göre düşürür; SFT, Base'e göre nötrdür." *(H3 mekanizma maddesi sonuç gelince eklenir.)*
+   - **Kilit 1 — birincil replikasyon hipotezi (2026-12-10; F onayı).**
+     - **Kilit kuralları.**
+       - Bu madde, replikasyon verisinden (Tülu 3 8B çıkarımı; OneStop) hiçbir PPP hesaplanmadan önce commit'lenmiştir.
+       - Sonradan değiştirilmez. Değişiklik gerekirse ayrı, tarihli ve gerekçeli bir **sapma notu** eklenir.
+       - Analiz kodu ve temizlik eşikleri bu commit'in hash'iyle dondurulur.
+     - **Tasarım türü ve kapsam.**
+       - Tür: *genelleme replikasyonu*. Modeller ve korpuslar yeni olduğu için yakın (*close*) replikasyon sayılmaz (LeBel vd., 2018; Brandt vd., 2014).
+       - Veri: mevcut ve sabit veri kullanılır. Yeni veri toplanmaz, dolayısıyla bir durdurma kuralı yoktur.
+       - Raporlama: tüm kollar, korpuslar ve sonuçlar, sonuç ne olursa olsun raporlanır.
+     - **Bağımlı değişken.**
+       - Ölçüt: göz takibi `first_pass` PPP. PPP, metin/makale gruplu 10 katlı CV'de gözlem başına test log-olabilirlik farkıdır (M1 − M0, nats).
+       - Model, kovaryatlar ve temizlik kuralları Wave 2 birincil protokolüyle aynıdır (§1.4).
+     - **OneStop kuralları.**
+       - Yalnız Ordinary Reading alt korpusu (180 okur) ve yalnız ilk okuma kullanılır.
+       - CV ve küme birimi `article_id`'dir.
+       - Zorluk düzeyi (`is_advanced`) M0 ve M1'e sabit etki olarak girer.
+       - Alt örnekleme yapılmaz.
+     - **Kontrast.**
+       - Tanım: her kol ve korpus için $C = \tfrac12(\text{PPP}_{\text{DPO}} + \text{PPP}_{\text{RLVR}}) - \text{PPP}_{\text{SFT}}$. Kayıp $L = -C$ olarak tanımlanır.
+       - Hesap: dört aşamada ortak olan ve `row_uid` ile hizalanmış gözlemler üzerinden yapılır.
+       - Belirsizlik: küme bootstrap %95 GA ($B = 2000$), işaret çevirmeli permütasyonla $p$ ($B = 5000$), `seed = 42`. Korpus SE'si bootstrap dağılımının standart sapmasıdır.
+     - **Doğrulama kolları** (yalnız görülmemiş hücreler):
+       - **(a)** `olmo2_7b` × OneStop
+       - **(b)** `olmo3_7b` × OneStop
+       - **(c)** `tulu3_8b` × {Provo, GECO, MECO-EN, OneStop}. Korpus başına $C$ hesaplanır, sonra rastgele etkili meta-analizle birleştirilir:
+         - τ² Paule–Mandel ile tahmin edilir.
+         - GA ve $p$ Hartung–Knapp yöntemiyle, $df = k - 1$ ve $q^* = \max(1, q)$ düzeltmesiyle hesaplanır (IntHout vd., 2014; Röver vd., 2015).
+         - Duyarlılık için sabit etki tahmini de raporlanır.
+         - Bootstrap SE'leri bilinen çalışma-içi varyans kabul edilir.
+         - Analize giren korpus sayısı $k < 3$ ise kol (c) yalnız betimsel raporlanır.
+         - $k = 4$ iken τ² ve heterojenlik belirsizdir; tahmin aralığı yorumlanmaz.
+     - **Kollar arası bağımlılık.** (a) ve (b) aynı OneStop metinlerini ve okurlarını paylaşır; kol (c) de OneStop'u içerir. Bu nedenle kolların başarıları bağımsız kanıt sayılmaz. Holm keyfi bağımlılık altında da aile bazında hata oranını korur (Holm, 1979).
+     - **H-R1 (birincil): her kolda $C < 0$.** Test iki yönlüdür, α = .05; üç kolun $p$ değerleri Holm ile düzeltilir. Her kol üç sonuçtan birine ayrılır:
+       - **Replike etti:** $C < 0$ ve Holm düzeltmeli $p < .05$.
+       - **Replike etmedi** (*small telescopes*, Simonsohn 2015): kaybın %95 GA üst sınırı $\theta_{33}$'ün altında, yani etki keşif tasarımının %33 güçle saptayabileceği büyüklükten anlamlı biçimde küçük.
+         - Tanım: $\theta_{33} = 1.52 \times SE_{\text{keşif}}$.
+         - $SE_{\text{keşif}}$: aynı $C$ kontrastının keşif verisindeki (OLMo-2/3 × Provo, GECO, MECO-EN; $k = 6$) rastgele etkili meta-tahmininin SE'si.
+         - Bu değer replikasyon verisi görülmeden, yalnız keşif verisinden (Görev 12 Adım 6) hesaplanır ve bu maddeye tarihli bir ek satırla yazılır.
+       - **Belirsiz:** ne replike etti ne de replike etmedi.
+       - Anlamlı bir pozitif $C$ çıkarsa "replike etmedi (ters yön)" olarak raporlanır.
+     - **H-R2 (eş koşul): her kolda $\tfrac12(\text{PPP}_{\text{DPO}} + \text{PPP}_{\text{RLVR}}) - \text{PPP}_{\text{Base}} < 0$.**
+       - İki yönlü %95 GA ile raporlanır.
+       - H-R1'i geçen bir kolda bu GA tamamen > 0 ise sonuç "SFT'ye göre kayıp var, Base'e göre yok" diye nitelenir.
+     - **H-R3 (eş koşul): SFT − Base nötr (TOST; Lakens, 2017; Lakens, Scheel ve Isager, 2018).**
+       - Mutlak sınır: $\Delta = 0.13 \times 10^{-3}$ nats/gözlem.
+         - Türetim: keşifte GECO ve Provo Base PPP'lerinin ortalamasının %5'i; (2.64 + 2.65 + 2.15 + 3.09) / 4 × 0.05.
+         - Gerekçe: keşifteki en küçük anlamlı kayıptan (0.16 × 10⁻³, yaklaşık %7) daha küçük; böylece "nötr", "zararlı"dan açıkça ayrılır.
+       - Karar kuralları:
+         - %90 GA tamamen $\pm\Delta$ içindeyse **nötr**.
+         - %95 GA 0'ı dışlıyorsa **nötr değil**.
+         - Diğer durumlarda **belirsiz**. Özellikle SE ≥ Δ ise sonuç belirsizdir.
+       - Raporlama: kol (c)'de korpus başına yapılır.
+     - **İkincil (büyüklük; başarı kararını değiştirmez).**
+       - Korpus başına göreli kayıp $L / \text{PPP}_{\text{Base}}$ (%) raporlanır. Kol (c)'de bu oranlar aynı ağırlıklarla birleştirilir.
+       - Replikasyon tahmini, keşif tahmininin %95 GA'sıyla örtüşme açısından karşılaştırılır.
+     - **Duyarlılık beyanı.** Her kol için %80 güçte saptanabilir en küçük kayıp ($\approx 2.8 \times SE$) raporlanır.
+     - **Karar (2×2).**
+       - Eksen 1: Tülu kolu (c) "replike etti" mi?
+       - Eksen 2: OneStop kollarından (a, b) en az biri "replike etti" mi? Bu birleşim bağımsız iki kanıt sayılmaz.
+       - Bu iki cevap madde 2'deki 2×2 matristen önceden tanımlı yorumu seçer.
+       - "Belirsiz" kollar matriste "yok" sayılmaz; ayrıca "belirsiz" olarak raporlanır.
+       - Sonuç, makalede keşiften ayrı bir katman olarak raporlanır.
+     - **Hariç tutma ve sapma kuralları.**
+       - Bir hücrede başarısız fold olursa yalnız ortak satırlar kullanılır ve düşen satır sayısı raporlanır.
+       - Bir korpus yalnız teknik nedenle (veri erişimi, bellek) koşulamazsa:
+         - bu karar, o kolun herhangi bir PPP'si görülmeden önce tarihli sapma notu olarak yazılır;
+         - kol (c) kalan korpuslarla yürütülür ($k < 3$ kuralı geçerlidir).
+       - Natural Stories (SPR) Tülu için koşulur ama doğrulayıcı teste girmez; keşifsel olarak raporlanır.
 2. **Birincil doğrulayıcı test (yalnız görülmemiş hücreler; tanım §1.4).**
    - Kontrast: $\overline{\text{PPP}}(\text{DPO}, \text{RLVR}) - \text{PPP}(\text{SFT})$; üç kol (OLMo-2 × OneStop, Olmo-3 × OneStop, Tülu 3 × 4 göz takibi korpusu meta-tahmini); iki yönlü α = .05, kollar arası Holm.
    - **Başarı ölçütü:** (i) birincil: aynı yön (< 0) ve Holm-düzeltmeli $p < .05$; (ii) ikincil: göreli kayıp (% Base PPP) ve keşif etkisinin %95 GA'sıyla örtüşme raporlanır (TOST pozitif replikasyon için kullanılmaz).
