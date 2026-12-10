@@ -319,7 +319,7 @@ git commit -m "feat(modal): add backward-compatible t_grid and targeted run_moda
 - Tüketir: `lme_cv` (`ModelingConfig`, `ComparisonResult`, `prepare_modeling_frame`, `build_cv_splits`, `build_model_jobs`, `fit_panel_within_ols`, `run_julia_batch`, `aggregate_comparison`), `config` (`T_GRID`, `FamilyName`, `StageName`, `CorpusName`, `temp_col_suffix`).
 - Üretir: `detect_boundary_hits(tstar_by_fold: Sequence[float], candidate_temps: Sequence[float]) -> Literal["none", "low", "high"]`, `merge_tail_scan_columns(inf_df: pd.DataFrame, tail_paths: Sequence[Path]) -> tuple[pd.DataFrame, tuple[float, ...]]`, `select_nested_tstar(rt_df: pd.DataFrame, inf_df: pd.DataFrame, texts_df: pd.DataFrame, cfg: ModelingConfig, candidate_temps: Sequence[float] = T_GRID, n_inner_splits: int = 5) -> tuple[pd.DataFrame, Literal["none", "low", "high"]]`, `evaluate_nested_tstar_outer(rt_df: pd.DataFrame, inf_df: pd.DataFrame, texts_df: pd.DataFrame, cfg: ModelingConfig, tstar_by_fold: Mapping[int, float], family: FamilyName, stage: StageName, corpus: CorpusName, work_dir: Path, julia_bin: str = "julia", force: bool = False) -> ComparisonResult`, `fit_continuous_val_temperature(val_npz_path: Path) -> dict[str, float]`, `solve_bidirectional_teq(base_val_npz: Path, target_val_npz: Path) -> dict[str, float]`, `solve_common_reachable_ppl(val_npz_by_stage: Mapping[StageName, Path]) -> dict[str, object]`, `evaluate_equal_ppl_suite(family: FamilyName, corpus: CorpusName, teq_rows: pd.DataFrame, processed_root: Path, outputs_root: Path, work_dir: Path, julia_bin: str = "julia", force: bool = False) -> pd.DataFrame`, `build_h3_matrix_report(nested_df: pd.DataFrame, teq_df: pd.DataFrame, out_path: Path) -> Path`.
 
-- [ ] **Adım 1: Nested-CV $T^*$, sınır tespiti, kuyruk birleştirme, sürekli $T$, çift-yönlü $T_{\text{eq}}$, teğetsel `T_common` ve H3 matrisi için başarısız testleri yaz**
+- [x] **Adım 1: Nested-CV $T^*$, sınır tespiti, kuyruk birleştirme, sürekli $T$, çift-yönlü $T_{\text{eq}}$, teğetsel `T_common` ve H3 matrisi için başarısız testleri yaz**
 
 `tests/test_temperature.py` içinde:
 - `test_detect_boundary_hits_even_fold_tie_and_merge_tail_scans`: `5/10` katmanın `2.50` seçmesinde `"high"` tetiklendiğini (`İnceleme Odağı #4`), `1e-9` beraberlik toleransında `1.00`'a en yakın `T`'nin seçildiğini ve `merge_tail_scan_columns` fonksiyonunun Wave 1 + `_low` + `_high` Parquet sütunlarını çakışmasız birleştirdiğini doğrular.
@@ -330,12 +330,12 @@ git commit -m "feat(modal): add backward-compatible t_grid and targeted run_moda
   - `solve_common_reachable_ppl` fonksiyonunun darboğaz `rlvr` aşamasında `brentq` işaret-değişimi çökmesi olmadan (`İnceleme Odağı #2`) `t_common_low == t_common_high == t_nll_cont` atadığını ve `base` için iki kök çözdüğünü doğrular.
 - `test_build_h3_matrix_report_classifications`: otomatik tanı etiketlerinin (`H1+H3 tam geri kazanım`, `kısmi geri kazanım`, `yapısal kayma`, `bozulma yok`) %95 GA ve `p_perm` değerleriyle birlikte yazıldığını doğrular.
 
-- [ ] **Adım 2: Testlerin başarısız olduğunu doğrula**
+- [x] **Adım 2: Testlerin başarısız olduğunu doğrula**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_temperature.py -v`
 Beklenen: FAIL (`ModuleNotFoundError`).
 
-- [ ] **Adım 3: `src/posttrain_rt/temperature.py` modülünü uygula**
+- [x] **Adım 3: `src/posttrain_rt/temperature.py` modülünü uygula**
 
 Tasarım §4.4 kurallarını bire bir uygula:
 - `candidate_temps` üzerinde `fit_panel_within_ols` çağıran 5-fold iç `GroupKFold` döngüsü; `run_julia_batch` öncesi her `fold_id` için seçilen `T_k*` surprisal sütunlarını bağlayan dış $T^*$ değerlendirmesi;
@@ -344,12 +344,12 @@ Tasarım §4.4 kurallarını bire bir uygula:
 - `evaluate_equal_ppl_suite`: hem `pairwise_teq` hem `common_ppl` kollarını (`M1` ve `group_id` bazlı `M1_pmean` ile) Julia `run_julia_batch` üzerinden çalıştırır;
 - `build_h3_matrix_report`: çift-kör temiz `h3_matrix_report.md` üretir.
 
-- [ ] **Adım 4: Testleri, ruff ve mypy'ı çalıştır**
+- [x] **Adım 4: Testleri, ruff ve mypy'ı çalıştır**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_temperature.py -v`, `<global_venv>/bin/ruff check src/posttrain_rt/temperature.py tests/test_temperature.py` ve `<global_venv>/bin/mypy`
 Beklenen: PASS.
 
-- [ ] **Adım 5: Commit**
+- [x] **Adım 5: Commit**
 
 ```bash
 git add src/posttrain_rt/temperature.py tests/test_temperature.py
