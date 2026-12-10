@@ -312,21 +312,39 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 
 ### 8.2 Bu sınırlılıklar için alınan kararlar (10 Aralık 2026)
 Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
-- **Önceden belirlenmiş replikasyon.** Hipotez iki aşamada kilitlenecek: birincil hipotez şimdi (Kilit 1), H3'ten türeyen mekanizma maddesi H3 sonrası (Kilit 2); ikisi de replikasyon PPP'si hesaplanmadan önce.
-  - Yeni aile: Tülu 3 8B (Llama-3.1 tabanı).
-  - Yeni korpus: OneStop Eye Movements (CC BY 4.0; Ordinary Reading alt korpusu, 180 L1 okur; CV birimi makale).
-- **Birincil doğrulayıcı test.**
-  - Kontrast ort(DPO, RLVR) − SFT, yalnız görülmemiş hücrelerde: OLMo-2/3 × OneStop ve Tülu 3 × 4 göz takibi korpusu (korpus başına + meta-tahmin); iki yönlü α = .05, kollar arası Holm.
-  - Eş koşullar: ort(DPO, RLVR) − Base < 0; SFT − Base nötr (TOST, ±%5 Base PPP). Kısmi sonuçlar önceden tanımlı 2×2 karar matrisiyle yorumlanır.
-  - Bu nottaki keşif verisi doğrulayıcı teste katılmaz; aynı kontrast "keşif tahmini" olarak raporlanır. 24 hücre testi keşifsel olarak BH-FDR ile raporlanacak.
+- **Önceden belirlenmiş replikasyon.** Hipotez iki aşamada kilitlenir, ikisi de replikasyon PPP'si hesaplanmadan önce:
+  - **Kilit 1** (birincil hipotez): 10 Aralık 2026'da commit'lendi (`a7fce07`). Kilitlenmeden önce yöntem literatürüne karşı denetlendi (*small telescopes*, TOST/SESOI, az çalışmalı meta-analiz).
+  - **Kilit 2** (H3'ten türeyen mekanizma maddesi): H3 sonucundan sonra.
+  - Yeni aile: Tülu 3 8B (Llama-3.1 tabanı; BOS 128000). Kontrollü tasarım: post-training tarifi yaklaşık sabit; ön eğitim, mimari ve tokenizer değişiyor. Tarif bağımsızlığı iddia edilmez.
+  - Yeni korpus: OneStop Eye Movements (CC BY 4.0). Ordinary Reading alt korpusu kullanılır: 180 L1 okur, 30 makale, 324 paragraf metni. `first_pass` temizliğinden sonra 396.343 gözlem kalır. CV ve küme birimi makaledir.
+    - Makale anahtarı `b<batch>a<article_id>` olarak kurulur, çünkü `article_id` yalnız kendi grubu (batch) içinde tekildir; tek başına kullanılırsa 30 yerine 10 küme çıkar.
+    - Okur-paragraf okumalarının %1,3'ü (123) metnin baskın kelime dizisinden farklı bölündüğü için dışlanır; sayı ve gerekçe `replication_manifest.json`'da kayıtlıdır.
+- **Birincil doğrulayıcı test (Kilit 1).**
+  - Kontrast: $C$ = ort(DPO, RLVR) − SFT. Yalnız görülmemiş hücrelerde sınanır.
+  - Üç kol: (a) OLMo-2 × OneStop; (b) OLMo-3 × OneStop; (c) Tülu 3 × {Provo, GECO, MECO-EN, OneStop}. Kol (c) Paule–Mandel τ² ve Hartung–Knapp ($q^* = \max(1,q)$) meta-analiziyle birleştirilir; $k < 3$ olursa yalnız betimsel raporlanır.
+  - Test iki yönlü, α = .05; kollar arası Holm uygulanır.
+  - Her kol üç sonuçtan birini alır:
+    - "replike etti": $C<0$ ve Holm-$p<.05$;
+    - "replike etmedi": kaybın üst GA sınırı < $\theta_{33}$ (*small telescopes*) ya da anlamlı ters yön;
+    - "belirsiz": ikisi de değil.
+  - Eş koşullar:
+    - ort(DPO, RLVR) − Base < 0;
+    - SFT − Base nötr: TOST, mutlak sınır $\Delta = 0.13 \times 10^{-3}$ nats/gözlem.
+  - Kısmi sonuçlar önceden tanımlı 2×2 karar matrisiyle yorumlanır.
+  - Tasarım bir genelleme replikasyonudur. Veri sabittir, durdurma kuralı yoktur, tüm kollar raporlanır.
+  - Bu nottaki keşif verisi doğrulayıcı teste katılmaz; aynı kontrast "keşif tahmini" olarak raporlanır ve $\theta_{33}$ bu tahminden hesaplanır. 24 hücre testi keşifsel olarak BH-FDR ile raporlanacak.
 - **Sohbet şablonu itirazı.** Post-trained modeller düz metinle (`raw`) sorgulanıyor; "biçim kayması" itirazına verinin kendisi cevap veriyor: SFT de sohbet şablonuyla eğitildi ama PPP'si nötr; kayıp SFT → DPO/RLVR'de başlıyor.
 - **Uygulama notu.** Birincil test Wave 2'nin kayıtlı gözlem log-olabilirliklerinden (`outputs/lme_cv/runs/*/obs_loglik.arrow`) hesaplanır; yeni LME fit'i gerekmez (Görev 12). Replikasyon çıktıları ayrı kökte (`outputs/replication/`) tutulur; bu nottaki sayılar değişmez.
-- **Wave 2 genişletmesinde mevcut veriyle yapılacak analizler** (Görev 18; makalede "sonradan eklenmiş, keşifsel" etiketiyle):
+- **Wave 2 genişletmesinde mevcut veriyle yapılan analizler** (Görev 18, `outputs/extras/`; makalede "sonradan eklenmiş, keşifsel" etiketiyle):
   - birleşik göz takibi meta-tahmini;
   - Base sinyali–kayıp figürü;
   - nesil kalibrasyonu (GECO'da OLMo-3 ile OLMo-2 Base PPP farkı 0.94; DPO/RLVR kaybı 0.45–0.55);
   - GA'lı ardışık aşama kontrastları;
   - Base–aşama kelime surprisal korelasyonu (Pearson $r$, Spearman $\rho$).
+  - **İlk sonuçlar (10 Aralık 2026):**
+    - Nesil kalibrasyonu: GECO'da Base farkı 0.935, OLMo-3 DPO/RLVR kaybı 0.446/0.549 ×10⁻³. Kayıp, iki model nesli arasındaki ilerlemenin yaklaşık yarısı (oran 0.48/0.59). Oran yalnız Base farkının ≥ 0.5 ×10⁻³ olduğu korpuslarda yorumlanır; göz takibinde yalnız GECO bu koşulu sağlar.
+    - Birleşik göz takibi meta-tahmini (Provo, GECO, MECO-EN; $k=3$; Hartung–Knapp): hiçbir aşama kontrastı anlamlı değil. Örnek: OLMo-2 DPO −0.151 ×10⁻³ ($p$ = .28), OLMo-3 RLVR −0.152 ×10⁻³ ($p$ = .62). $k=3$ ile HK aralığı çok geniş; korpuslar havuzlanınca kayıp tek başına anlamlı değil. Bu, doğrulayıcı replikasyonun gerekçesini güçlendirir.
+    - Base–aşama kelime surprisal korelasyonu GECO'da Pearson $r$ = 0.89–0.95.
 - **Makale çerçevesi.** Ana iddia göz takibine sınırlı tutulacak.
   - Başlık adayı: *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3 sonucuna göre kesinleşecek; eski "Less Humanlike Readers" iddiası fazla genel.
 

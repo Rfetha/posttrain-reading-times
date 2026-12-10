@@ -44,5 +44,5 @@
 
 ## Veri, Çıktı ve Süreç
 
-- Aktif 4 açık korpus: `provo`, `geco`, `meco_en` (`eye_tracking`) ve `natural_stories` (`spr`, özetlerde ayrı raporlanır); `dundee` 72s kuralıyla opsiyonel adaptör olarak `data/raw/dundee/` altında hazırdır. `data/` ve `outputs/` git-dışıdır.
+- Aktif 4 açık korpus: `provo`, `geco`, `meco_en` (`eye_tracking`) ve `natural_stories` (`spr`, özetlerde ayrı raporlanır); `dundee` 72s kuralıyla opsiyonel adaptör olarak `data/raw/dundee/` altında hazırdır. Replikasyon korpusu `onestop` (Ordinary Reading, 180 okur; makale anahtarı `b<batch>a<article_id>`) yalnız `data/processed/onestop_*` + `replication_manifest.json` yazar; replikasyon çıktıları `outputs/replication/` altındadır. `data/` ve `outputs/` git-dışıdır.
 - Evrensel kodlama metodolojisi ve skill akışı `dev-home` üzerinden gelir; ORKIKS Board, kart ve dal kuralları bu repoda geçmez.

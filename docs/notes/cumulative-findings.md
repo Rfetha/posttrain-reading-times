@@ -11,7 +11,7 @@
 >
 > Her wave kapanınca güncellenir. Ayrıntılı analiz wave notlarında ([wave1-findings.md](wave1-findings.md), [wave2-findings.md](wave2-findings.md)), iş paketleri ve takvim [research-plan.md](../research-plan.md) içinde.
 >
-> **Son güncelleme:** 10 Aralık 2026. Durum: Wave 1 kapandı; Wave 2 LME/CV sonuçları final; H3 sıcaklık koşusu sürüyor; keşif + replikasyon planı kilitlendi ve Wave 2 kapsamı genişletildi ([uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19).
+> **Son güncelleme:** 10 Aralık 2026. Durum: Wave 1 kapandı; Wave 2 LME/CV sonuçları final; H3 sıcaklık koşusu sürüyor. Wave 2 genişletmesi ([uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19): Kilit 1 commit'lendi (`a7fce07`); doğrulayıcı test kodu (Görev 12), Tülu 3 kaydı (13), OneStop adaptörü (14) ve keşifsel ekler (18) tamam; replikasyon çıkarımı Modal'da sürüyor (15).
 
 ---
 
@@ -54,7 +54,7 @@
 |---|---|---|---|
 | Keşif | OLMo 2 7B (Tülu 3 reçetesi) | Base → SFT → DPO → RLVR | ✅ Wave 1–2 |
 | Keşif (çapraz nesil) | Olmo 3 7B | Base → SFT → DPO → RLVR | ✅ Wave 1–2 |
-| Önceden belirlenmiş replikasyon | Tülu 3 8B (Llama-3.1 tabanı; farklı ön eğitim; BOS `128000`, sözlük 128264 / Base 128256) | Base → SFT → DPO → RLVR | ⏳ Görev 12–16 (11 Ara – 5 Oca) |
+| Önceden belirlenmiş replikasyon | Tülu 3 8B (Llama-3.1 tabanı; farklı ön eğitim; BOS `128000`, sözlük 128264 / Base 128256) | Base → SFT → DPO → RLVR | ✅ kayıt + tek-BOS testi (Görev 13); ⏳ çıkarım (Görev 15), LME (Görev 17) |
 | TACL rezervi | `Olmo-3-7B-Think`, OLMo-2 13B/32B | — | 2027 |
 
 ### 2.2 Korpuslar
@@ -65,11 +65,11 @@
 | GECO | göz takibi | 305,495 | Keşif |
 | MECO-EN | göz takibi | 57,440 | Keşif |
 | Natural Stories | SPR | 847,156 | Keşif (ayrı raporlanır) |
-| OneStop (*Ordinary Reading*) | göz takibi | — | Replikasyon (CC BY 4.0; korpusta 360, Ordinary Reading'de 180 L1 okur; CV/küme birimi `article_id`; zorluk düzeyi M0'da sabit etki) |
+| OneStop (*Ordinary Reading*) | göz takibi | — | Replikasyon (CC BY 4.0; korpusta 360, Ordinary Reading'de 180 L1 okur; CV/küme birimi makale, anahtar `b<batch>a<article_id>` (30 makale); zorluk düzeyi M0 ve M1'de sabit etki; 324 paragraf metni, `first_pass` sonrası 396.343 gözlem; %1,3 okuma tokenizasyon uyumsuzluğuyla dışlandı) |
 | Dundee | göz takibi | — | Erişim gelmedi; adaptör hazır, TACL için |
 
 ### 2.3 Çıkarım sözleşmesi
-- Ham metin devamı (`raw`); OLMo ailelerinde tek tip `BOS_TOKEN_ID = 100257`. Tülu/Llama için BOS aile başına ayarlanacak.
+- Ham metin devamı (`raw`); OLMo ailelerinde tek tip `BOS_TOKEN_ID = 100257`. Tülu/Llama zincirinde `BOS = 128000`; düz metin `add_special_tokens=False` ile kodlanır, dizide tek BOS bulunur (testle sabit).
 - Tam `bf16` ağırlıklar, `float32 log_softmax`; kayan pencere `2048/512`.
 - Alt-kelime → kelime birleştirme Kiegeland vd. (ACL 2026) kuralıyla; noktalama surprisal'a katılmaz.
 - $H(P)$: kelimenin ilk alt-token'ında hesaplanır.
@@ -84,10 +84,11 @@
   - Metin-gruplu K-katlı CV; GECO'da 500 kelimelik bloklar.
   - Sızıntısız standardizasyon.
   - Küme bootstrap (B = 2000) ve permütasyon (B = 5000).
-- **Birincil doğrulayıcı test (10 Aralık 2026; Gemini değerlendirmesi sonrası güncellendi).**
-  - Yalnız **görülmemiş hücrelerde**: (a) OLMo-2 × OneStop; (b) Olmo-3 × OneStop; (c) Tülu 3 × {Provo, GECO, MECO-EN, OneStop}, korpus başına tahmin + rastgele etkili meta-tahmin.
+- **Birincil doğrulayıcı test (Kilit 1, `a7fce07`, 10 Aralık 2026).**
+  - Yalnız **görülmemiş hücrelerde**: (a) OLMo-2 × OneStop; (b) OLMo-3 × OneStop; (c) Tülu 3 × {Provo, GECO, MECO-EN, OneStop}, korpus başına tahmin + rastgele etkili meta-tahmin (Paule–Mandel τ², Hartung–Knapp $q^*=\max(1,q)$; $k<3$ → betimsel).
   - Kontrast ort(DPO, RLVR) − SFT; iki yönlü α = .05; kollar arası Holm.
-  - Eş koşullar: ort(DPO, RLVR) − Base < 0; SFT − Base nötr (TOST, ±%5 Base PPP).
+  - Üç sonuç: "replike etti" ($C<0$, Holm-$p<.05$) / "replike etmedi" (kayıp üst GA sınırı < $\theta_{33} = 1.52 \times SE_{\text{keşif}}$, *small telescopes*; ya da anlamlı ters yön) / "belirsiz".
+  - Eş koşullar: ort(DPO, RLVR) − Base < 0; SFT − Base nötr (TOST, mutlak sınır $\Delta = 0.13 \times 10^{-3}$).
   - Keşif verisindeki aynı kontrast "keşif tahmini" olarak ayrıca raporlanır. Hücre bazlı 24 Base kontrastı keşifsel, BH-FDR.
 - **Duyarlılık (9 varyant, 248 hücre).** `log_rt`, `go_past`, `total`, `skipped_glmm`, `quadratic`, `random_slopes`, `subject_cv`, `no_window_boundary`, `minimal_chat`.
 - **Mekanizma.**
@@ -178,10 +179,11 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 
 ### 4.5 Bekleyen (Wave 2 kapanışı ve genişletmesi; [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md))
 - **H3 (Görev 10).** Nested $T^*$ kaybı geri alıyor mu? Eşit PPL'de fark sürüyor mu? Toplamsal ayrıştırma ve `h3_matrix_report.md` ↔ yorum matrisi eşlemesi.
-- **Replikasyon Kilit 1 (Görev 11).** Birincil hipotez, test, eş koşullar, başarı ölçütü, 2×2 karar matrisi; şimdi, tarihli commit.
-- **Doğrulayıcı test kodu ve ardışık kontrastlar (Görev 12).** Kayıtlı `obs_loglik.arrow`'dan; yeni fit yok.
-- **Replikasyon (Görev 13–17).** Tülu 3 kaydı → OneStop adaptörü → Modal çıkarımı → Kilit 2 (H3 sonrası mekanizma hipotezi) → replikasyon LME/CV + doğrulayıcı test. Çıktılar `outputs/replication/`.
-- **Keşifsel ekler (Görev 18).** Meta-tahmin, Base sinyali–kayıp, nesil kalibrasyonu, Base–aşama $r/\rho$.
+- ✅ **Replikasyon Kilit 1 (Görev 11).** `a7fce07`; yöntem literatürüne karşı denetlendikten sonra kilitlendi.
+- ✅ **Doğrulayıcı test kodu ve ardışık kontrastlar (Görev 12).** `contrasts.py`; kayıtlı `obs_loglik.arrow`'dan, yeni fit yok. Keşif tahmini ve $\theta_{33}$ koşusu (Adım 6) sıcaklık koşusundan sonra.
+- ✅ **Tülu 3 kaydı (Görev 13)** ve ✅ **OneStop adaptörü (Görev 14).**
+- ⏳ **Replikasyon (Görev 15–17).** Modal çıkarımı sürüyor (F onayı: ≈1,5–2 L4 GPU-saati) → Kilit 2 (H3 sonrası) → replikasyon LME/CV + doğrulayıcı test. Çıktılar `outputs/replication/`.
+- ✅ **Keşifsel ekler (Görev 18).** `outputs/extras/`; ilk sonuçlar §5'te değil [wave2-findings.md](wave2-findings.md) §8.2'de (keşifsel).
 - **Kapanış (Görev 19).** Notlar, kapılar, temizlik, PR kararı.
 
 ---
@@ -231,7 +233,7 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 
 | Tarih | Adım |
 |---|---|
-| 10–11 Ara | Wave 2 genişletmesi başlar (Görev 11–14 sıcaklık koşusuyla paralel) |
+| 10 Ara | Görev 11–14 ve 18 tamamlandı; Modal çıkarımı başladı (sıcaklık koşusuyla paralel) |
 | 11 Ara – 5 Oca | Replikasyon (Görev 15–17) |
 | 6–12 Oca | Wave 3 |
 | 12 Oca | Kapı 2 |
@@ -264,8 +266,10 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 | 2026-12-10 | Wave 3'e mevcut veriyle ek analizler: meta-tahmin, Base sinyali–kayıp figürü, nesil kalibrasyonu, ardışık kontrast + Base–aşama $r/\rho$ (keşifsel etiketli) | "Etki küçük", "istisnalar" ve mekanizma itirazlarına yeni model fit'i gerektirmeden cevap |
 | 2026-12-10 | Wave 2 kapsamı genişletildi: birincil test, replikasyon ve keşifsel ekler Wave 2'de (plan Görev 11–19); replikasyon çıktıları ayrı kökte (`outputs/replication/`), OneStop yalnız `onestop_*` + `replication_manifest.json` yazar; CLI `--family all` yalnız keşif aileleri | Wave 2 erken bitti, takvim boşluğu replikasyona verildi; `prepare_all_corpora` manifest ve `validation_subset`'i yeniden yazdığı için mevcut dosyaları korumak gerekiyor |
 | 2026-12-10 | Replikasyon kilidi **iki aşamalı**: Kilit 1 şimdi (birincil hipotez, test, eş koşullar, başarı ölçütü, 2×2 karar matrisi), Kilit 2 H3 sonrası (mekanizma ikincil hipotezi); ikisi de replikasyon PPP'sinden önce | Birincil hipotez H3'e bağlı değil; erken kilit "H3'e bakıp çerçeve ayarlandı" şüphesini kaldırır (önceki "H3'ten sonra tek kilit" kararının yerine) |
-| 2026-12-10 | Doğrulayıcı test yalnız görülmemiş hücrelerde (OLMo-2/3 × OneStop; Tülu 3 × 4 göz takibi korpusu, korpus başına + meta); iki yönlü α = .05; kollar arası Holm; SFT − Base nötrlüğü TOST ±%5 Base PPP | Keşif verisini havuza katmak çifte kullanım olur; ham birleştirmede büyük korpuslar küçükleri bastırır; tek yönlü p'ye hakem şüphesi |
+| 2026-12-10 | Doğrulayıcı test yalnız görülmemiş hücrelerde (OLMo-2/3 × OneStop; Tülu 3 × 4 göz takibi korpusu, korpus başına + meta); iki yönlü α = .05; kollar arası Holm; SFT − Base nötrlüğü TOST (Kilit 1'de mutlak sınır 0.13 ×10⁻³'e çevrildi) | Keşif verisini havuza katmak çifte kullanım olur; ham birleştirmede büyük korpuslar küçükleri bastırır; tek yönlü p'ye hakem şüphesi |
 | 2026-12-10 | OneStop: Ordinary Reading (180 okur), ilk okuma; CV/küme birimi `article_id`; zorluk düzeyi M0'da sabit etki; alt örnekleme yok | Adv/Ele paralel sürümleri paragraf düzeyinde gruplanırsa CV sızıntısı oluşur |
+| 2026-12-10 | Kilit 1 son hali (`a7fce07`): üç sonuçlu karar (*small telescopes* $\theta_{33}$), Paule–Mandel + HK ($q^*$), mutlak TOST sınırı, genelleme replikasyonu beyanı, kod hash'iyle dondurma | Yöntem denetimi: DL az çalışmada anti-konservatif; tahmini paydalı göreli sınır sabit SESOI değil; anlamsız sonuç "başarısız replikasyon" sayılmamalı |
+| 2026-12-10 | OneStop makale anahtarı `b<batch>a<article_id>` (30 makale); baskın kelime dizisinden farklı bölünmüş 123 okuma (%1,3) dışlanır | `article_id` yalnız batch içinde tekil (tek başına 10 küme verir); `word_id` yalnız tek kelime dizisinde anlamlı |
 | 2026-12-10 | Tülu 3 "kontrollü tasarım" olarak çerçevelenir (reçete ≈ sabit; ön eğitim, mimari, tokenizer değişir); reçete bağımsızlığı iddia edilmez | OLMo-2/3 SFT karışımları Tülu 3 verisinden yararlanıyor |
 
 ---
@@ -275,11 +279,11 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 - **Cache anahtarı.** Julia işçi kodu (`fit_lme.jl`) ya da `julia_env` değişirse, `--force` verilmeden önbellekteki eski LME sonuçları dönebilir. Cache anahtarı yalnız veriyi ve iş tanımını hash'liyor. Bu wave'de işçi kodu değişmedi.
 - **$T_{\text{eq}}$ kökü arama aralığı.** Base'in $T=1$ PPL'si hedef aşamanınkinden kötüyse kök arama aralığı boş kalıp NaN dönebilir. Mevcut veride bu durum oluşmuyor: tüm kökler sonlu.
 - **Natural Stories `random_slopes` kararsızlığı.** PPP değerleri ölçek dışı (−14 … +16 ×10⁻³). Bu hücreler yorumdan dışlandı; kök neden incelenmedi.
-- **OneStop bellek yükü.** Ordinary Reading alt korpusunda gözlem sayısı GECO'nun birkaç katı olabilir; Julia işçisi 15 GB WSL'de zorlanabilir. Önce thread düşürülür; alt örnekleme gerekirse karar F'ye sorulur.
-- **Tokenizasyon eşitliği.** Tülu 3 sözlüğü Base'ten 8 özel token büyük; düz metnin aynı token'lara bölünmesi testle doğrulanmalı (Görev 12).
+- **OneStop bellek yükü.** `first_pass` sonrası 396.343 gözlem (GECO'nun birkaç katı); adaptör derlemesi 5,4 GB tepe RSS ile geçti, Julia LME belleği henüz denenmedi (Görev 17). Önce thread düşürülür; alt örnekleme gerekirse karar F'ye sorulur.
+- **Tokenizasyon eşitliği.** Tülu 3 sözlüğü Base'ten 8 özel token büyük. Düz metnin dört checkpoint'te aynı token'lara bölündüğü ve tek BOS bulunduğu testle doğrulandı (Görev 13). Özel token olasılık kütlesi (< 10⁻⁵) Görev 15'te ölçülecek.
 - **Tek korpus bağımlılığı.** Birincil testteki anlamlılık GECO'ya dayanıyor. Replikasyon (OneStop) gecikirse ana iddia keşifsel düzeyde kalır.
-- **Llama 3.1 lisansı ve BOS.** Replikasyon zinciri iki ön koşula bağlı: gated lisans onayı ve aile başına BOS ayarı. OLMo'daki `100257` kilidi değişmez; `CLAUDE.md` değişmezi replikasyon başlarken güncellenecek.
-- **CogSci kuralları.** Ek dosya, AI beyanı ve PCS hesabı ile ilgili bazı iddialar doğrulanmadı; resmî siteden teyit edilecek.
+- **Llama 3.1 lisansı ve BOS.** Replikasyon zinciri iki ön koşula bağlı: gated lisans onayı ve aile başına BOS ayarı. OLMo'daki `100257` kilidi değişmez; Lisans onaylandı; `CLAUDE.md` değişmezi güncellendi (Görev 13).
+- **CogSci kuralları.** Resmî Submissions/FAQ sayfalarından doğrulandı (bkz. [research-plan.md](../research-plan.md) §7.2): ekler 6 sayfaya dahil, AI beyanı ayrı bölümde ve sayfa dışı, PCS hesabı son tarihten 2 hafta önce.
 - **CMCL 2027.** Çağrı henüz ilan edilmedi; resmî site 10 Aralık 2026 itibarıyla yalnız 2026 bilgisini gösteriyor. Ocak 2027'de yeniden kontrol edilecek.
 
 ---
