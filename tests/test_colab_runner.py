@@ -1772,3 +1772,10 @@ def test_execute_checkpoint_steps_on_volume_forwards_t_grid(
 
 
 
+
+
+def test_colab_worker_parser_accepts_tulu3_family() -> None:
+    args = colab_worker._build_parser().parse_args(
+        ["--family", "tulu3_8b", "--stage", "base", "--prompt-mode", "raw"]
+    )
+    assert args.family == "tulu3_8b"

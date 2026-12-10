@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import cast
+from typing import cast, get_args
 
 import numpy as np
 import pandas as pd
@@ -54,7 +54,7 @@ def resolve_default_hf_cache_dir() -> Path:
 
 DEFAULT_HF_CACHE_DIR: Path = resolve_default_hf_cache_dir()
 
-_FAMILY_CHOICES: tuple[FamilyName, ...] = ("olmo2_7b", "olmo3_7b")
+_FAMILY_CHOICES: tuple[FamilyName, ...] = get_args(FamilyName)
 _STAGE_CHOICES: tuple[StageName, ...] = ("base", "sft", "dpo", "rlvr")
 _CORPUS_CHOICES: tuple[CorpusName, ...] = (
     "provo",
