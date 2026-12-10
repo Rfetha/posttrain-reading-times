@@ -408,30 +408,30 @@ git commit -m "feat(scripts): add WP4.1-4.2 run_temperature CLI with optional Mo
 - Tüketir: `corpora._download_file_atomic`, `config` (`CorpusName`, `OPEN_CORPORA`), `{corpus}_{texts,passages,rt}.parquet`, Base `{olmo2_7b,olmo3_7b}/base/{corpus}.parquet`.
 - Üretir: `download_natural_stories_gold(raw_dir: Path, force: bool = False) -> Path`, `annotate_corpus_linguistics(corpus: CorpusName, texts_df: pd.DataFrame, passages_df: pd.DataFrame, rt_df: pd.DataFrame, base_olmo2_inf: pd.DataFrame, base_olmo3_inf: pd.DataFrame, nlp: Any, gold_ns_dir: Path | None = None) -> pd.DataFrame`, `build_linguistics_summary(ling_dfs: Mapping[CorpusName, pd.DataFrame], out_path: Path) -> pd.DataFrame` ve `scripts/prepare_linguistics.py`.
 
-- [ ] **Adım 1: Stimulus-düzeyi çeyrekler, `"Int8"` Parquet gidiş-dönüşü, GECO *shadow*/parçalama, çoklu-token `spaCy` baş seçimi ve NS gold UD hizalaması için başarısız testleri yaz**
+- [x] **Adım 1: Stimulus-düzeyi çeyrekler, `"Int8"` Parquet gidiş-dönüşü, GECO *shadow*/parçalama, çoklu-token `spaCy` baş seçimi ve NS gold UD hizalaması için başarısız testleri yaz**
 
 `tests/test_linguistics.py` içinde:
 - `test_stimulus_quantiles_and_nullable_int8_roundtrip`: `freq_quartile`, `entropy_bin_*` ve `p75` eşiğinin yalnızca geçerli benzersiz kelimeler (`texts_df` içinde `n_subtokens > 0 & ~has_non_alpha`) üzerinden hesaplandığını, `rt_df` atlama sayılarından etkilenmediğini, `has_non_alpha=True` satırlarını `<NA>`/`NaN` maskelediğini ve Parquet yaz-oku sonrasında `"Int8"` tipinin korunduğunu doğrular (`İnceleme Odağı #5`).
 - `test_geco_ellipsis_shadow_chunking_and_multitoken_span_head`: `again...after` (`has_non_alpha=True`) ve ekli/tireli çoklu-token kelime (`don't`) içeren sentetik GECO pasajı üzerinde sahte `spaCy` `nlp` hattı ile: *shadow* boşluklamanın komşu geçerli hizalamaları koruduğunu, `again...after` için `spacy_align_ok=False` ve `spacy_dep_len=NaN` atandığını, çoklu-token aralıkta başı `[core_start, core_end)` dışına bakan tokenın seçildiğini ve parçalamanın monoton `spacy_sent_id` koruduğunu doğrular (`İnceleme Odağı #5`).
 - `test_natural_stories_gold_ud_alignment`: `natural_stories` kelimelerine hizalanan sentetik `.conllu` + *construction* TSV ile `gold_dep_len`, `gold_deprel`, `is_garden_path`, `construction_type` sütunlarının dolduğunu ve `build_linguistics_summary` korelasyon hesabını doğrular.
 
-- [ ] **Adım 2: Testlerin başarısız olduğunu doğrula**
+- [x] **Adım 2: Testlerin başarısız olduğunu doğrula**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_linguistics.py -v`
 Beklenen: FAIL (`ModuleNotFoundError`).
 
-- [ ] **Adım 3: `src/posttrain_rt/linguistics.py` ve `scripts/prepare_linguistics.py` dosyalarını uygula**
+- [x] **Adım 3: `src/posttrain_rt/linguistics.py` ve `scripts/prepare_linguistics.py` dosyalarını uygula**
 
 - `languageMIT/naturalstories` gold UD ve *construction* dosyalarını inceleyip `data/raw/natural_stories/gold_ud/` altına atomik olarak indir.
 - GECO için `~2.000` kelimelik cümle-sonu güvenli parçalama ve `...` *parse shadow* ofset haritalamasını kur.
 - `annotate_corpus_linguistics`, `build_linguistics_summary` ve deterministik CUDA → CPU geri dönüşlü + SHA-256 manifestli `scripts/prepare_linguistics.py [--corpora ...] [--spacy-model en_core_web_trf] [--device auto|cuda|cpu] [--force]` komutunu uygula.
 
-- [ ] **Adım 4: Testleri, ruff ve mypy'ı çalıştır**
+- [x] **Adım 4: Testleri, ruff ve mypy'ı çalıştır**
 
 Çalıştır: `<global_venv>/bin/pytest`, `<global_venv>/bin/ruff check . scripts`, `<global_venv>/bin/mypy` ve `<global_venv>/bin/mypy scripts`
 Beklenen: PASS.
 
-- [ ] **Adım 5: Commit**
+- [x] **Adım 5: Commit**
 
 ```bash
 git add src/posttrain_rt/linguistics.py scripts/prepare_linguistics.py tests/test_linguistics.py
