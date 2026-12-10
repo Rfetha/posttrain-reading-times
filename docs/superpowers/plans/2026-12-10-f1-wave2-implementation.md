@@ -785,17 +785,17 @@ Makalede "sonradan eklenmiş, keşifsel" etiketiyle raporlanır.
   - `base_stage_correlation(inference_root, families, corpora) -> pd.DataFrame`: geçerli kelimeler üzerinde Pearson $r$ ve Spearman $\rho$;
   - `meta_estimate`: aile ve aşama başına, keşif göz takibi korpusları (provo, geco, meco_en) üzerinden.
 
-- [ ] **Adım 1: Başarısız testleri yaz.**
+- [x] **Adım 1: Başarısız testleri yaz.**
   - `test_base_stage_correlation_identity_is_one`
   - `test_generation_calibration_geco_ratio`
   - `test_base_signal_vs_loss_columns`
-- [ ] **Adım 2: Testlerin başarısız olduğunu doğrula.**
-- [ ] **Adım 3: Uygula.**
-- [ ] **Adım 4: Kapıları çalıştır, sonra koş.** Komut: `run_extras.py --out-dir outputs/extras`. Doğrula:
+- [x] **Adım 2: Testlerin başarısız olduğunu doğrula.**
+- [x] **Adım 3: Uygula.**
+- [x] **Adım 4: Kapıları çalıştır, sonra koş.** Komut: `run_extras.py --out-dir outputs/extras`. Doğrula:
   - 4 CSV var.
   - GECO oranı `research-plan.md` §4.3 ile tutarlı: 0.94'e karşı 0.45–0.55.
   - Çift kör tarama temiz.
-- [ ] **Adım 5: Commit.** Mesaj: `feat(extras): add exploratory meta-estimate, base-signal, generation calibration and profile correlation`.
+- [x] **Adım 5: Commit.** Mesaj: `feat(extras): add exploratory meta-estimate, base-signal, generation calibration and profile correlation`.
 
 ### Görev 19: Wave 2 Kapanışı (Notlar, Kapılar, Temizlik)
 
