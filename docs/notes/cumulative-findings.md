@@ -11,7 +11,7 @@
 >
 > Her wave kapanınca güncellenir. Ayrıntılı analiz wave notlarında ([wave1-findings.md](wave1-findings.md), [wave2-findings.md](wave2-findings.md)), iş paketleri ve takvim [research-plan.md](../research-plan.md) içinde.
 >
-> **Son güncelleme:** 10 Aralık 2026. Durum: Wave 1 kapandı; Wave 2 LME/CV sonuçları final; H3 sıcaklık koşusu sürüyor. Wave 2 genişletmesi ([uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19): Kilit 1 commit'lendi (`a7fce07`); doğrulayıcı test kodu (Görev 12), Tülu 3 kaydı (13), OneStop adaptörü (14) ve keşifsel ekler (18) tamam; replikasyon çıkarımı Modal'da sürüyor (15).
+> **Son güncelleme:** 10 Aralık 2026. Durum: Wave 1 kapandı; Wave 2 LME/CV sonuçları final; H3 sıcaklık koşusu 42 hücrede park edildi (devam: plan başındaki park notu). Wave 2 genişletmesi ([uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19): Kilit 1 commit'lendi (`a7fce07`); doğrulayıcı test kodu (Görev 12), Tülu 3 kaydı (13), OneStop adaptörü (14) ve keşifsel ekler (18) tamam; replikasyon çıkarımı tamamlandı (15: 28 Parquet + 4 validasyon logiti).
 
 ---
 
@@ -182,7 +182,7 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 - ✅ **Replikasyon Kilit 1 (Görev 11).** `a7fce07`; yöntem literatürüne karşı denetlendikten sonra kilitlendi.
 - ✅ **Doğrulayıcı test kodu ve ardışık kontrastlar (Görev 12).** `contrasts.py`; kayıtlı `obs_loglik.arrow`'dan, yeni fit yok. Keşif tahmini ve $\theta_{33}$ koşusu (Adım 6) sıcaklık koşusundan sonra.
 - ✅ **Tülu 3 kaydı (Görev 13)** ve ✅ **OneStop adaptörü (Görev 14).**
-- ⏳ **Replikasyon (Görev 15–17).** Modal çıkarımı sürüyor (F onayı: ≈1,5–2 L4 GPU-saati) → Kilit 2 (H3 sonrası) → replikasyon LME/CV + doğrulayıcı test. Çıktılar `outputs/replication/`.
+- 🔄 **Replikasyon (Görev 15–17).** ✅ Modal çıkarımı (Görev 15) → Kilit 2 (H3 sonrası) → replikasyon LME/CV + doğrulayıcı test. Çıktılar `outputs/replication/`.
 - ✅ **Keşifsel ekler (Görev 18).** `outputs/extras/`; ilk sonuçlar §5'te değil [wave2-findings.md](wave2-findings.md) §8.2'de (keşifsel).
 - **Kapanış (Görev 19).** Notlar, kapılar, temizlik, PR kararı.
 

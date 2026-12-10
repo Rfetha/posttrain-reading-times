@@ -1,6 +1,6 @@
 # F1 — Post-Training Aşamaları ve İnsan Okuma Davranışı (Ana Araştırma ve Uygulama Planı)
 
-> **Tek doğruluk kaynağı.** İlk sürüm 9 Aralık 2026 (kök kaynak: `Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md`, 8 Aralık 2026). **Son güncelleme: 10 Aralık 2026** — Wave 1 kapandı; Wave 2 kapanış aşamasında ve kapsamı birincil test + replikasyonla genişletildi (plan Görev 11–19); Kilit 1 commit'lendi (`a7fce07`), Görev 12–14 ve 18 tamam, replikasyon çıkarımı (Görev 15) sürüyor.
+> **Tek doğruluk kaynağı.** İlk sürüm 9 Aralık 2026 (kök kaynak: `Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md`, 8 Aralık 2026). **Son güncelleme: 10 Aralık 2026** — Wave 1 kapandı; Wave 2 kapanış aşamasında ve kapsamı birincil test + replikasyonla genişletildi (plan Görev 11–19); Kilit 1 commit'lendi (`a7fce07`), Görev 12–14 ve 18 tamam, replikasyon çıkarımı (Görev 15) tamamlandı; H3 sıcaklık koşusu park edildi (plan başındaki park notu).
 > **Birincil hat:** **CogSci 2027** (1 Şubat 2027, 6 sayfa, arşivsel değil) $\rightarrow$ **TACL** (7–10 sayfa, aylık, ücretsiz açık erişim).
 > **İkincil / alternatif sıra:** **TACL** $\rightarrow$ **ARR / EMNLP 2027** veya **CoNLL 2027** $\rightarrow$ **Cognitive Science** / **JML**.
 > **Paralel geri bildirim (arşivsel değil):** **AMLaP 2027**.
@@ -25,7 +25,7 @@
 |---|---|---|
 | **Wave 1** (Faz 1–2) | WP1.1–WP2.3: kurulum, korpuslar, girdi kilidi, 8 checkpoint × 4 korpus çıkarımı, diagnostikler | ✅ **Tamamlandı**, `main`'e birleştirildi (`dd63f1b`; 84/84 `pytest` + `ruff` + `mypy`); dokümanlar `docs/archive/`, bulgular [wave1-findings.md](notes/wave1-findings.md) |
 | **Wave 2** (Faz 3–4) | WP3.1–WP4.4: LME/CV + PPP, sızıntısız $T^*$ / $T_{\text{eq}}$, `spaCy` + gold UD, Kapı 1, CMCL kontrolü | 🔄 **Kapanış aşamasında** (`feat/wave2-faz3-4`): kod (Görev 1–9) tamam ve review'dan geçti; LME/CV final (32 + 248 hücre, Kapı 1 ✅); H3 sıcaklık koşusu sürüyor; **kapsam 10 Ara'da genişletildi:** birincil doğrulayıcı test, replikasyon ve keşifsel ekler [uygulama planı](superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19; bulgular [wave2-findings.md](notes/wave2-findings.md) |
-| **Replikasyon** | Tülu 3 8B (Llama-3.1) + OneStop; önceden kilitli hipotez (§4.3) | 🔄 Wave 2 genişletmesinin parçası (plan Görev 11–17): ✅ Kilit 1 (`a7fce07`), Tülu kaydı, OneStop adaptörü; 🔄 Modal çıkarımı; ⏳ Kilit 2 H3 sonrası; replikasyon LME'si iki kilitten sonra (11 Ara – 5 Oca) |
+| **Replikasyon** | Tülu 3 8B (Llama-3.1) + OneStop; önceden kilitli hipotez (§4.3) | 🔄 Wave 2 genişletmesinin parçası (plan Görev 11–17): ✅ Kilit 1 (`a7fce07`), Tülu kaydı, OneStop adaptörü; ✅ Modal çıkarımı (28 Parquet); ⏳ Kilit 2 H3 sonrası; replikasyon LME'si iki kilitten sonra (11 Ara – 5 Oca) |
 | **Wave 3** (Faz 5) | WP5.1–WP5.3: yapı analizi, BH-FDR, nihai figürler (birincil test ve keşifsel ekler Wave 2 genişletmesine çekildi) | ⏳ 6–12 Ocak; Kapı 2 (12 Ocak) |
 | **Yazım** | WP6–WP8: CogSci 6 sayfa taslak, iç hakemlik, teslim | ⏳ 13 Ocak – 1 Şubat |
 

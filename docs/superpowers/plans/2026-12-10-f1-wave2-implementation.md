@@ -2,47 +2,58 @@
 
 > ## ⏸ Park / devam promptu (10 Aralık 2026, akşam)
 >
-> **Durum.** İş F'nin isteğiyle park edildi (bilgisayar kapatıldı). Son commit bu notun commit'i; `git status` temiz. SDD ledger'ı: `.superpowers/sdd/2026-12-10-f1-wave2-implementation/progress.md` (otoritatif; silinmedi).
+> **Durum.**
+> - İş, F'nin isteğiyle park edildi. Arka plan süreçleri (sıcaklık koşusu, RAM bekçisi) elle durduruldu; çalışan süreç yok.
+> - Son kod/doküman commit'i bu notun commit'i; `git status` temiz.
+> - SDD ledger'ı: `.superpowers/sdd/2026-12-10-f1-wave2-implementation/progress.md` (otoritatif; silinmedi).
+> - Plan, notlar ve `research-plan.md` aşağıdaki duruma göre güncel.
 >
-> **Biten:**
-> - Görev 10 Adım 1, 2, 4.
-> - Görev 11: Kilit 1, `a7fce07`; Açıklama notu 1 `53059e0`.
-> - Görev 12, Adım 6 hariç: `contrasts.py`; Paule–Mandel + HK, üç sonuç, mutlak TOST.
-> - Görev 13: Tülu 3 kaydı, BOS 128000.
-> - Görev 14: OneStop. 180 okur, 30 makale (anahtar `b<batch>a<article_id>`), 396.343 gözlem.
-> - Görev 15 Adım 1: F onayı, ≈1,5–2 L4 GPU-saati.
-> - Görev 18: `outputs/extras/`.
-> - Notlar, `research-plan.md` ve `CLAUDE.md` güncellendi.
+> **Biten görevler:**
 >
-> **Yarıda kalan (kapanışla öldü):**
-> 1. **Sıcaklık koşusu (Görev 10 Adım 3'ün girdisi).** F'nin isteğiyle 10 Aralık akşamı elle durduruldu; RAM bekçisi de durduruldu. 42 run dizini var; son dizin `nested_t1__olmo3_7b__base__geco` ve yarım olabilir. Yeniden başlatmadan önce bu dizinin tamam olup olmadığına bak; yarımsa yalnız onu sil, diğerlerine dokunma. Kalanlar: OLMo-3'ün geri kalanı ve T_eq/eşit-PPL takımı, tahmini ~4–5 saat. Aynı komutla sürdür:
->    `OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 nice -n 10 taskset -c 0-7 ~/code/global_venv/bin/python scripts/run_temperature.py --julia-bin ~/.juliaup/bin/julia >> SDD/logs/temperature.log 2>&1`
->    Yanında RAM bekçisini de başlat (MemAvailable < 800 MB → durdur). Mevcut run dizinlerinin atlanıp atlanmadığını ilk dakikada logdan doğrula. `--force` verme.
+> | Görev | Durum | Kanıt |
+> |---|---|---|
+> | 10 Adım 1, 2, 4 | ✅ | önceki oturum |
+> | 11 Kilit 1 | ✅ | `a7fce07`; Açıklama notu 1 (OneStop makale anahtarı, 123 dışlanan okuma) `53059e0` |
+> | 12 (Adım 6 hariç) | ✅ | `contrasts.py`: Paule–Mandel + HK ($q^*$), üç sonuç (*small telescopes*), mutlak TOST Δ = 0.13e-3 |
+> | 13 Tülu 3 kaydı | ✅ | BOS 128000, tek-BOS testi, Colab/Modal işçi CLI'si |
+> | 14 OneStop | ✅ | 180 okur, 30 makale (`b<batch>a<article_id>`), 324 metin, 396.343 `first_pass` gözlemi |
+> | 15 Modal çıkarımı | ✅ | 28 Parquet + 4 `val_logits.npz` (`outputs/replication/`); manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi |
+> | 18 Keşifsel ekler | ✅ | `outputs/extras/` (4 CSV); GECO oranı 0.48/0.59; meta-tahmin $k=3$ anlamsız |
 >
-> **Görev 15 Modal çıkarımı park öncesi tamamlandı (10 Ara, 18:5x):** 28 Parquet + 4 `val_logits.npz` `outputs/replication/` altında; 28 manifest SHA'sı dosyalarla eşleşiyor; Wave 1'in 40 çıktı dosyasının (`outputs/inference`, `outputs/validation_logits`) SHA'sı değişmedi. Görev 15 Adım 4 de tamamlandı (satır sayıları, PPL tanısı, özel token notu).
+> **Yarıda kalan: sıcaklık koşusu (Görev 10 Adım 3'ün girdisi).**
+> - 42 run dizini var. Son dizin `nested_t1__olmo3_7b__base__geco`; beş dosyası da mevcut. Durdurma Julia işi sırasında olmuş olabilir; ilk dakikada logdan dizinin atlanıp atlanmadığını doğrula. Yarım görünürse yalnız o dizini sil.
+> - Kalan iş: OLMo-3'ün geri kalan hücreleri, T_eq / eşit-PPL takımı ve `h3_matrix_report.md`. Tahmini süre ~4–5 saat.
+> - Komut (`--force` verme):
+>   `OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 nice -n 10 taskset -c 0-7 ~/code/global_venv/bin/python scripts/run_temperature.py --julia-bin ~/.juliaup/bin/julia >> .superpowers/sdd/2026-12-10-f1-wave2-implementation/logs/temperature.log 2>&1; echo "temperature exit=$?"`
+> - Yanında RAM bekçisini de başlat: MemAvailable < 800 MB olursa `run_temperature.py` ve `fit_lme.jl` süreçlerini durdursun.
+> - Sıcaklık koşusu sürerken yalnız hafif işler yapılır; ağır CPU işleri sırayla koşar.
 >
-> **Açık karar ve kontrol.**
-> - Özel token (128256–128263) ölçütü: **F kararı (10 Ara)** → token başına **ortalama** < 1e-5 uygulanır. Tülu SFT ortalaması 4,1e-6.
-> - Ölçüm (4 aşama, 1636 konum): ortalama SFT 4,1e-6 · DPO 4,5e-6 · RLVR 4,4e-6 (hepsi < 1e-5 ✓); maksimum 2,9e-4 · 3,4e-4 · 3,6e-4 (> 1e-5).
-> - **Düzeltme:** maksimum yalnız metin başında değil. LME'ye giren konumlarda (`word_id ≥ 2`) da ortalama 1,6–2,1e-6, maksimum 1,3e-4 · 3,4e-4 · 3,6e-4. Etki surprisal'da ≤ 3,6e-4 nat. Yeniden normalize etmeden kabul F'nin "ortalama" kararına dayanır; notlara bu sayılarla belgelenecek. F isterse maskeleme + yeniden koşu seçeneği açık (~1 GPU-saati).
-> - Betik: `scratchpad/check_special_mass.py` (geçici; yeniden yazılabilir). Yöntem: logsumexp ile kütle; `word_id ≥ 2` alt kümesi ayrıca raporlanır.
+> **Açık karar ve notlar.**
+> - **Özel token ölçütü.** Ölçülen 8 token: 128256–128263. F'nin kararıyla (10 Ara) eşik, token başına **ortalama** < 1e-5 olarak uygulanır.
+>   - Ortalama: SFT 4,1e-6, DPO 4,5e-6, RLVR 4,4e-6; hepsi eşiğin altında.
+>   - Maksimum: 2,9e-4, 3,4e-4, 3,6e-4. LME'ye giren konumlarda da ($word\_id \ge 2$) maksimum 1,3–3,6e-4.
+>   - Etki: surprisal'da ≤ 3,6e-4 nat.
+>   - Durum: `wave2-findings.md` §8.2'ye işlendi. Maskeleme + yeniden koşu seçeneği açık (~1 GPU-saati); F isterse.
+> - **Görev 19'un hafif kısmında eksik kalan.** Scratchpad brifingi (`f1-proje-durumu.md`) güncellenmedi. Scratchpad yeniden başlatmada silinebilir; Görev 19'da yeniden yazılır.
+> - **Ertelenen minor bulgular.** Ledger'daki "minor (deferred)" satırları; final review'da ele alınır.
 >
-> **İlk devam adımı.**
-> 1. Sıcaklık koşusunu ve bekçiyi yeniden başlat.
-> 2. (Görev 15 tamam.)
-> 4. Sıcaklık bitince Görev 10 Adım 3'ü yap: 4 dosya + `needs_tail_scan`. True çıkarsa DUR ve sor.
-> 5. Dokümanları H3 sonucuyla güncelle.
-> 6. Görev 12 Adım 6: keşif tahmini + θ₃₃, tarihli ek satır olarak Kilit 1'e eklenir.
-> 7. Görev 16: Kilit 2; F onayı gerekir.
-> 8. Görev 17 → Görev 19 → PR kararı (F'ye sor).
+> **Devam sırası.**
+> 1. Sıcaklık koşusunu ve RAM bekçisini yeniden başlat. Logda `temperature exit=0` görünene kadar yalnız hafif iş yap.
+> 2. Görev 10 Adım 3: dört dosyayı ve `needs_tail_scan` değerini doğrula. `True` ise DUR ve F'ye sor; kuyruk taraması GPU işidir.
+> 3. Dokümanları H3 sonucuyla güncelle: `wave2-findings` §4, `cumulative-findings` H3 satırı, `research-plan` durum satırları.
+> 4. Görev 12 Adım 6: keşif tahminini ve $\theta_{33}$'ü hesapla (`run_contrasts.py --mode discovery`). Sonucu Kilit 1'e tarihli ek satır olarak yaz.
+> 5. Görev 16: Kilit 2. Metni F'ye göster, onay al, tarihli ayrı commit yap.
+> 6. Görev 17: replikasyon LME/CV (28 hücre, `n_failed_folds == 0`) ve doğrulayıcı test. Sonucu kilitli ölçütle ve 2×2 matrisle tek cümlede yaz. OneStop'ta Julia belleğini izle.
+> 7. Görev 19: kapılar (`pytest`, `pytest -m julia`, `ruff`, `mypy`, `mypy scripts`), çift kör grep, notlar, brifing. Ardından final whole-branch review.
+> 8. PR/merge kararını F'ye sor. Yan işleri de sor: Julia cache anahtarı, T_eq kök kenar durumu.
 >
 > **Değişmeyen kurallar.**
-> - Çift kör.
-> - Ajan imzası yok.
-> - Ezilmeyecek dizinler.
-> - Kilit 2'den önce `outputs/replication/lme_cv/` yok.
-> - Sıcaklık sürerken yalnız hafif işler.
-> - Alt ajanlar `model: sonnet`.
+> - Çift kör: yazar, kullanıcı adı ve `/home/` hiçbir dosyada yer almaz.
+> - Commit'lerde ajan imzası yok.
+> - Ezilmeyecek dizinler: `data/processed/*` ve `outputs/{inference,validation_logits,pilot,lme_cv,temperature}/`.
+> - Kilit 2 commit'lenmeden `outputs/replication/lme_cv/` oluşturulmaz ve replikasyon PPP'si hesaplanmaz.
+> - Modal/Colab işi ancak maliyet tahminiyle sorulup onay alındıktan sonra başlatılır.
+> - Alt ajanlar `model: sonnet` ile çalışır.
 
 > **Ajan çalışanlar için:** ZORUNLU ALT-BECERİ: Bu planı görev görev uygulamak için `subagent-driven-development` kullanın. Adımlar takip için onay kutusu (`- [ ]`) sözdizimini kullanır.  
 > **Seçili Yürütme Modu:** `subagent-driven-development` (kullanıcı tarafından onaylanıp kilitlendi; `feat/wave2-faz3-4` dalında yürütülüyor). **Durum (10 Ara 2026):** Görev 1–9 tamam; Görev 10 sıcaklık koşusunu bekliyor; Görev 11–19 (10 Ara kararlarıyla eklenen genişletme) sırada.
