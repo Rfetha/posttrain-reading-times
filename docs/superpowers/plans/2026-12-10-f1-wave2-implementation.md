@@ -723,7 +723,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
   - `outputs/replication/inference/{family}/{stage}/{corpus}.parquet` + `.manifest.json`;
   - `outputs/replication/validation_logits/tulu3_8b/{stage}/val_logits.npz`.
 
-- [ ] **Adım 1: Maliyet tahmini çıkar ve SOR.**
+- [x] **Adım 1: Maliyet tahmini çıkar ve SOR.** (F onayı 2026-12-10: ≈1,5–2 L4 GPU-saati, ~2–4 $)
   - İş listesi:
     - `tulu3_8b` × 4 × {provo, geco, meco_en, natural_stories, onestop}, val logits dahil;
     - OLMo × 4 × onestop, `--no-val-logits` ile.
