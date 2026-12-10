@@ -368,27 +368,27 @@ git commit -m "feat(temperature): add leak-free nested-CV T*, bidirectional T_eq
 - Tüketir: `temperature`, `modal_runner.run_modal_tail_scan`, `config`.
 - Üretir: `scripts/run_temperature.py` (`main(argv: Sequence[str] | None = None) -> int`), çıktılar: `outputs/temperature/{nested_tstar_results,val_logits_calibration,teq_equal_ppl_results}.csv` ve `h3_matrix_report.md`.
 
-- [ ] **Adım 1: `scripts/run_temperature.py` için başarısız CLI testini yaz**
+- [x] **Adım 1: `scripts/run_temperature.py` için başarısız CLI testini yaz**
 
 `tests/test_temperature.py` içine `test_run_temperature_cli_boundary_without_and_with_tail_scan` ekle:
 - `boundary_hit != "none"` durumunda `--run-tail-scan` verilmezse CLI'nin çökmeden `needs_tail_scan=True` ve `used_tail_scan=False` ile tamamlandığını doğrular.
 - `--run-tail-scan` verildiğinde (mock `run_modal_tail_scan`), yalnızca `boundary_hit` hedefleri (sınır dışı `T_eq` kökleri dahil) için kuyruk taraması çağırdığını, kuyruk sütunlarını birleştirdiğini ve `used_tail_scan=True` yazdığını doğrular.
 
-- [ ] **Adım 2: Testin başarısız olduğunu doğrula**
+- [x] **Adım 2: Testin başarısız olduğunu doğrula**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_temperature.py -k "cli" -v`
 Beklenen: FAIL.
 
-- [ ] **Adım 3: `scripts/run_temperature.py` dosyasını uygula**
+- [x] **Adım 3: `scripts/run_temperature.py` dosyasını uygula**
 
 `[--corpora ...] [--family ...] [--run-tail-scan] [--gpu auto|L4|A100] [--julia-bin julia] [--processed-dir data/processed] [--outputs-dir outputs] [--force]` bayraklarını destekle; kalibrasyon → nested-CV $T^*$ → opsiyonel kuyruk taraması & yeniden koşu → eşit-PPL paketi → H3 matris raporu akışını bağla.
 
-- [ ] **Adım 4: Testleri, ruff ve mypy'ı çalıştır**
+- [x] **Adım 4: Testleri, ruff ve mypy'ı çalıştır**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_temperature.py -v`, `<global_venv>/bin/ruff check . scripts` ve `<global_venv>/bin/mypy scripts`
 Beklenen: PASS.
 
-- [ ] **Adım 5: Commit**
+- [x] **Adım 5: Commit**
 
 ```bash
 git add scripts/run_temperature.py tests/test_temperature.py
