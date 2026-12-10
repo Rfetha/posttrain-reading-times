@@ -1,6 +1,6 @@
 # F1 — Post-Training Aşamaları ve İnsan Okuma Davranışı (Ana Araştırma ve Uygulama Planı)
 
-> **Tek doğruluk kaynağı.** İlk sürüm 9 Aralık 2026 (kök kaynak: `Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md`, 8 Aralık 2026). **Son güncelleme: 10 Aralık 2026** — Wave 1 kapandı; Wave 2 kapanış aşamasında ve kapsamı birincil test + replikasyonla genişletildi (plan Görev 11–18).
+> **Tek doğruluk kaynağı.** İlk sürüm 9 Aralık 2026 (kök kaynak: `Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md`, 8 Aralık 2026). **Son güncelleme: 10 Aralık 2026** — Wave 1 kapandı; Wave 2 kapanış aşamasında ve kapsamı birincil test + replikasyonla genişletildi (plan Görev 11–19).
 > **Birincil hat:** **CogSci 2027** (1 Şubat 2027, 6 sayfa, arşivsel değil) $\rightarrow$ **TACL** (7–10 sayfa, aylık, ücretsiz açık erişim).
 > **İkincil / alternatif sıra:** **TACL** $\rightarrow$ **ARR / EMNLP 2027** veya **CoNLL 2027** $\rightarrow$ **Cognitive Science** / **JML**.
 > **Paralel geri bildirim (arşivsel değil):** **AMLaP 2027**.
@@ -24,8 +24,8 @@
 | Wave | Kapsam | Durum |
 |---|---|---|
 | **Wave 1** (Faz 1–2) | WP1.1–WP2.3: kurulum, korpuslar, girdi kilidi, 8 checkpoint × 4 korpus çıkarımı, diagnostikler | ✅ **Tamamlandı**, `main`'e birleştirildi (`dd63f1b`; 84/84 `pytest` + `ruff` + `mypy`); dokümanlar `docs/archive/`, bulgular [wave1-findings.md](notes/wave1-findings.md) |
-| **Wave 2** (Faz 3–4) | WP3.1–WP4.4: LME/CV + PPP, sızıntısız $T^*$ / $T_{\text{eq}}$, `spaCy` + gold UD, Kapı 1, CMCL kontrolü | 🔄 **Kapanış aşamasında** (`feat/wave2-faz3-4`): kod (Görev 1–9) tamam ve review'dan geçti; LME/CV final (32 + 248 hücre, Kapı 1 ✅); H3 sıcaklık koşusu sürüyor; **kapsam 10 Ara'da genişletildi:** birincil doğrulayıcı test, replikasyon ve keşifsel ekler [uygulama planı](superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–18; bulgular [wave2-findings.md](notes/wave2-findings.md) |
-| **Replikasyon** | Tülu 3 8B (Llama-3.1) + OneStop; önceden kilitli hipotez (§4.3) | ⏳ Wave 2 genişletmesinin parçası (plan Görev 12–16): hazırlık (kayıt, adaptör) hemen; kilit H3 sonrası; replikasyon LME'si kilitten sonra (11 Ara – 5 Oca) |
+| **Wave 2** (Faz 3–4) | WP3.1–WP4.4: LME/CV + PPP, sızıntısız $T^*$ / $T_{\text{eq}}$, `spaCy` + gold UD, Kapı 1, CMCL kontrolü | 🔄 **Kapanış aşamasında** (`feat/wave2-faz3-4`): kod (Görev 1–9) tamam ve review'dan geçti; LME/CV final (32 + 248 hücre, Kapı 1 ✅); H3 sıcaklık koşusu sürüyor; **kapsam 10 Ara'da genişletildi:** birincil doğrulayıcı test, replikasyon ve keşifsel ekler [uygulama planı](superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19; bulgular [wave2-findings.md](notes/wave2-findings.md) |
+| **Replikasyon** | Tülu 3 8B (Llama-3.1) + OneStop; önceden kilitli hipotez (§4.3) | ⏳ Wave 2 genişletmesinin parçası (plan Görev 11–17): Kilit 1 ve hazırlık (kayıt, adaptör) hemen; Kilit 2 H3 sonrası; replikasyon LME'si iki kilitten sonra (11 Ara – 5 Oca) |
 | **Wave 3** (Faz 5) | WP5.1–WP5.3: yapı analizi, BH-FDR, nihai figürler (birincil test ve keşifsel ekler Wave 2 genişletmesine çekildi) | ⏳ 6–12 Ocak; Kapı 2 (12 Ocak) |
 | **Yazım** | WP6–WP8: CogSci 6 sayfa taslak, iç hakemlik, teslim | ⏳ 13 Ocak – 1 Şubat |
 
@@ -53,11 +53,11 @@
   - Birincil test: ort(DPO, RLVR) − SFT.
   - Wave 3'e ek analizler alındı.
 - **Aktif sıradaki adımlar:**
-  1. Şimdi, sıcaklık koşusuyla paralel: birincil test kodu (Görev 11), Tülu 3 kaydı (Görev 12), OneStop adaptörü (Görev 13).
-  2. Modal çıkarımı (Görev 14; maliyet onayıyla).
-  3. H3 sonucu → replikasyon hipotezinin kilitlenmesi (Görev 15, §4.3).
-  4. Replikasyon LME/CV + doğrulayıcı test (Görev 16); keşifsel ekler (Görev 17).
-  5. Wave 2 kapanışı (Görev 18: notlar, kapılar, PR kararı) → Wave 3 → yazım.
+  1. Şimdi, sıcaklık koşusuyla paralel: replikasyon **Kilit 1** (Görev 11), doğrulayıcı test kodu (Görev 12), Tülu 3 kaydı (Görev 13), OneStop adaptörü (Görev 14).
+  2. Modal çıkarımı (Görev 15; maliyet onayıyla).
+  3. H3 sonucu → **Kilit 2**, mekanizma ikincil hipotezi (Görev 16, §4.3).
+  4. Replikasyon LME/CV + doğrulayıcı test (Görev 17); keşifsel ekler (Görev 18).
+  5. Wave 2 kapanışı (Görev 19: notlar, kapılar, PR kararı) → Wave 3 → yazım.
   - Görev numaraları: [uygulama planı](superpowers/plans/2026-12-10-f1-wave2-implementation.md).
 
 ## Temel İlke ve Konumlandırma Kalkanı
@@ -135,7 +135,10 @@ SFT → DPO → RLVR aşamalarından hangisi LLM surprisal'ının insan okuma s�
 - **Keşif zinciri 2 — Olmo 3 7B, çapraz nesil ([AllenAI HuggingFace](https://huggingface.co/allenai)):** `allenai/Olmo-3-1025-7B` (Base) $\rightarrow$ `Olmo-3-7B-Instruct-SFT` $\rightarrow$ `Olmo-3-7B-Instruct-DPO` $\rightarrow$ `Olmo-3-7B-Instruct` (RLVR). *(✅ 8 HF repo kimliğinin tamamı WP1.1'de doğrulandı ve `src/posttrain_rt/config.py` içinde kilitlendi.)*
 - **Önceden belirlenmiş replikasyon zinciri — Tülu 3 8B, Llama-3.1 tabanı** *(10 Ara 2026 kararı, §4.3)*:
   - Zincir: `meta-llama/Llama-3.1-8B` (Base, lisans onayı gerekir) $\rightarrow$ `allenai/Llama-3.1-Tulu-3-8B-SFT` $\rightarrow$ `allenai/Llama-3.1-Tulu-3-8B-DPO` $\rightarrow$ `allenai/Llama-3.1-Tulu-3-8B` (RLVR).
-  - Gerekçe: Aynı Tülu 3 reçetesi, farklı ön eğitim (Meta). "Bulgu OLMo'ya özgü" itirazını test eder.
+  - Gerekçe: **kontrollü tasarım.** Post-training reçetesi ve veri dağılımı yaklaşık sabit tutulur; ön eğitim verisi, mimari ve tokenizer değişir (OLMo → Llama-3.1). "Bulgu OLMo'ya özgü" itirazını test eder.
+  - **Reçete bağımsızlığı iddia edilmez:** OLMo-2 SFT karışımı (`tulu-3-sft-olmo-2-mixture`) ve kısmen Olmo-3 Tülu 3 verisinden yararlanıyor. Farklı DPO/RLHF hatları sınırlılık olarak yazılır, TACL'ye kalır.
+  - Birincil kontrast (ort(DPO, RLVR) − SFT) üç checkpoint'in de aynı zincirden (AllenAI) gelmesi sayesinde Meta/AllenAI farkından etkilenmez; bu fark yalnız SFT − Base adımında rol oynar.
+  - Kontroller: düz metinde 8 ek özel token'a düşen toplam olasılık kütlesi ihmal edilebilir ($< 10^{-5}$); final RLVR checkpoint'inde ek ağırlık birleştirme (*model merging*) olmadığı model kartından doğrulanır.
   - Lisans: Llama 3.1.
   - BOS: Llama `<|begin_of_text|>` = `128000`; `raw` mod tüm ailelerde tek tip. OLMo'daki `100257` kilidi değişmez.
   - Sözlük: Tülu 3 checkpoint'leri 128264 token (Llama Base 128256 + 8 özel sohbet token'ı). Düz metnin dört checkpoint'te aynı token'lara bölündüğü testle doğrulanır.
@@ -178,8 +181,11 @@ SFT → DPO → RLVR aşamalarından hangisi LLM surprisal'ının insan okuma s�
   - Adaptör `data/raw/dundee/` için hazır. Veri gelirse sonradan, öncelikle TACL için eklenir.
 - **Replikasyon korpusu (10 Ara 2026 kararı): OneStop Eye Movements** (Berzak vd., *Scientific Data* 2025):
   - Lisans: CC BY 4.0.
-  - Kapsam: 360 L1 katılımcı, 2.6M kelime token'ı, bağlamlı paragraf okuma.
-  - Varsayılan *Ordinary Reading* alt korpusu kullanılır.
+  - Kapsam: toplam 360 L1 katılımcı, 2.6M kelime token'ı; 30 Guardian makalesi, her paragrafın Advanced/Elementary paralel sürümleri.
+  - Kullanılan alt korpus: *Ordinary Reading* (**180 katılımcı**; diğer 180'i Information Seeking kolunda), yalnız ilk okuma.
+  - **CV ve küme birimi `article_id`** (30 makale → 10 katta katman başına 3 makale). Gerekçe: Adv/Ele sürümleri aynı paragrafın paralel metinleri; paragraf:düzey gruplaması sızıntı yaratır.
+  - **Zorluk düzeyi** (Adv/Ele) yalnız OneStop'ta M0'a sabit etki olarak eklenir; M1 aynı kovaryatı taşır.
+  - Katılımcı alt örneklemesi yapılmaz.
   - Elenenler:
     - CELER: WSJ/PTB ve BLLIP metinleri, veri LDC lisansı istiyor, yalnız 69 L1 okur.
     - UCL: bağlamsız tek cümleler, düşük güç.
@@ -213,9 +219,12 @@ SFT → DPO → RLVR aşamalarından hangisi LLM surprisal'ının insan okuma s�
   - Ana model: *random intercepts* (`(1 | subject_id) + (1 | text_id)`).
   - *Random slopes* ve kuadratik surprisal, duyarlılık varyantı olarak raporlanır.
 - **Belirsizlik:** Metin/blok düzeyinde küme bootstrap'ı ($B = 2000$, %95 GA) ve eşleştirilmiş permütasyon testi ($B = 5000$).
-- **Birincil doğrulayıcı test (10 Ara 2026, §4.3):**
-  - Aile başına $\overline{\text{PPP}}(\text{DPO}, \text{RLVR}) - \text{PPP}(\text{SFT})$, göz takibi korpusları birleşik.
-  - Aileler arası Holm düzeltmesi.
+- **Birincil doğrulayıcı test (10 Ara 2026, §4.3; yalnız görülmemiş hücrelerde):**
+  - Kontrast: $\overline{\text{PPP}}(\text{DPO}, \text{RLVR}) - \text{PPP}(\text{SFT})$, korpus başına; küme bootstrap + işaret çevirmeli permütasyon.
+  - Üç kol: (a) OLMo-2 × OneStop; (b) Olmo-3 × OneStop; (c) Tülu 3 × {Provo, GECO, MECO-EN, OneStop}, korpus başına tahmin + rastgele etkili meta-tahmin.
+  - İki yönlü α = .05, kollar arası Holm.
+  - Eş koşullar: ort(DPO, RLVR) − Base < 0 ve SFT − Base nötr (TOST, sınır ±%5 Base PPP, %90 GA).
+  - Keşif verisindeki aynı kontrast **keşif tahmini** olarak ayrıca raporlanır; doğrulayıcı teste katılmaz (çifte kullanım yok).
 - **Keşifsel testler:** 24 hücre bazlı Base kontrastı ve alt grup testleri BH-FDR (ana) ve Holm-Bonferroni (sıkı kontrol) ile raporlanır.
 - **Duyarlılık matrisi (9 varyant, 248 hücre):** `log_rt`, `go_past`, `total`, `skipped_glmm`, `quadratic`, `random_slopes`, `subject_cv`, `no_window_boundary` (GECO), `minimal_chat` (Provo).
 
@@ -250,14 +259,14 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
 |---|---|---|---|
 | `src/posttrain_rt/corpora.py` | Korpus yükleme, ortak şema, sabit `log_freq`, 0 ms / konum / temizlik filtreleri | WP1.2, WP1.3, WP2.3 | ✅ Wave 1 |
 | `src/posttrain_rt/token_align.py` | Kayan pencere (`2048/512`), Kiegeland alt-kelime → kelime birleştirme, noktalama kuralı | WP1.4 | ✅ Wave 1 |
-| `src/posttrain_rt/inference.py` | Checkpoint `bf16` yükleme (Modal birincil; Colab / CPU offload yedek), `float32 log_softmax`, $H(P)$, tek-geçişli $T$-ızgarası | WP1.1, WP1.4, WP2.1 | ✅ Wave 1 (Tülu kaydı + BOS `128000` ⏳ Görev 12) |
+| `src/posttrain_rt/inference.py` | Checkpoint `bf16` yükleme (Modal birincil; Colab / CPU offload yedek), `float32 log_softmax`, $H(P)$, tek-geçişli $T$-ızgarası | WP1.1, WP1.4, WP2.1 | ✅ Wave 1 (Tülu kaydı + BOS `128000` ⏳ Görev 13) |
 | `src/posttrain_rt/lme_cv.py` + `julia/fit_lme.jl` | Spillover, gruplu $K$-katlı CV, LME / *random slopes* / GLMM, $\Delta\text{LogLik}$, küme bootstrap & permütasyon, Kapı 1 raporu | WP3.1, WP3.2 | ✅ Wave 2 (FDR ⏳ WP5.2) |
 | `src/posttrain_rt/temperature.py` | Sızıntısız nested $T^*$, sürekli validasyon kalibrasyonu, çift yönlü $T_{\text{eq}}$, eşit-PPL takımı, H3 matris raporu | WP4.1, WP4.2 | ✅ Wave 2 (koşu sürüyor) |
 | `src/posttrain_rt/linguistics.py` | spaCy `en_core_web_trf` anotasyonu, gold UD hizalaması, *dependency length* & *garden-path* alt kümeleri | WP3.3, WP4.3, WP5.1 | ✅ Wave 2 (alt grup analizi ⏳ WP5.1) |
 | `src/posttrain_rt/figures.py` | Yayın kalitesinde figürler ve özet tablolar (çift kör temiz) | WP2.2, WP5.3 | ⏳ Wave 3 |
-| OneStop adaptörü (`corpora.py`: `load_onestop`, `prepare_replication_corpus`) | Replikasyon korpusu; yalnız `onestop_*` ve `replication_manifest.json` yazar, mevcut `data/processed/` dosyalarına dokunmaz | §4.3 | ⏳ Görev 13 |
-| `src/posttrain_rt/contrasts.py` + `scripts/run_contrasts.py` | Kayıtlı gözlem log-olabilirliklerinden (`obs_loglik.arrow`) birincil doğrulayıcı test ve ardışık aşama kontrastları; yeni LME fit'i yok | §1.4, §4.3 | ⏳ Görev 11 |
-| `src/posttrain_rt/extras.py` + `scripts/run_extras.py` | Keşifsel ekler: meta-tahmin, Base sinyali–kayıp, nesil kalibrasyonu, Base–aşama $r/\rho$ | §4.3 madde 5 | ⏳ Görev 17 |
+| OneStop adaptörü (`corpora.py`: `load_onestop`, `prepare_replication_corpus`) | Replikasyon korpusu; yalnız `onestop_*` ve `replication_manifest.json` yazar, mevcut `data/processed/` dosyalarına dokunmaz | §4.3 | ⏳ Görev 14 |
+| `src/posttrain_rt/contrasts.py` + `scripts/run_contrasts.py` | Kayıtlı gözlem log-olabilirliklerinden (`obs_loglik.arrow`) birincil doğrulayıcı test ve ardışık aşama kontrastları; yeni LME fit'i yok | §1.4, §4.3 | ⏳ Görev 12 |
+| `src/posttrain_rt/extras.py` + `scripts/run_extras.py` | Keşifsel ekler: meta-tahmin, Base sinyali–kayıp, nesil kalibrasyonu, Base–aşama $r/\rho$ | §4.3 madde 5 | ⏳ Görev 18 |
 
 > **Yardımcı modüller ve CLI'lar:** `config.py`, `diagnostics.py`, `pilot.py`, `modal_runner.py`, `colab_runner.py`, `colab_worker.py` (Wave 1); `scripts/run_lme_cv.py`, `scripts/run_temperature.py`, `scripts/prepare_linguistics.py` (Wave 2).
 
@@ -271,7 +280,14 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
 - **Çerçeve kilidi (CogSci 2027):**
   - Ana iddia **göz takibine** sınırlı.
   - Bilişsel mekanizma önde: surprisal kuramı, beklenti temelli erken sözcüksel öngörü. "LLM hizalama benchmark'ı" dili kullanılmaz.
-  - Ayrıntı tablolar (248 hücrelik duyarlılık matrisi) anonim ek materyalde; ana iddiayı taşıyan sayılar 6 sayfanın içinde.
+  - Ayrıntı tablolar (248 hücrelik duyarlılık matrisi) anonim OSF ekinde; ana iddiayı taşıyan sayılar 6 sayfanın içinde. CogSci kuralı: kâğıda eklenen ekler 6 sayfaya dahil; dış ek yalnız anonim bağlantı, hakemin bakma zorunluluğu yok (§7.2).
+  - Giriş, LLM ile değil **insan dil işlemede beklenti temelli öngörü ve surprisal kuramı** ile açılır. Post-training aşamaları, "dağılımsal öngörü hedefinden görev/ödül optimizasyonuna geçiş" üzerine kontrollü bir doğal deney olarak sunulur.
+  - Sohbet şablonu itirazına cevap verinin kendisinde: **SFT de sohbet şablonuyla eğitildi ama nötr**; biçim kayması SFT'de zaten gerçekleşti, psikometrik kayıp SFT → DPO/RLVR'de başlıyor.
+- **Figür ve tablo planı:**
+  - **Figür 1 (ana sonuç):** 3 aile için Base → SFT → DPO → RLVR yörüngeleri ve ort(DPO, RLVR) − SFT (%95 GA). Keşif ve replikasyon ayrı panellerde.
+  - **Figür 2 (mekanizma):** toplam kaybın kalibrasyon ($T^*$) + artık yapısal yığılmış ayrıştırması; PPL–PPP ayrışması için küçük ek panel.
+  - **Figür 3 (istisnalar ve etki kalibrasyonu):** x = Base PPP, y = DPO/RLVR kaybı (5 korpus); OLMo-2/Olmo-3 Base farkı referans çubuğu.
+  - **Tablo 1:** korpus × aile: Base PPP, SFT − Base, ort(DPO, RLVR) − SFT (%95 GA, Holm-$p$), H3 artık yapısal pay (%).
 - **Sayfa 1:**
   - Motivasyon; Kuribayashi / Aoyama / Binz boşluğu; H1–H3 hipotezleri.
   - Katkı: aşama düzeyinde ayrıştırma ("hangi aşama?") ve keşif + replikasyon tasarımı.
@@ -341,12 +357,12 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
 - **WP4.2 [F]:** **Eşit perplexity kontrolü** ($T_{\text{eq}}$ + pasaj ortalama surprisal kovaryatı); 4'lü yorum matrisindeki konumu kilitle. 🔄 Koşuyor.
 - **WP4.3 [E]:** ~~Bağımlılık mesafesi ve *garden-path* alt kümeleri~~ ✅ `data/processed/{corpus}_linguistics.parquet`; garden-path alt kümesi yalnız Natural Stories'te (1.108 kelime).
 - **WP4.4 [F+E]:** ~~CMCL 2027 kontrolü~~ ✅ 10 Ara 2026: CMCL 2027 çağrısı henüz ilan edilmedi; Ocak 2027'de yeniden bakılacak (§6.2, §7.2).
-- **WP4.5 [F] (yeni, §4.3):** Replikasyon hipotezini kilitle (H3 sonrası, replikasyon verisine bakmadan). Ardından:
+- **WP4.5 [F] (yeni, §4.3):** Replikasyon hipotezini iki aşamada kilitle (Kilit 1 şimdi; Kilit 2 H3 sonrası; ikisi de replikasyon PPP'sinden önce). Ardından:
   - Llama 3.1 lisans onayı + aile başına BOS ayarı;
   - OneStop adaptörü;
   - 12 checkpoint × OneStop ve Tülu 3 × 4 korpus çıkarımı (Modal);
   - LME/CV (yerel, sırayla).
-  - Uygulama: plan Görev 12–16. Tüm replikasyon çıktıları ayrı kökte (`outputs/replication/{inference,validation_logits,lme_cv,contrasts,temperature}`); Wave 1/2 çıktıları ezilmez.
+  - Uygulama: plan Görev 11–17. Tüm replikasyon çıktıları ayrı kökte (`outputs/replication/{inference,validation_logits,lme_cv,contrasts,temperature}`); Wave 1/2 çıktıları ezilmez.
 - **Çıktı:** Entropi daralması ile yapısal olasılık sıralaması değişimini ayıran mekanizma sonuçları + replikasyon sonucu.
 
 #### Hafta 5 (6–12 Ocak) — Yapı Bazlı Psikodilbilimsel Analiz ve İstatistik Kilidi
@@ -354,7 +370,7 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
   - kelime sıklığı çeyrekleri;
   - bağlam entropisi dilimleri;
   - sözdizimsel zorluk (*garden-path* / uzun bağımlılık mesafesi).
-- **WP5.2 [F]:** 24 hücre keşifsel BH-FDR. Birincil doğrulayıcı test (Görev 11) ve §4.3 madde 5 analizleri (Görev 17) Wave 2 genişletmesine çekildi; burada yalnız figürleştirilir:
+- **WP5.2 [F]:** 24 hücre keşifsel BH-FDR. Doğrulayıcı test kodu (Görev 12) ve §4.3 madde 5 analizleri (Görev 18) Wave 2 genişletmesine çekildi; burada yalnız figürleştirilir:
   - meta-tahmin;
   - Base sinyali–kayıp figürü;
   - nesil kalibrasyonu;
@@ -387,13 +403,28 @@ Wave 2 LME/CV bulgusu ([wave2-findings.md](notes/wave2-findings.md)) keşifsel. 
 Aşağıdaki kararlar bu bulgunun beş zayıf noktasını kapatmak için alındı: tek korpus, küçük etki, istisnalar, FDR ve iki OLMo ailesi. Tüm çerçeve CogSci 2027 uyumlu: bilişsel mekanizma (surprisal kuramı, beklenti temelli okuma) önde; ayrıntı tablolar anonim ek materyalde.
 
 1. **Önceden kilitli replikasyon hipotezi.**
-   - **Ne zaman:** H3 sonucu geldikten sonra, ama replikasyon verisine (Tülu 3, OneStop) **hiç bakılmadan önce**.
+   - **Ne zaman (10 Ara 2026 güncellemesi, F): iki aşamalı kilit.**
+     - **Kilit 1 (şimdi):** birincil hipotez, doğrulayıcı test, eş koşullar, başarı ölçütü ve 2×2 karar matrisi. Birincil hipotez H3'e bağlı değil; erken kilit "H3'e bakıp çerçeve ayarlandı" şüphesini de kaldırır.
+     - **Kilit 2 (H3 sonrası):** H3'ten türeyen mekanizma tahmini (kalibrasyon ve artık yapısal pay) ikincil doğrulama hipotezi olarak eklenir.
+     - İki kilit de replikasyon PPP'si hesaplanmadan önce, tarihli ayrı commit'lerle bu bölüme yazılır.
    - **Nasıl:** Hipotez ve test tarihli bir commit'le bu bölüme yazılır.
    - **Makalede:** İki katman ayrı raporlanır: **Keşif** (OLMo-2/3 × 4 korpus) ve **Önceden belirlenmiş replikasyon** (yeni aile + yeni korpus).
    - *Kilitlenecek hipotez taslağı:* "Tercih/ödül optimizasyonu aşamaları (DPO, RLVR), göz takibi `first_pass` PPP'sini SFT'ye göre düşürür; SFT, Base'e göre nötrdür." *(H3 mekanizma maddesi sonuç gelince eklenir.)*
-2. **Birincil doğrulayıcı test (keşif ve replikasyonda aynı).**
-   - Aile başına tek kontrast: $\overline{\text{PPP}}(\text{DPO}, \text{RLVR}) - \text{PPP}(\text{SFT})$, göz takibi korpusları birleşik.
-   - Aileler arası Holm düzeltmesi.
+2. **Birincil doğrulayıcı test (yalnız görülmemiş hücreler; tanım §1.4).**
+   - Kontrast: $\overline{\text{PPP}}(\text{DPO}, \text{RLVR}) - \text{PPP}(\text{SFT})$; üç kol (OLMo-2 × OneStop, Olmo-3 × OneStop, Tülu 3 × 4 göz takibi korpusu meta-tahmini); iki yönlü α = .05, kollar arası Holm.
+   - **Başarı ölçütü:** (i) birincil: aynı yön (< 0) ve Holm-düzeltmeli $p < .05$; (ii) ikincil: göreli kayıp (% Base PPP) ve keşif etkisinin %95 GA'sıyla örtüşme raporlanır (TOST pozitif replikasyon için kullanılmaz).
+   - **Eş koşullar:** ort(DPO, RLVR) − Base < 0; SFT − Base nötr (TOST ±%5 Base PPP).
+   - **2×2 karar matrisi (yeni aile × yeni korpus):**
+
+     | Tülu 3 kolu | OneStop kolları | Önceden tanımlı yorum |
+     |---|---|---|
+     | Var | Var | Etki ön eğitime ve yeni göz takibi korpusuna genelleniyor |
+     | Var | Yok | Etki farklı ön eğitime genelleniyor; okuma rejimine / metin türüne (kısa haber paragrafı + anlama sorusu) duyarlı |
+     | Yok | Var | Etki yeni korpusa genelleniyor; OLMo ile Llama-3.1 ön eğitim/tokenizer farklarına duyarlı |
+     | Yok | Yok | Replikasyon başarısız; keşif bulgusu OLMo × keşif korpuslarıyla sınırlı olarak raporlanır |
+
+   - Kısmi sonuç "başarısız replikasyon" değil, önceden tanımlanmış bir **sınır koşulu** olarak raporlanır.
+   - Keşif verisindeki aynı kontrast "keşif tahmini" olarak ayrıca raporlanır.
    - 24 hücre bazlı Base kontrastı **keşifsel** olarak BH-FDR ile raporlanır.
 3. **Replikasyon ailesi: Tülu 3 8B (Llama-3.1 tabanı)** (bkz. §1.1).
    - Modal'da 4 checkpoint × tüm korpus çıkarımı (Wave 1 sözleşmesiyle, tam `bf16`) + yerel LME/CV.
@@ -411,8 +442,8 @@ Aşağıdaki kararlar bu bulgunun beş zayıf noktasını kapatmak için alınd�
 **Takvim:** Wave 2 planlanandan (29 Ara) erken kapandığı için replikasyon işleri **11 Aralık – 5 Ocak** aralığına (eski Hafta 3–4 penceresi) yerleşir.
 - Sıra: Tülu 3 + OneStop çıkarımı (Modal) → LME/CV (yerel, sırayla).
 - Replikasyon sonucu Kapı 2'den (12 Ocak) önce alınır.
-- Madde 5 analizleri Wave 2 genişletmesinde hesaplanır (Görev 17); figürleri Hafta 5'te (WP5.3) kilitlenir.
-- Görev eşlemesi: test Görev 11 · kayıt Görev 12 · OneStop Görev 13 · çıkarım Görev 14 · kilit Görev 15 · replikasyon LME Görev 16 · ekler Görev 17 · kapanış Görev 18.
+- Madde 5 analizleri Wave 2 genişletmesinde hesaplanır (Görev 18); figürleri Hafta 5'te (WP5.3) kilitlenir.
+- Görev eşlemesi: Kilit 1 Görev 11 · test kodu Görev 12 · Tülu kaydı Görev 13 · OneStop Görev 14 · çıkarım Görev 15 · Kilit 2 Görev 16 · replikasyon LME Görev 17 · ekler Görev 18 · kapanış Görev 19.
 
 ---
 
@@ -485,7 +516,7 @@ Aşağıdaki kararlar bu bulgunun beş zayıf noktasını kapatmak için alınd�
 
 | Mekan | F1 Uyum (1–5) | Format | Son Tarih / Pencere (10 Ara 2026 itibarıyla) | Etkinlik / Karar ve Not |
 |---|---|---|---|---|
-| **CogSci 2027** | 4 | $\le 6$ sayfa + sınırsız kaynakça, çift kör, arşivsel değil | **1 Şubat 2027** (gönderim 20 Kas 2026'da açıldı) | Bilbao, 28–31 Temmuz 2027; hakem raporları 5 Mart, karar Nisan başı, final 7 Mayıs ([CogSci Submissions](https://cognitivesciencesociety.org/submissions/)). Ek dosya, AI beyanı ve PCS hesap kuralları resmî siteden yeniden teyit edilecek (§7.2). |
+| **CogSci 2027** | 4 | $\le 6$ sayfa + sınırsız kaynakça, çift kör, arşivsel değil | **1 Şubat 2027** (gönderim 20 Kas 2026'da açıldı) | Bilbao, 28–31 Temmuz 2027; hakem raporları 5 Mart, karar Nisan başı, final 7 Mayıs ([CogSci Submissions](https://cognitivesciencesociety.org/submissions/)). Ek dosya, AI beyanı, PCS ve dosya adı kuralları 10 Ara 2026'da resmî siteden teyit edildi (§7.2). |
 | **TACL** *(Dergi)* | 4 | İlk gönderim 7–10 sayfa, final maks. 12 sayfa | **Her ayın 1'i** (1 Mart, 1 Nisan, 1 Mayıs...) | ~1 ay karar süresi; **ücretsiz, açık erişim** ([TACL](https://transacl.org/)). |
 | **CMCL 2027** *(COLING atölyesi)* | 5 | Önceki CFP: 4–8 sayfa arşivsel / 2–4 sayfa arşivsel değil | **İlan edilmedi** *(10 Ara 2026: resmî CMCL sitesi yalnız 2026'yı gösteriyor; Ocak 2027 / OpenReview iddiası doğrulanamadı)* | COLING 2027 (Makao, 12 Mayıs 2027); ACL çalıştay kabul bildirimi 6 Şub ([ACL Portal](https://www.aclweb.org/portal/content/joint-call-workshops-proposals-2027)). |
 | **CoNLL 2027** *(ACL ile)* | 4 | $\le 8$ sayfa + kaynakça (2026'ya göre) | **Şubat sonu – 25 Nisan 2027** *(CFP bekleniyor)* | ACL 2027 ile (Kyoto, 18–19 Ağustos 2027); doğrudan gönderim, ARR şartı yok. |
@@ -523,13 +554,16 @@ Aşağıdaki kararlar bu bulgunun beş zayıf noktasını kapatmak için alınd�
 ### 7.2 Doğrulama Özeti ve Açık İdari İşler
 
 - [x] **CogSci 2027:** 1 Şubat 2027 son tarihi resmî siteden teyit edildi: 6 sayfa + sınırsız kaynakça, çift kör, PCS, ARR yok; gönderim 20 Kasım 2026'da açıldı.
-- [ ] **CogSci 2027 ek kuralları:** Bir dış değerlendirme turunda öne sürülen ama doğrulanmamış iddialar resmî siteden teyit edilecek:
-  - PDF dışı ek yasağı;
-  - *abstract-only* yayın seçeneği;
-  - AI makaleleri için ön eleme;
-  - PCS hesabının son tarihten iki hafta önce açılması;
-  - dosya adı biçimi;
-  - üretken AI beyanı.
+- [x] **CogSci 2027 ek kuralları (10 Aralık 2026, resmî [Submissions](https://cognitivesciencesociety.org/submissions/) ve [FAQ](https://cognitivesciencesociety.org/submissions-faq/) sayfaları):**
+  - Son tarih 1 Şubat 2027, UTC-11 gece yarısı. 6 sayfa sınırını aşmak ya da kenar boşluğu/punto/satır aralığıyla oynamak desk rejection.
+  - **Ekler 6 sayfaya dahil**; yalnız kaynakça muaf. Dış ek (OSF vb.) bağlantıyla verilebilir; inceleme süresince tamamen anonim olmalı; hakemin bakma zorunluluğu yok, kritik bilgi yalnız ekte olmamalı.
+  - **Üretken AI beyanı:** gönderimdeki "Declaration for Generative AI use" bölümünde, ayrıntılı ve şeffaf; sayfa sınırına sayılmaz. Yazım/dilbilgisi araçları kapsam dışı. Bölümün yeri 2027 şablonundan (`github.com/neilbramley/cogscisoc`) teyit edilir.
+  - **PCS:** tüm yazarların tek ve güncel hesabı, son tarihten en az iki hafta önce; yazar bilgileri Title Case; mükerrer/hatalı hesap desk rejection gerekçesi olabilir. Araştırma makaleleri PCS'den (sempozyumlar OpenReview'dan).
+  - **Dosya adı:** `<first2wordsintitle_Date.pdf>`; yazarı açığa çıkaran bilgi ve kendine atıf yok (PDF üstverisi ayrıca temizlenir; kural sayfada açıkça yazmıyor).
+  - **Kapsam/triage:** zihin/beyin mekanizması veya temsiliyle açık bağı olmayan ML/benchmark çalışmaları kapsam dışı sayılabilir; desk rejection ikinci bir hakemle onaylanır.
+  - **Ön baskı:** ArXiv/OSF serbest; 1 Şubat – Nisan arası sosyal medya ve geniş e-posta listelerinde duyurulmaz.
+  - Bildiri kitabı arşivsel değil (CC-BY); kabulde yalnız özeti yayımlama seçeneği camera-ready aşamasında. Kabul edilen makaleden en az bir yazar kayıt yaptırıp katılmalı.
+  - Takvim: hakem davetleri 2–10 Şubat, raporlar 5 Mart, meta raporlar 15 Mart, karar Nisan başı, final 7 Mayıs 2027. Yer: Euskalduna Kongre Merkezi, Bilbao (tarihler bu sayfalarda yazmıyor).
 - [x] **Literatür son kontrolü (8 Aralık 2026):** F1 hâlâ açık. SFT → DPO → RLVR'yi okuma süresi PPP'si üzerinde ayıran çalışma bulunamadı.
   - Taranan kaynaklar: arXiv, ACL Anthology, Semantic Scholar. Google Scholar indeksi dışlanamaz.
   - Binz vd. ve Oh & Linzen tam metinden incelendi; tehdit düşük.

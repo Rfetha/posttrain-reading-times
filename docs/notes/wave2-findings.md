@@ -311,15 +311,17 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 4. Çoklu karşılaştırma düzeltmesi (BH-FDR / Holm) henüz uygulanmadı. `olmo2_7b` GECO kaybının ($p$ = .011–.027) düzeltme sonrası durumu belirsiz.
 
 ### 8.2 Bu sınırlılıklar için alınan kararlar (10 Aralık 2026)
-Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–18 (Wave 2 kapsamı genişletildi).
-- **Önceden belirlenmiş replikasyon.** Hipotez, H3 sonucundan sonra ve replikasyon verisine bakılmadan kilitlenecek.
+Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
+- **Önceden belirlenmiş replikasyon.** Hipotez iki aşamada kilitlenecek: birincil hipotez şimdi (Kilit 1), H3'ten türeyen mekanizma maddesi H3 sonrası (Kilit 2); ikisi de replikasyon PPP'si hesaplanmadan önce.
   - Yeni aile: Tülu 3 8B (Llama-3.1 tabanı).
-  - Yeni korpus: OneStop Eye Movements (CC BY 4.0, 360 L1 okur).
+  - Yeni korpus: OneStop Eye Movements (CC BY 4.0; Ordinary Reading alt korpusu, 180 L1 okur; CV birimi makale).
 - **Birincil doğrulayıcı test.**
-  - Aile başına ort(DPO, RLVR) − SFT; göz takibi korpusları birleşik; aileler arası Holm düzeltmesi.
-  - 24 hücre testi keşifsel olarak BH-FDR ile raporlanacak.
-- **Uygulama notu.** Birincil test Wave 2'nin kayıtlı gözlem log-olabilirliklerinden (`outputs/lme_cv/runs/*/obs_loglik.arrow`) hesaplanır; yeni LME fit'i gerekmez (Görev 11). Replikasyon çıktıları ayrı kökte (`outputs/replication/`) tutulur; bu nottaki sayılar değişmez.
-- **Wave 2 genişletmesinde mevcut veriyle yapılacak analizler** (Görev 17; makalede "sonradan eklenmiş, keşifsel" etiketiyle):
+  - Kontrast ort(DPO, RLVR) − SFT, yalnız görülmemiş hücrelerde: OLMo-2/3 × OneStop ve Tülu 3 × 4 göz takibi korpusu (korpus başına + meta-tahmin); iki yönlü α = .05, kollar arası Holm.
+  - Eş koşullar: ort(DPO, RLVR) − Base < 0; SFT − Base nötr (TOST, ±%5 Base PPP). Kısmi sonuçlar önceden tanımlı 2×2 karar matrisiyle yorumlanır.
+  - Bu nottaki keşif verisi doğrulayıcı teste katılmaz; aynı kontrast "keşif tahmini" olarak raporlanır. 24 hücre testi keşifsel olarak BH-FDR ile raporlanacak.
+- **Sohbet şablonu itirazı.** Post-trained modeller düz metinle (`raw`) sorgulanıyor; "biçim kayması" itirazına verinin kendisi cevap veriyor: SFT de sohbet şablonuyla eğitildi ama PPP'si nötr; kayıp SFT → DPO/RLVR'de başlıyor.
+- **Uygulama notu.** Birincil test Wave 2'nin kayıtlı gözlem log-olabilirliklerinden (`outputs/lme_cv/runs/*/obs_loglik.arrow`) hesaplanır; yeni LME fit'i gerekmez (Görev 12). Replikasyon çıktıları ayrı kökte (`outputs/replication/`) tutulur; bu nottaki sayılar değişmez.
+- **Wave 2 genişletmesinde mevcut veriyle yapılacak analizler** (Görev 18; makalede "sonradan eklenmiş, keşifsel" etiketiyle):
   - birleşik göz takibi meta-tahmini;
   - Base sinyali–kayıp figürü;
   - nesil kalibrasyonu (GECO'da OLMo-3 ile OLMo-2 Base PPP farkı 0.94; DPO/RLVR kaybı 0.45–0.55);
