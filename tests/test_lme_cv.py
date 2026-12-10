@@ -1227,3 +1227,512 @@ def test_select_jobs_by_prefix_does_not_misattribute_suffix_models() -> None:
     )
     assert comp_quad.n_folds == 3
     assert comp_quad.n_obs == len(fold_df)
+
+
+def _make_multi_group_corpus(
+    corpus: str,
+    modality: str,
+    n_passages: int = 3,
+    n_subjects: int = 3,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Build a multi-passage, multi-subject synthetic corpus suitable for LME/CV CLI tests."""
+    words = [
+        ("The", "the", 3, 7.5, False, 1, False),
+        ("quick", "quick", 5, 5.2, False, 1, False),
+        ("brown", "brown", 5, 4.8, False, 1, False),
+        ("fox", "fox", 3, 4.5, False, 1, False),
+        ("jumps", "jumps", 5, 4.1, False, 1, False),
+        ("over", "over", 4, 6.1, False, 1, False),
+        ("lazy", "lazy", 4, 4.3, False, 1, False),
+        ("dogs", "dogs", 4, 5.0, False, 1, True),
+        ("today", "today", 5, 5.9, False, 1, False),
+    ]
+    text_rows: list[dict[str, object]] = []
+    inf_rows: list[dict[str, object]] = []
+    rt_rows: list[dict[str, object]] = []
+
+    for p_idx in range(n_passages):
+        tid = f"p{p_idx + 1}"
+        for wid, (w, wc, wlen, lf, hna, nsub, wb) in enumerate(words):
+            text_rows.append(
+                {
+                    "corpus": corpus,
+                    "text_id": tid,
+                    "word_id": wid,
+                    "word": w,
+                    "word_clean": wc,
+                    "char_start": wid * 6,
+                    "char_end": wid * 6 + len(w),
+                    "core_start": wid * 6,
+                    "core_end": wid * 6 + len(w),
+                    "word_len": wlen,
+                    "log_freq": lf,
+                    "has_non_alpha": hna,
+                }
+            )
+            inf_rows.append(
+                {
+                    "corpus": corpus,
+                    "text_id": tid,
+                    "word_id": wid,
+                    "word": w,
+                    "n_subtokens": nsub,
+                    "punctuation_merged": False,
+                    "window_boundary": wb,
+                    "surprisal_t1_00": 2.0 + 0.5 * wid + 0.2 * p_idx,
+                }
+            )
+            for s_idx in range(n_subjects):
+                subj = f"s{s_idx + 1}"
+                is_skipped = bool(modality == "eye_tracking" and s_idx == 0 and wid == 3)
+                fp = np.nan if is_skipped else 210.0 + 12.0 * wid + 5.0 * s_idx
+                gp = fp
+                tot = np.nan if is_skipped else 260.0 + 15.0 * wid + 5.0 * s_idx
+                rt_rows.append(
+                    {
+                        "corpus": corpus,
+                        "modality": modality,
+                        "subject_id": subj,
+                        "text_id": tid,
+                        "word_id": wid,
+                        "word": w,
+                        "word_clean": wc,
+                        "RT": tot if modality == "spr" else fp,
+                        "rt_first_pass": np.nan if modality == "spr" else fp,
+                        "rt_go_past": np.nan if modality == "spr" else gp,
+                        "rt_total": tot,
+                        "skipped": False if modality == "spr" else is_skipped,
+                        "word_len": wlen,
+                        "log_freq": lf,
+                        "is_oov_freq": False,
+                        "position_in_text": wid,
+                        "position_in_line": (
+                            -1 if corpus in {"meco_en", "natural_stories"} else wid % 5
+                        ),
+                        "is_line_initial": False,
+                        "is_line_final": False,
+                        "is_passage_initial_2": wid < 2,
+                        "has_non_alpha": hna,
+                        "has_attached_punct": False,
+                    }
+                )
+    return pd.DataFrame(text_rows), pd.DataFrame(inf_rows), pd.DataFrame(rt_rows)
+
+
+def test_run_lme_cv_cli_primary_and_missing_minimal_chat(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import importlib.util
+    from dataclasses import fields
+
+    processed_dir = tmp_path / "data" / "processed"
+    inference_dir = tmp_path / "outputs" / "inference"
+    pilot_dir = tmp_path / "outputs" / "pilot" / "runs" / "minimal_chat" / "inference"
+    out_dir = tmp_path / "outputs" / "lme_cv"
+    processed_dir.mkdir(parents=True, exist_ok=True)
+
+    provo_texts, provo_inf, provo_rt = _make_multi_group_corpus("provo", "eye_tracking")
+    provo_texts.to_parquet(processed_dir / "provo_texts.parquet", index=False)
+    provo_rt.to_parquet(processed_dir / "provo_rt.parquet", index=False)
+
+    ns_texts, ns_inf, ns_rt = _make_multi_group_corpus("natural_stories", "spr")
+    ns_texts.to_parquet(processed_dir / "natural_stories_texts.parquet", index=False)
+    ns_rt.to_parquet(processed_dir / "natural_stories_rt.parquet", index=False)
+
+    for stage_idx, stage in enumerate(("base", "sft", "dpo", "rlvr")):
+        stage_dir = inference_dir / "olmo2_7b" / stage
+        stage_dir.mkdir(parents=True, exist_ok=True)
+        p_inf = provo_inf.copy()
+        p_inf["surprisal_t1_00"] = p_inf["surprisal_t1_00"] + 0.1 * stage_idx
+        p_inf.to_parquet(stage_dir / "provo.parquet", index=False)
+
+        n_inf = ns_inf.copy()
+        n_inf["surprisal_t1_00"] = n_inf["surprisal_t1_00"] + 0.1 * stage_idx
+        n_inf.to_parquet(stage_dir / "natural_stories.parquet", index=False)
+
+    recorded_batches: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = []
+
+    def _fake_run_julia_batch(
+        frame_df: pd.DataFrame,
+        jobs: list[dict[str, object]],
+        work_dir: Path,
+        julia_bin: str = "julia",
+        force: bool = False,
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        del julia_bin, force
+        model_codes = tuple(sorted({str(j["model_code"]) for j in jobs}))
+        families = tuple(sorted({str(j["family"]) for j in jobs}))
+        recorded_batches.append((work_dir.name, model_codes, families))
+
+        parts = work_dir.name.split("__")
+        stage_name = parts[3] if len(parts) == 5 else "base"
+        variant_name = parts[4] if len(parts) == 5 else "primary"
+        stage_bonus = 0.25 if stage_name == "base" else 0.10
+        mc_offset = -0.02 if variant_name == "minimal_chat" else 0.0
+
+        ll_by_model = {
+            "M0": -4.50,
+            "M1": -4.50 + stage_bonus + mc_offset,
+            "M1_quad": -4.50 + stage_bonus + 0.05,
+            "M1_rs": -4.50 + stage_bonus + 0.02,
+            "M0_skip": -0.60,
+            "M1_skip": -0.60 + stage_bonus,
+        }
+
+        res_rows: list[dict[str, object]] = []
+        obs_chunks: list[pd.DataFrame] = []
+        for job in jobs:
+            job_id = str(job["job_id"])
+            mcode = str(job["model_code"])
+            test_fold = int(job["test_fold"])  # type: ignore[arg-type]
+            te_rows = frame_df[frame_df["fold_id"] == test_fold]
+            base_ll = ll_by_model[mcode]
+            ll_vals = np.full(len(te_rows), base_ll, dtype=np.float64) + 0.005 * (
+                te_rows["row_uid"].to_numpy(dtype=np.float64) % 4
+            )
+            obs_chunks.append(
+                pd.DataFrame(
+                    {
+                        "row_uid": te_rows["row_uid"].to_numpy(dtype=np.int64),
+                        "job_id": [job_id] * len(te_rows),
+                        "loglik": ll_vals,
+                    }
+                )
+            )
+            res_rows.append(
+                {
+                    "job_id": job_id,
+                    "fold_id": test_fold,
+                    "model_code": mcode,
+                    "cv_type": str(job["cv_type"]),
+                    "converged": True,
+                    "is_singular": bool(mcode == "M1_rs" and test_fold == 0),
+                    "n_train": int(len(frame_df) - len(te_rows)),
+                    "n_test": int(len(te_rows)),
+                    "mean_loglik": float(np.mean(ll_vals)),
+                    "sum_loglik": float(np.sum(ll_vals)),
+                    "sigma_resid": 10.0,
+                    "sigma_unseen": 5.0,
+                    "variance_components": {},
+                    "fixed_effects": {},
+                    "elapsed_sec": 0.01,
+                    "error_msg": "",
+                }
+            )
+        return pd.DataFrame(res_rows), pd.concat(obs_chunks, ignore_index=True)
+
+    monkeypatch.setattr("posttrain_rt.lme_cv.run_julia_batch", _fake_run_julia_batch)
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_lme_cv.py"
+    spec = importlib.util.spec_from_file_location("run_lme_cv_script", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    expected_cols = [f.name for f in fields(ComparisonResult)]
+
+    # 1. Primary suite for provo & olmo2_7b produces summary_primary.csv and gate1_diagnostics.md
+    rc = module.main(
+        [
+            "--suite",
+            "primary",
+            "--corpora",
+            "provo",
+            "--family",
+            "olmo2_7b",
+            "--processed-dir",
+            str(processed_dir),
+            "--inference-dir",
+            str(inference_dir),
+            "--pilot-dir",
+            str(pilot_dir),
+            "--out-dir",
+            str(out_dir),
+        ]
+    )
+    assert rc == 0
+    primary_csv = out_dir / "summary_primary.csv"
+    gate1_md = out_dir / "gate1_diagnostics.md"
+    assert primary_csv.is_file()
+    assert gate1_md.is_file()
+
+    primary_df = pd.read_csv(primary_csv)
+    assert list(primary_df.columns) == expected_cols
+    assert len(primary_df) == 4
+    assert set(primary_df["stage"]) == {"base", "sft", "dpo", "rlvr"}
+    assert (primary_df["variant"] == "primary").all()
+    assert (primary_df["contrast_name"] == "M1-M0").all()
+    base_row = primary_df[primary_df["stage"] == "base"].iloc[0]
+    assert pd.isna(base_row["delta_vs_base"])
+    non_base = primary_df[primary_df["stage"] != "base"]
+    assert non_base["delta_vs_base"].notna().all()
+    assert non_base["p_perm_vs_base"].notna().all()
+    assert np.allclose(non_base["delta_vs_base"].to_numpy(), -0.15)
+
+    # 2. Missing minimal_chat pilot files without --skip-minimal-chat fails fast before Julia runs
+    recorded_batches.clear()
+    with pytest.raises(FileNotFoundError, match="minimal_chat"):
+        module.main(
+            [
+                "--suite",
+                "sensitivity",
+                "--corpora",
+                "provo",
+                "natural_stories",
+                "--family",
+                "olmo2_7b",
+                "--processed-dir",
+                str(processed_dir),
+                "--inference-dir",
+                str(inference_dir),
+                "--pilot-dir",
+                str(pilot_dir),
+                "--out-dir",
+                str(out_dir),
+            ]
+        )
+    assert recorded_batches == []
+
+    # 3. With --skip-minimal-chat, sensitivity runs M1_quad-M0 & M1_quad-M1 and gates eye-tracking
+    rc_sens = module.main(
+        [
+            "--suite",
+            "sensitivity",
+            "--corpora",
+            "provo",
+            "natural_stories",
+            "--family",
+            "olmo2_7b",
+            "--skip-minimal-chat",
+            "--processed-dir",
+            str(processed_dir),
+            "--inference-dir",
+            str(inference_dir),
+            "--pilot-dir",
+            str(pilot_dir),
+            "--out-dir",
+            str(out_dir),
+        ]
+    )
+    assert rc_sens == 0
+    sens_csv = out_dir / "summary_sensitivity.csv"
+    assert sens_csv.is_file()
+    sens_df = pd.read_csv(sens_csv)
+    assert list(sens_df.columns) == expected_cols
+
+    # natural_stories (SPR) is excluded from eye-tracking-only variants
+    ns_variants = set(sens_df.loc[sens_df["corpus"] == "natural_stories", "variant"])
+    assert ns_variants == {"log_rt", "quadratic", "random_slopes", "subject_cv"}
+    for et_only in ("go_past", "total", "skipped_glmm", "no_window_boundary", "minimal_chat"):
+        assert et_only not in ns_variants
+
+    provo_variants = set(sens_df.loc[sens_df["corpus"] == "provo", "variant"])
+    assert provo_variants == {
+        "log_rt",
+        "go_past",
+        "total",
+        "skipped_glmm",
+        "quadratic",
+        "random_slopes",
+        "subject_cv",
+    }
+
+    quad_df = sens_df[sens_df["variant"] == "quadratic"]
+    assert set(quad_df["contrast_name"]) == {"M1_quad-M0", "M1_quad-M1"}
+    # 2 corpora * 4 stages * 2 contrasts = 16 rows
+    assert len(quad_df) == 16
+    assert quad_df[quad_df["stage"] != "base"]["delta_vs_base"].notna().all()
+
+    skip_df = sens_df[sens_df["variant"] == "skipped_glmm"]
+    assert set(skip_df["contrast_name"]) == {"M1_skip-M0_skip"}
+    assert set(skip_df["corpus"]) == {"provo"}
+    assert any(fam == ("binomial",) for _, _, fam in recorded_batches)
+
+    rs_df = sens_df[sens_df["variant"] == "random_slopes"]
+    assert (rs_df["n_singular_folds"] == 1).all()
+
+    # 4. When minimal_chat pilot files exist, minimal_chat emits M1-M0 and raw_vs_minimal_chat
+    for st in ("base", "rlvr"):
+        mc_stage_dir = pilot_dir / "olmo2_7b" / st
+        mc_stage_dir.mkdir(parents=True, exist_ok=True)
+        provo_inf.to_parquet(mc_stage_dir / "provo.parquet", index=False)
+
+    rc_mc = module.main(
+        [
+            "--suite",
+            "sensitivity",
+            "--corpora",
+            "provo",
+            "--family",
+            "olmo2_7b",
+            "--processed-dir",
+            str(processed_dir),
+            "--inference-dir",
+            str(inference_dir),
+            "--pilot-dir",
+            str(pilot_dir),
+            "--out-dir",
+            str(out_dir),
+        ]
+    )
+    assert rc_mc == 0
+    sens_mc_df = pd.read_csv(sens_csv)
+    mc_rows = sens_mc_df[sens_mc_df["variant"] == "minimal_chat"]
+    assert set(mc_rows["stage"]) == {"base", "rlvr"}
+    assert set(mc_rows["contrast_name"]) == {"M1-M0", "raw_vs_minimal_chat"}
+    raw_vs_mc = mc_rows[mc_rows["contrast_name"] == "raw_vs_minimal_chat"]
+    assert len(raw_vs_mc) == 2
+    assert np.allclose(raw_vs_mc["mean_delta_ll"].to_numpy(), -0.02)
+
+    gate1_text = gate1_md.read_text(encoding="utf-8")
+    assert "raw_vs_minimal_chat" in gate1_text
+    assert "/home/" not in gate1_text
+    assert "/Users/" not in gate1_text
+
+
+def test_run_lme_cv_cli_geco_loto_and_suite_all(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import importlib.util
+
+    processed_dir = tmp_path / "data" / "processed"
+    inference_dir = tmp_path / "outputs" / "inference"
+    pilot_dir = tmp_path / "outputs" / "pilot" / "runs" / "minimal_chat" / "inference"
+    out_dir = tmp_path / "outputs" / "lme_cv"
+    custom_work_dir = tmp_path / "custom_runs"
+    processed_dir.mkdir(parents=True, exist_ok=True)
+
+    geco_texts, geco_inf, geco_rt = _make_multi_group_corpus(
+        "geco", "eye_tracking", n_passages=3, n_subjects=3
+    )
+    geco_texts.to_parquet(processed_dir / "geco_texts.parquet", index=False)
+    geco_rt.to_parquet(processed_dir / "geco_rt.parquet", index=False)
+
+    # Create 11 passages for meco_en to confirm LOTO uses n_groups=11 (> default 10 cap)
+    meco_texts, meco_inf, meco_rt = _make_multi_group_corpus(
+        "meco_en", "eye_tracking", n_passages=11, n_subjects=2
+    )
+    meco_texts.to_parquet(processed_dir / "meco_en_texts.parquet", index=False)
+    meco_rt.to_parquet(processed_dir / "meco_en_rt.parquet", index=False)
+
+    provo_texts, provo_inf, provo_rt = _make_multi_group_corpus(
+        "provo", "eye_tracking", n_passages=3, n_subjects=2
+    )
+    provo_texts.to_parquet(processed_dir / "provo_texts.parquet", index=False)
+    provo_rt.to_parquet(processed_dir / "provo_rt.parquet", index=False)
+
+    for stage in ("base", "rlvr"):
+        sdir = inference_dir / "olmo3_7b" / stage
+        sdir.mkdir(parents=True, exist_ok=True)
+        geco_inf.to_parquet(sdir / "geco.parquet", index=False)
+        meco_inf.to_parquet(sdir / "meco_en.parquet", index=False)
+        provo_inf.to_parquet(sdir / "provo.parquet", index=False)
+
+        pdir = pilot_dir / "olmo3_7b" / stage
+        pdir.mkdir(parents=True, exist_ok=True)
+        provo_inf.to_parquet(pdir / "provo.parquet", index=False)
+
+    seen_work_dirs: list[Path] = []
+    meco_primary_folds: set[int] = set()
+
+    def _fake_run_julia_batch(
+        frame_df: pd.DataFrame,
+        jobs: list[dict[str, object]],
+        work_dir: Path,
+        julia_bin: str = "julia",
+        force: bool = False,
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        del julia_bin, force
+        seen_work_dirs.append(work_dir)
+        if work_dir.name == "primary__meco_en__olmo3_7b__base__primary":
+            meco_primary_folds.update(int(j["test_fold"]) for j in jobs)  # type: ignore[arg-type]
+
+        res_rows: list[dict[str, object]] = []
+        obs_chunks: list[pd.DataFrame] = []
+        for job in jobs:
+            job_id = str(job["job_id"])
+            mcode = str(job["model_code"])
+            test_fold = int(job["test_fold"])  # type: ignore[arg-type]
+            te_rows = frame_df[frame_df["fold_id"] == test_fold]
+            base_ll = -4.0 if mcode.startswith("M0") else -3.8
+            ll_vals = np.full(len(te_rows), base_ll, dtype=np.float64) + 0.002 * (
+                te_rows["row_uid"].to_numpy(dtype=np.float64) % 3
+            )
+            obs_chunks.append(
+                pd.DataFrame(
+                    {
+                        "row_uid": te_rows["row_uid"].to_numpy(dtype=np.int64),
+                        "job_id": [job_id] * len(te_rows),
+                        "loglik": ll_vals,
+                    }
+                )
+            )
+            res_rows.append(
+                {
+                    "job_id": job_id,
+                    "fold_id": test_fold,
+                    "model_code": mcode,
+                    "cv_type": str(job["cv_type"]),
+                    "converged": True,
+                    "is_singular": False,
+                    "n_train": int(len(frame_df) - len(te_rows)),
+                    "n_test": int(len(te_rows)),
+                    "mean_loglik": float(np.mean(ll_vals)),
+                    "sum_loglik": float(np.sum(ll_vals)),
+                    "sigma_resid": 10.0,
+                    "sigma_unseen": 5.0,
+                    "variance_components": {},
+                    "fixed_effects": {},
+                    "elapsed_sec": 0.01,
+                    "error_msg": "",
+                }
+            )
+        return pd.DataFrame(res_rows), pd.concat(obs_chunks, ignore_index=True)
+
+    monkeypatch.setattr("posttrain_rt.lme_cv.run_julia_batch", _fake_run_julia_batch)
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_lme_cv.py"
+    spec = importlib.util.spec_from_file_location("run_lme_cv_script_all", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    rc = module.main(
+        [
+            "--suite",
+            "all",
+            "--corpora",
+            "geco",
+            "meco_en",
+            "provo",
+            "--family",
+            "olmo3_7b",
+            "--stage",
+            "base",
+            "--processed-dir",
+            str(processed_dir),
+            "--inference-dir",
+            str(inference_dir),
+            "--pilot-dir",
+            str(pilot_dir),
+            "--out-dir",
+            str(out_dir),
+            "--work-dir",
+            str(custom_work_dir),
+        ]
+    )
+    assert rc == 0
+    assert all(p.parent == custom_work_dir for p in seen_work_dirs)
+    assert len(meco_primary_folds) == 11
+    # Primary provo batch ran once and was reused for raw_vs_minimal_chat
+    assert sum(p.name == "primary__provo__olmo3_7b__base__primary" for p in seen_work_dirs) == 1
+
+    sens_df = pd.read_csv(out_dir / "summary_sensitivity.csv")
+    nwb = sens_df[sens_df["variant"] == "no_window_boundary"]
+    assert set(nwb["corpus"]) == {"geco"}
+    # Primary geco retains word 7 (window_boundary=True), so nwb has 3*3 = 9 fewer obs
+    prim_df = pd.read_csv(out_dir / "summary_primary.csv")
+    prim_geco_obs = int(prim_df.loc[prim_df["corpus"] == "geco", "n_obs"].iloc[0])
+    assert int(nwb["n_obs"].iloc[0]) == prim_geco_obs - 9
