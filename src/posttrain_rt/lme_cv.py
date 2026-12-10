@@ -1032,6 +1032,9 @@ def cluster_bootstrap_delta(
             "mean": observed_mean,
             "boot_ci_low": observed_mean,
             "boot_ci_high": observed_mean,
+            "boot_sd": 0.0,
+            "boot_ci90_low": observed_mean,
+            "boot_ci90_high": observed_mean,
         }
 
     rng = np.random.default_rng(seed)
@@ -1047,10 +1050,14 @@ def cluster_bootstrap_delta(
         pos += cur
 
     ci_low, ci_high = np.quantile(boot_means, [0.025, 0.975])
+    ci90_low, ci90_high = np.quantile(boot_means, [0.05, 0.95])
     return {
         "mean": observed_mean,
         "boot_ci_low": float(ci_low),
         "boot_ci_high": float(ci_high),
+        "boot_sd": float(np.std(boot_means, ddof=1)) if n_boot > 1 else float("nan"),
+        "boot_ci90_low": float(ci90_low),
+        "boot_ci90_high": float(ci90_high),
     }
 
 

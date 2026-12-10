@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
-from posttrain_rt.contrasts import Arm, confirmatory_test, sequential_contrasts
+from posttrain_rt.contrasts import (
+    Arm,
+    confirmatory_test,
+    discovery_estimate,
+    sequential_contrasts,
+)
 
 DISCOVERY_FAMILIES = ("olmo2_7b", "olmo3_7b")
-DISCOVERY_CORPORA = ("provo", "geco", "meco_en", "natural_stories")
+# Lock 1: discovery estimate uses eye-tracking corpora only (k = 6 family x corpus cells).
+DISCOVERY_CORPORA = ("provo", "geco", "meco_en")
+SEQUENTIAL_CORPORA = (*DISCOVERY_CORPORA, "natural_stories")
 CONFIRMATORY_ARMS = (
     Arm("a_olmo2_onestop", "olmo2_7b", ("onestop",)),
     Arm("b_olmo3_onestop", "olmo3_7b", ("onestop",)),
@@ -21,18 +29,24 @@ def main() -> None:
     parser.add_argument("--runs-root", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--mode", choices=("confirmatory", "discovery"), required=True)
+    parser.add_argument("--theta33", type=float, help="confirmatory: small-telescopes threshold")
+    parser.add_argument("--theta33-json", type=Path, help="confirmatory: discovery_theta33.json")
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if args.mode == "confirmatory":
-        confirmatory_test(args.runs_root, CONFIRMATORY_ARMS).to_csv(
+        if (args.theta33 is None) == (args.theta33_json is None):
+            parser.error("confirmatory needs exactly one of --theta33 / --theta33-json")
+        theta33 = args.theta33
+        if theta33 is None:
+            theta33 = float(json.loads(args.theta33_json.read_text())["theta33"])
+        confirmatory_test(args.runs_root, CONFIRMATORY_ARMS, theta33).to_csv(
             args.out_dir / "confirmatory_test.csv", index=False
         )
         return
-    arms = [Arm(f"disc_{f}", f, DISCOVERY_CORPORA) for f in DISCOVERY_FAMILIES]
-    confirmatory_test(args.runs_root, arms).to_csv(
-        args.out_dir / "discovery_estimate.csv", index=False
-    )
-    sequential_contrasts(args.runs_root, DISCOVERY_FAMILIES, DISCOVERY_CORPORA).to_csv(
+    table, info = discovery_estimate(args.runs_root, DISCOVERY_FAMILIES, DISCOVERY_CORPORA)
+    table.to_csv(args.out_dir / "discovery_estimate.csv", index=False)
+    (args.out_dir / "discovery_theta33.json").write_text(json.dumps(info, indent=2))
+    sequential_contrasts(args.runs_root, DISCOVERY_FAMILIES, SEQUENTIAL_CORPORA).to_csv(
         args.out_dir / "sequential_contrasts.csv", index=False
     )
 

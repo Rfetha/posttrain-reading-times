@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
-from scipy import stats
+from scipy import optimize, stats
 
 from posttrain_rt.config import StageName
 from posttrain_rt.lme_cv import (
@@ -19,18 +19,16 @@ from posttrain_rt.lme_cv import (
 )
 
 STAGES: tuple[StageName, ...] = ("base", "sft", "dpo", "rlvr")
-TOST_MARGIN_FRAC = 0.05
-# Sequential contrasts as stage weights; "pref" is the mean of DPO and RLVR.
-SEQUENTIAL_WEIGHTS: dict[str, dict[StageName, float]] = {
+# Why: Lock 1 fixes an absolute margin (5% of the mean discovery Base PPP of GECO/Provo),
+# smaller than the smallest significant discovery loss, so "neutral" stays apart from "harmful".
+TOST_DELTA = 0.13e-3
+SEQUENTIAL_NAMES = ("sft-base", "dpo-sft", "rlvr-dpo", "pref-sft")
+# Contrasts as stage weights; "pref" is the mean of DPO and RLVR.
+CONTRAST_WEIGHTS: dict[str, dict[StageName, float]] = {
     "sft-base": {"sft": 1.0, "base": -1.0},
     "dpo-sft": {"dpo": 1.0, "sft": -1.0},
     "rlvr-dpo": {"rlvr": 1.0, "dpo": -1.0},
     "pref-sft": {"dpo": 0.5, "rlvr": 0.5, "sft": -1.0},
-}
-
-
-SEQUENTIAL_WEIGHTS_ALL: dict[str, dict[StageName, float]] = {
-    **SEQUENTIAL_WEIGHTS,
     "pref-base": {"dpo": 0.5, "rlvr": 0.5, "base": -1.0},
 }
 
@@ -91,6 +89,9 @@ def stage_contrast(
         part = cells[name].rename(columns={"delta_ll": f"ll_{name}", "cluster": f"cl_{name}"})
         merged = part if merged is None else merged.merge(part, on="row_uid", how="inner")
     assert merged is not None
+    for n in names[1:]:
+        if not (merged[f"cl_{n}"] == merged[f"cl_{names[0]}"]).all():
+            raise ValueError(f"cluster labels disagree between stages {names[0]} and {n}")
     d = sum(weights[n] * merged[f"ll_{n}"].to_numpy(dtype=np.float64) for n in names)
     out = pd.DataFrame(
         {
@@ -103,73 +104,87 @@ def stage_contrast(
     return out
 
 
-def _cluster_se(d: np.ndarray, clusters: np.ndarray) -> float:
-    """Cluster-robust SE of the observation mean (ratio estimator, G/(G-1) correction)."""
-    _, inv = np.unique(clusters, return_inverse=True)
-    sums = np.bincount(inv, weights=d)
-    counts = np.bincount(inv).astype(np.float64)
-    g, n, mean = len(sums), float(len(d)), float(d.mean())
-    if g < 2:
-        return float("nan")
-    resid = sums - mean * counts
-    return float(np.sqrt(g / (g - 1) * np.sum(resid**2)) / n)
 
 
 def contrast_stats(
     d: pd.DataFrame,
-    base_ppp: float | None,
+    base_ppp: float | None = None,
     n_boot: int = 2000,
     n_perm: int = 5000,
     seed: int = 42,
 ) -> dict[str, float]:
-    """Mean contrast with 95% cluster bootstrap CI, 90% t CI (for TOST), SE and sign-flip p."""
+    """Mean contrast; 95%/90% cluster-bootstrap CIs, bootstrap SD as SE, sign-flip p."""
     vals = d["d"].to_numpy(dtype=np.float64)
     clusters = d["cluster"].to_numpy()
+    if len(np.unique(clusters)) < 2:
+        raise ValueError("contrast_stats needs at least 2 clusters")
     boot = cluster_bootstrap_delta(vals, clusters, n_boot=n_boot, seed=seed)
-    p_perm = cluster_permutation_pvalue(vals, clusters, n_perm=n_perm, seed=seed)
-    est = boot["mean"]
-    se = _cluster_se(vals, clusters)
-    n_clusters = len(np.unique(clusters))
-    half90 = float(stats.t.ppf(0.95, max(n_clusters - 1, 1))) * se
     return {
-        "estimate": est,
+        "estimate": boot["mean"],
         "ci_low": boot["boot_ci_low"],
         "ci_high": boot["boot_ci_high"],
-        "ci90_low": est - half90,
-        "ci90_high": est + half90,
-        "se": se,
-        "p_perm": p_perm,
-        "rel_to_base": est / base_ppp if base_ppp else float("nan"),
+        "ci90_low": boot["boot_ci90_low"],
+        "ci90_high": boot["boot_ci90_high"],
+        "se": boot["boot_sd"],
+        "p_perm": cluster_permutation_pvalue(vals, clusters, n_perm=n_perm, seed=seed),
+        "rel_to_base": boot["mean"] / base_ppp if base_ppp else float("nan"),
     }
 
 
+def _pm_tau2(y: np.ndarray, s2: np.ndarray) -> float:
+    """Paule-Mandel tau^2: solve Q*(tau2) = k - 1; 0 when Q*(0) <= k - 1."""
+    k = len(y)
+
+    def excess(tau2: float) -> float:
+        w = 1.0 / (s2 + tau2)
+        mu = np.sum(w * y) / np.sum(w)
+        return float(np.sum(w * (y - mu) ** 2)) - (k - 1)
+
+    if excess(0.0) <= 0.0:
+        return 0.0
+    hi = float(np.var(y)) + float(np.max(s2)) + 1e-12
+    while excess(hi) > 0.0:
+        hi *= 2.0
+    return float(optimize.brentq(excess, 0.0, hi, xtol=1e-14, rtol=1e-12))
+
+
+def meta_weights(ses: np.ndarray, tau2: float) -> np.ndarray:
+    """Normalised random-effects weights."""
+    w = 1.0 / (np.asarray(ses, dtype=np.float64) ** 2 + tau2)
+    return w / np.sum(w)
+
+
 def random_effects_meta(estimates: np.ndarray, ses: np.ndarray) -> dict[str, float]:
-    """DerSimonian-Laird tau^2 with Hartung-Knapp t-based CI and p."""
+    """Paule-Mandel tau^2; Hartung-Knapp CI/p (df = k-1, q* = max(1, q)); fixed effect alongside."""
     y = np.asarray(estimates, dtype=np.float64)
     s = np.asarray(ses, dtype=np.float64)
     k = len(y)
     if k < 2 or len(s) != k:
         raise ValueError("need >= 2 matching estimates and ses")
-    w = 1.0 / s**2
-    mu_fe = float(np.sum(w * y) / np.sum(w))
-    q = float(np.sum(w * (y - mu_fe) ** 2))
-    c = float(np.sum(w) - np.sum(w**2) / np.sum(w))
-    tau2 = max(0.0, (q - (k - 1)) / c)
+    if not (np.all(np.isfinite(y)) and np.all(np.isfinite(s)) and np.all(s > 0)):
+        raise ValueError("estimates must be finite and ses finite and > 0")
+    tau2 = _pm_tau2(y, s**2)
     ws = 1.0 / (s**2 + tau2)
     mu = float(np.sum(ws * y) / np.sum(ws))
-    se_hk = float(np.sqrt(np.sum(ws * (y - mu) ** 2) / ((k - 1) * np.sum(ws))))
+    q = float(np.sum(ws * (y - mu) ** 2)) / (k - 1)
+    se = float(np.sqrt(max(1.0, q) / np.sum(ws)))
     tcrit = float(stats.t.ppf(0.975, k - 1))
-    if se_hk == 0.0:
-        p = 1.0 if mu == 0.0 else 0.0
-    else:
-        p = float(2 * stats.t.sf(abs(mu / se_hk), k - 1))
+    w = 1.0 / s**2
+    mu_fe = float(np.sum(w * y) / np.sum(w))
+    se_fe = float(1.0 / np.sqrt(np.sum(w)))
+    q_fe = float(np.sum(w * (y - mu_fe) ** 2))
+    z = float(stats.norm.ppf(0.975))
     return {
         "estimate": mu,
-        "ci_low": mu - tcrit * se_hk,
-        "ci_high": mu + tcrit * se_hk,
-        "p": p,
+        "se": se,
+        "ci_low": mu - tcrit * se,
+        "ci_high": mu + tcrit * se,
+        "p": float(2 * stats.t.sf(abs(mu / se), k - 1)),
         "tau2": tau2,
-        "i2": max(0.0, (q - (k - 1)) / q) if q > 0 else 0.0,
+        "i2": max(0.0, (q_fe - (k - 1)) / q_fe) if q_fe > 0 else 0.0,
+        "fe_estimate": mu_fe,
+        "fe_ci_low": mu_fe - z * se_fe,
+        "fe_ci_high": mu_fe + z * se_fe,
     }
 
 
@@ -185,8 +200,30 @@ def holm(pvalues: Sequence[float]) -> list[float]:
     return adj
 
 
-def tost_neutral(ci90_low: float, ci90_high: float, margin: float) -> bool:
-    return bool(ci90_low > -margin and ci90_high < margin)
+def tost_class(
+    ci90_low: float,
+    ci90_high: float,
+    ci95_low: float,
+    ci95_high: float,
+    delta: float = TOST_DELTA,
+) -> str:
+    """neutral: 90% CI inside (-delta, delta); not_neutral: 95% CI excludes 0; else inconclusive."""
+    if ci90_low > -delta and ci90_high < delta:
+        return "neutral"
+    if ci95_low > 0 or ci95_high < 0:
+        return "not_neutral"
+    return "inconclusive"
+
+
+def arm_outcome(estimate: float, ci_low: float, p_holm: float, theta33: float) -> str:
+    """H-R1 outcome for C = mean(DPO, RLVR) - SFT (loss L = -C)."""
+    if np.isnan(p_holm):
+        return "descriptive_only"
+    if p_holm < 0.05:
+        return "replicated" if estimate < 0 else "not_replicated_reverse"
+    if ci_low > -theta33:
+        return "not_replicated"
+    return "inconclusive"
 
 
 def _load_stages(runs_root: Path, family: str, corpus: str) -> dict[StageName, pd.DataFrame]:
@@ -197,11 +234,11 @@ def _corpus_contrasts(
     cells: Mapping[StageName, pd.DataFrame], names: Sequence[str], **kw: int
 ) -> dict[str, dict[str, float]]:
     """Stats of named contrasts on the rows common to all four stages."""
-    base_ppp = float(cells["base"]["delta_ll"].mean())
+    zero: dict[StageName, float] = {s: 0.0 for s in STAGES}
+    base_ppp = float(stage_contrast(cells, zero | {"base": 1.0})["d"].mean())
     out: dict[str, dict[str, float]] = {}
     for name in names:
-        w = {s: SEQUENTIAL_WEIGHTS_ALL[name].get(s, 0.0) for s in STAGES}
-        d = stage_contrast(cells, w)
+        d = stage_contrast(cells, zero | CONTRAST_WEIGHTS[name])
         st = contrast_stats(d, base_ppp, **kw)
         st.update(
             n_obs=float(len(d)),
@@ -213,18 +250,33 @@ def _corpus_contrasts(
     return out
 
 
+_NAN = float("nan")
+
+
 def _pool(per_corpus: Sequence[dict[str, float]]) -> dict[str, float]:
-    """Single corpus: pass through; several: random-effects meta."""
+    """Single corpus: pass through its bootstrap result; several: random-effects meta."""
     if len(per_corpus) == 1:
         s = per_corpus[0]
-        return {k: s[k] for k in ("estimate", "ci_low", "ci_high")} | {"p": s["p_perm"]}
+        return {
+            "estimate": s["estimate"],
+            "ci_low": s["ci_low"],
+            "ci_high": s["ci_high"],
+            "se": s["se"],
+            "p": s["p_perm"],
+            "tau2": _NAN,
+            "fe_estimate": _NAN,
+            "fe_ci_low": _NAN,
+            "fe_ci_high": _NAN,
+        }
     return random_effects_meta(
         np.array([s["estimate"] for s in per_corpus]), np.array([s["se"] for s in per_corpus])
     )
 
 
-def confirmatory_test(runs_root: Path, arms: Sequence[Arm], **kw: int) -> pd.DataFrame:
-    """One row per arm: pref-sft contrast (meta-pooled over corpora), Holm over arms."""
+def confirmatory_test(
+    runs_root: Path, arms: Sequence[Arm], theta33: float, **kw: int
+) -> pd.DataFrame:
+    """One row per arm (Lock 1): C = pref-sft, Holm over arms that have a p, H-R1/2/3 outputs."""
     names = ("pref-sft", "pref-base", "sft-base")
     rows: list[dict[str, object]] = []
     for arm in arms:
@@ -235,15 +287,16 @@ def confirmatory_test(runs_root: Path, arms: Sequence[Arm], **kw: int) -> pd.Dat
         main = _pool([p["pref-sft"] for p in per])
         pref_base = _pool([p["pref-base"] for p in per])
         sft_base = _pool([p["sft-base"] for p in per])
-        base_ppp = float(np.mean([p["pref-sft"]["base_ppp"] for p in per]))
+        # Relative loss L / PPP_Base per corpus, combined with the same random-effects weights.
+        rel = np.array([-p["pref-sft"]["estimate"] / p["pref-sft"]["base_ppp"] for p in per])
         if len(per) > 1:
-            # Pooled 90% CI: rescale the HK 95% half-width by the t quantile ratio.
-            df = len(per) - 1
-            half = (sft_base["ci_high"] - sft_base["ci_low"]) / 2
-            half *= float(stats.t.ppf(0.95, df) / stats.t.ppf(0.975, df))
-            lo90, hi90 = sft_base["estimate"] - half, sft_base["estimate"] + half
+            w = meta_weights(np.array([p["pref-sft"]["se"] for p in per]), main["tau2"])
         else:
-            lo90, hi90 = per[0]["sft-base"]["ci90_low"], per[0]["sft-base"]["ci90_high"]
+            w = np.ones(1)
+        tost = ";".join(
+            f"{c}:{tost_class(s['ci90_low'], s['ci90_high'], s['ci_low'], s['ci_high'])}"
+            for c, s in zip(arm.corpora, (p["sft-base"] for p in per), strict=True)
+        )
         rows.append(
             {
                 "arm": arm.name,
@@ -252,19 +305,59 @@ def confirmatory_test(runs_root: Path, arms: Sequence[Arm], **kw: int) -> pd.Dat
                 "estimate": main["estimate"],
                 "ci_low": main["ci_low"],
                 "ci_high": main["ci_high"],
-                "p": main["p"],
+                "se": main["se"],
+                "p": _NAN if 1 < len(per) < 3 else main["p"],
+                "tau2": main["tau2"],
+                "fe_estimate": main["fe_estimate"],
+                "fe_ci_low": main["fe_ci_low"],
+                "fe_ci_high": main["fe_ci_high"],
                 "pref_minus_base": pref_base["estimate"],
+                "pref_base_ci_low": pref_base["ci_low"],
+                "pref_base_ci_high": pref_base["ci_high"],
                 "sft_minus_base": sft_base["estimate"],
-                "sft_neutral_tost": tost_neutral(lo90, hi90, TOST_MARGIN_FRAC * abs(base_ppp)),
-                "rel_loss_pct": 100.0 * pref_base["estimate"] / base_ppp,
+                "sft_tost": tost,
+                "rel_loss_pct": 100.0 * float(np.sum(w * rel)),
+                "mde80": 2.8 * main["se"],
                 "n_obs": int(sum(p["pref-sft"]["n_obs"] for p in per)),
                 "n_clusters": int(sum(p["pref-sft"]["n_clusters"] for p in per)),
                 "n_dropped_rows": int(sum(p["pref-sft"]["n_dropped_rows"] for p in per)),
             }
         )
     out = pd.DataFrame(rows)
-    out.insert(out.columns.get_loc("p") + 1, "p_holm", holm(out["p"].tolist()))
+    adj = np.full(len(out), _NAN)
+    ok = out["p"].notna().to_numpy()
+    if ok.any():
+        adj[ok] = holm(out.loc[ok, "p"].tolist())
+    out.insert(out.columns.get_loc("p") + 1, "p_holm", adj)
+    out["outcome"] = [
+        arm_outcome(r.estimate, r.ci_low, r.p_holm, theta33) for r in out.itertuples()
+    ]
     return out
+
+
+def discovery_estimate(
+    runs_root: Path, families: Sequence[str], corpora: Sequence[str], **kw: int
+) -> tuple[pd.DataFrame, dict[str, float]]:
+    """C per family x corpus, k-cell random-effects meta, theta33 = 1.52 * SE(meta)."""
+    cells: list[dict[str, float]] = []
+    rows: list[dict[str, object]] = []
+    for family in families:
+        for corpus in corpora:
+            stage_files = _load_stages(runs_root, family, corpus)
+            st = _corpus_contrasts(stage_files, ("pref-sft",), **kw)["pref-sft"]
+            cells.append(st)
+            rows.append({"family": family, "corpus": corpus, **st})
+    meta = random_effects_meta(
+        np.array([c["estimate"] for c in cells]), np.array([c["se"] for c in cells])
+    )
+    rows.append({"family": "meta", "corpus": f"k={len(cells)}", **meta})
+    info = {
+        "theta33": 1.52 * meta["se"],
+        "se": meta["se"],
+        "estimate": meta["estimate"],
+        "k": float(len(cells)),
+    }
+    return pd.DataFrame(rows), info
 
 
 def sequential_contrasts(
@@ -274,9 +367,7 @@ def sequential_contrasts(
     rows: list[dict[str, object]] = []
     for family in families:
         for corpus in corpora:
-            res = _corpus_contrasts(
-                _load_stages(runs_root, family, corpus), tuple(SEQUENTIAL_WEIGHTS), **kw
-            )
-            for name, st in res.items():
+            cells = _load_stages(runs_root, family, corpus)
+            for name, st in _corpus_contrasts(cells, SEQUENTIAL_NAMES, **kw).items():
                 rows.append({"corpus": corpus, "family": family, "contrast": name, **st})
     return pd.DataFrame(rows)
