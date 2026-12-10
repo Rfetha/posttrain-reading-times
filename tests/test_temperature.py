@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from posttrain_rt.config import T_GRID, temp_col_suffix
+from posttrain_rt.config import T_GRID, CheckpointSpec, temp_col_suffix
 from posttrain_rt.lme_cv import ComparisonResult, ModelingConfig
 from posttrain_rt.temperature import (
     NESTED_TSTAR_COLUMNS,
+    TAIL_HIGH_GRID,
+    TAIL_LOW_GRID,
     TEQ_EQUAL_PPL_COLUMNS,
     VAL_LOGITS_CALIBRATION_COLUMNS,
     build_h3_matrix_report,
@@ -868,3 +871,392 @@ def test_build_h3_matrix_report_classifications(tmp_path: Path) -> None:
     assert "M1_pmean" in report_text
     assert "/home/" not in report_text
     assert "/Users/" not in report_text
+
+
+def test_run_temperature_cli_boundary_without_and_with_tail_scan(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    import importlib.util
+    import logging
+
+    processed_dir = tmp_path / "data" / "processed"
+    outputs_dir = tmp_path / "outputs"
+    work_dir = tmp_path / "work_temp"
+    processed_dir.mkdir(parents=True, exist_ok=True)
+
+    # Build a synthetic corpus where base=1.00, sft=1.50, dpo=1.80, rlvr=2.90 (hits 2.50 on Wave 1).
+    texts_df, full_inf_template, rt_df = _make_synthetic_t_grid_corpus(
+        corpus="provo",
+        n_passages=6,
+        n_subjects=4,
+        n_words=10,
+        temps=(*T_GRID, *TAIL_HIGH_GRID),
+        optimal_temp=2.90,
+        seed=41,
+    )
+    texts_df.to_parquet(processed_dir / "provo_texts.parquet", index=False)
+    rt_df.to_parquet(processed_dir / "provo_rt.parquet", index=False)
+
+    # Reference optimal surprisal that generated rt_df.
+    opt_surp = full_inf_template["surprisal_t2_90"].to_numpy(dtype=np.float64)
+    rng = np.random.default_rng(77)
+
+    def _build_stage_inf(opt_t: float, temps: Sequence[float]) -> pd.DataFrame:
+        df = full_inf_template.loc[
+            :,
+            [
+                "corpus",
+                "text_id",
+                "word_id",
+                "word",
+                "n_subtokens",
+                "punctuation_merged",
+                "window_boundary",
+            ],
+        ].copy()
+        for t in temps:
+            suf = temp_col_suffix(t)
+            dist = abs(float(t) - opt_t)
+            if dist <= 1e-9:
+                vals = opt_surp
+            elif opt_t > 2.50 and abs(float(t) - 2.50) <= 1e-9:
+                # Best available on Wave 1 grid [0.50, 2.50] when true optimum is 2.90.
+                vals = np.maximum(0.05, opt_surp + rng.normal(0.0, 0.05, size=len(opt_surp)))
+            else:
+                noise = rng.normal(0.0, 3.5 * max(0.35, dist), size=len(opt_surp))
+                vals = np.maximum(0.05, opt_surp * (1.0 + 0.25 * (float(t) - opt_t)) + noise)
+            df[f"surprisal_{suf}"] = vals
+            df[f"entropy_first_{suf}"] = 2.0 + 0.5 * float(t)
+            df[f"entropy_mean_{suf}"] = 2.0 + 0.5 * float(t)
+        return df
+
+    stage_opt_temps = {"base": 1.00, "sft": 1.50, "dpo": 1.80, "rlvr": 2.90}
+    tail_source_by_stage: dict[str, pd.DataFrame] = {}
+    for stage, opt_t in stage_opt_temps.items():
+        inf_dir = outputs_dir / "inference" / "olmo2_7b" / stage
+        inf_dir.mkdir(parents=True, exist_ok=True)
+        wave1_inf = _build_stage_inf(opt_t, T_GRID)
+        wave1_inf.to_parquet(inf_dir / "provo.parquet", index=False)
+        tail_source_by_stage[stage] = _build_stage_inf(opt_t, TAIL_HIGH_GRID)
+
+    # Build val_logits.npz where ONLY rlvr/base need high tail scan (teq_high_base ~ 2.66).
+    q_by_stage = {
+        "base": (1.00, 0.66),
+        "sft": (1.05, 0.60),
+        "dpo": (1.08, 0.58),
+        "rlvr": (1.10, 0.49),
+    }
+    for stage, (t_opt, q_top) in q_by_stage.items():
+        val_path = outputs_dir / "validation_logits" / "olmo2_7b" / stage / "val_logits.npz"
+        _write_synthetic_val_npz(val_path, t_opt=t_opt, q_top=q_top)
+
+    def _fake_run_julia_batch(
+        frame_df: pd.DataFrame,
+        jobs: list[dict[str, object]],
+        batch_work_dir: Path,
+        julia_bin: str = "julia",
+        force: bool = False,
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        del julia_bin, force
+        name = batch_work_dir.name
+        is_base = "__base__" in name
+        is_tstar = name.startswith("nested_tstar")
+        res_rows: list[dict[str, object]] = []
+        obs_chunks: list[pd.DataFrame] = []
+        for job in jobs:
+            jid = str(job["job_id"])
+            mcode = str(job["model_code"])
+            tf = int(job["test_fold"])  # type: ignore[arg-type]
+            te = frame_df[frame_df["fold_id"] == tf]
+            base_ll = -4.50
+            if mcode in ("M1", "M1_pmean"):
+                bonus = 0.20 if is_base else (0.17 if is_tstar else 0.10)
+                ll_val = base_ll + bonus
+            else:
+                ll_val = base_ll
+            ll_arr = np.full(len(te), ll_val, dtype=np.float64) + 0.002 * (
+                te["row_uid"].to_numpy(dtype=np.float64) % 3
+            )
+            obs_chunks.append(
+                pd.DataFrame(
+                    {
+                        "row_uid": te["row_uid"].to_numpy(dtype=np.int64),
+                        "job_id": [jid] * len(te),
+                        "loglik": ll_arr,
+                    }
+                )
+            )
+            res_rows.append(
+                {
+                    "job_id": jid,
+                    "fold_id": tf,
+                    "model_code": mcode,
+                    "cv_type": str(job["cv_type"]),
+                    "converged": True,
+                    "is_singular": False,
+                    "n_train": int(len(frame_df) - len(te)),
+                    "n_test": int(len(te)),
+                    "mean_loglik": float(np.mean(ll_arr)),
+                    "sum_loglik": float(np.sum(ll_arr)),
+                    "sigma_resid": 10.0,
+                    "sigma_unseen": 5.0,
+                    "variance_components": {},
+                    "fixed_effects": {},
+                    "elapsed_sec": 0.01,
+                    "error_msg": "",
+                }
+            )
+        return pd.DataFrame(res_rows), pd.concat(obs_chunks, ignore_index=True)
+
+    tail_calls: list[list[tuple[str, str, str, str, tuple[float, ...]]]] = []
+
+    def _fake_run_modal_tail_scan(
+        targets: list[tuple[CheckpointSpec, str, str, tuple[float, ...]]],
+        processed_root: Path,
+        outputs_root: Path,
+        gpu: str = "auto",
+        force: bool = False,
+    ) -> list[Path]:
+        del processed_root, gpu, force
+        call_summary: list[tuple[str, str, str, str, tuple[float, ...]]] = []
+        produced: list[Path] = []
+        for spec_obj, corpus_name, side, t_grid in targets:
+            fam = str(spec_obj.family)
+            stg = str(spec_obj.stage)
+            call_summary.append((fam, stg, corpus_name, side, tuple(t_grid)))
+            tail_dir = outputs_root / "temperature" / "tail_scans" / fam / stg
+            tail_dir.mkdir(parents=True, exist_ok=True)
+            out_pq = tail_dir / f"{corpus_name}_{side}.parquet"
+            src_df = tail_source_by_stage[stg]
+            src_df.to_parquet(out_pq, index=False)
+            produced.append(out_pq)
+        tail_calls.append(call_summary)
+        return produced
+
+    monkeypatch.setattr("posttrain_rt.temperature.run_julia_batch", _fake_run_julia_batch)
+    monkeypatch.setattr("posttrain_rt.modal_runner.run_modal_tail_scan", _fake_run_modal_tail_scan)
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_temperature.py"
+    spec = importlib.util.spec_from_file_location("run_temperature_script", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    # 1. Without --run-tail-scan: logs warning, sets needs_tail_scan=True, used_tail_scan=False
+    caplog.clear()
+    with caplog.at_level(logging.WARNING):
+        rc1 = module.main(
+            [
+                "--corpora",
+                "provo",
+                "--family",
+                "olmo2_7b",
+                "--processed-dir",
+                str(processed_dir),
+                "--outputs-dir",
+                str(outputs_dir),
+                "--work-dir",
+                str(work_dir),
+            ]
+        )
+    assert rc1 == 0
+    assert len(tail_calls) == 0
+    assert any(rec.levelno >= logging.WARNING for rec in caplog.records)
+
+    temp_out = outputs_dir / "temperature"
+    nested_df_1 = pd.read_csv(temp_out / "nested_tstar_results.csv")
+    calib_df_1 = pd.read_csv(temp_out / "val_logits_calibration.csv")
+    teq_df_1 = pd.read_csv(temp_out / "teq_equal_ppl_results.csv")
+    report_path = temp_out / "h3_matrix_report.md"
+
+    assert tuple(nested_df_1.columns) == NESTED_TSTAR_COLUMNS
+    assert tuple(calib_df_1.columns) == VAL_LOGITS_CALIBRATION_COLUMNS
+    assert tuple(teq_df_1.columns) == TEQ_EQUAL_PPL_COLUMNS
+    assert report_path.is_file()
+    assert not (nested_df_1["used_tail_scan"].astype(bool)).any()
+
+    rlvr_1 = nested_df_1[nested_df_1["stage"] == "rlvr"].iloc[0]
+    assert rlvr_1["boundary_hit"] == "high"
+    assert bool(rlvr_1["needs_tail_scan"]) is True
+    assert bool(rlvr_1["used_tail_scan"]) is False
+    assert np.isclose(float(rlvr_1["median_tstar"]), 2.50)
+
+    # 2. With --run-tail-scan: calls run_modal_tail_scan ONLY for boundary/out-of-range targets,
+    #    merges tail scan columns, re-runs targeted nested-CV, and sets used_tail_scan=True.
+    rc2 = module.main(
+        [
+            "--corpora",
+            "provo",
+            "--family",
+            "olmo2_7b",
+            "--run-tail-scan",
+            "--gpu",
+            "L4",
+            "--processed-dir",
+            str(processed_dir),
+            "--outputs-dir",
+            str(outputs_dir),
+            "--work-dir",
+            str(work_dir),
+            "--force",
+        ]
+    )
+    assert rc2 == 0
+    assert len(tail_calls) == 1
+    called_targets = {(fam, stg, corp, side) for fam, stg, corp, side, _ in tail_calls[0]}
+    assert called_targets == {
+        ("olmo2_7b", "base", "provo", "high"),
+        ("olmo2_7b", "rlvr", "provo", "high"),
+    }
+    for _, _, _, side, grid in tail_calls[0]:
+        assert side == "high"
+        assert grid == TAIL_HIGH_GRID
+    assert TAIL_LOW_GRID == (0.2, 0.3, 0.4)
+
+    nested_df_2 = pd.read_csv(temp_out / "nested_tstar_results.csv")
+    teq_df_2 = pd.read_csv(temp_out / "teq_equal_ppl_results.csv")
+
+    rlvr_2 = nested_df_2[nested_df_2["stage"] == "rlvr"].iloc[0]
+    assert bool(rlvr_2["used_tail_scan"]) is True
+    assert rlvr_2["boundary_hit"] == "none"
+    assert np.isclose(float(rlvr_2["median_tstar"]), 2.90)
+
+    for non_target_stage in ("sft", "dpo"):
+        row_nt = nested_df_2[nested_df_2["stage"] == non_target_stage].iloc[0]
+        assert bool(row_nt["used_tail_scan"]) is False
+
+    rlvr_pair = teq_df_2[
+        (teq_df_2["comparison_type"] == "pairwise_teq")
+        & (teq_df_2["arm"] == "high")
+        & (teq_df_2["target_stage"] == "rlvr")
+        & (teq_df_2["model_code"] == "M1")
+    ].iloc[0]
+    assert float(rlvr_pair["temp_used"]) > 2.50
+
+    report_text = report_path.read_text(encoding="utf-8")
+    assert "/home/" not in report_text
+    assert "/Users/" not in report_text
+
+
+def test_run_temperature_cli_no_targets_skips_tail_scan(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import importlib.util
+
+    processed_dir = tmp_path / "data" / "processed"
+    outputs_dir = tmp_path / "outputs"
+    processed_dir.mkdir(parents=True, exist_ok=True)
+
+    texts_df, inf_template, rt_df = _make_synthetic_t_grid_corpus(
+        corpus="provo",
+        n_passages=5,
+        n_subjects=3,
+        n_words=10,
+        temps=T_GRID,
+        optimal_temp=1.50,
+        seed=99,
+    )
+    texts_df.to_parquet(processed_dir / "provo_texts.parquet", index=False)
+    rt_df.to_parquet(processed_dir / "provo_rt.parquet", index=False)
+
+    for stage in ("base", "sft", "dpo", "rlvr"):
+        inf_dir = outputs_dir / "inference" / "olmo2_7b" / stage
+        inf_dir.mkdir(parents=True, exist_ok=True)
+        inf_template.to_parquet(inf_dir / "provo.parquet", index=False)
+
+    q_by_stage = {
+        "base": (1.00, 0.66),
+        "sft": (1.05, 0.60),
+        "dpo": (1.08, 0.58),
+        "rlvr": (1.10, 0.54),
+    }
+    for stage, (t_opt, q_top) in q_by_stage.items():
+        val_path = outputs_dir / "validation_logits" / "olmo2_7b" / stage / "val_logits.npz"
+        _write_synthetic_val_npz(val_path, t_opt=t_opt, q_top=q_top)
+
+    def _fake_run_julia_batch(
+        frame_df: pd.DataFrame,
+        jobs: list[dict[str, object]],
+        batch_work_dir: Path,
+        julia_bin: str = "julia",
+        force: bool = False,
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        del batch_work_dir, julia_bin, force
+        res_rows: list[dict[str, object]] = []
+        obs_chunks: list[pd.DataFrame] = []
+        for job in jobs:
+            jid = str(job["job_id"])
+            mcode = str(job["model_code"])
+            tf = int(job["test_fold"])  # type: ignore[arg-type]
+            te = frame_df[frame_df["fold_id"] == tf]
+            ll_val = -4.50 + (0.15 if mcode in ("M1", "M1_pmean") else 0.0)
+            ll_arr = np.full(len(te), ll_val, dtype=np.float64)
+            obs_chunks.append(
+                pd.DataFrame(
+                    {
+                        "row_uid": te["row_uid"].to_numpy(dtype=np.int64),
+                        "job_id": [jid] * len(te),
+                        "loglik": ll_arr,
+                    }
+                )
+            )
+            res_rows.append(
+                {
+                    "job_id": jid,
+                    "fold_id": tf,
+                    "model_code": mcode,
+                    "cv_type": str(job["cv_type"]),
+                    "converged": True,
+                    "is_singular": False,
+                    "n_train": int(len(frame_df) - len(te)),
+                    "n_test": int(len(te)),
+                    "mean_loglik": float(np.mean(ll_arr)),
+                    "sum_loglik": float(np.sum(ll_arr)),
+                    "sigma_resid": 10.0,
+                    "sigma_unseen": 5.0,
+                    "variance_components": {},
+                    "fixed_effects": {},
+                    "elapsed_sec": 0.01,
+                    "error_msg": "",
+                }
+            )
+        return pd.DataFrame(res_rows), pd.concat(obs_chunks, ignore_index=True)
+
+    tail_called = 0
+
+    def _fake_run_modal_tail_scan(*args: object, **kwargs: object) -> list[Path]:
+        nonlocal tail_called
+        del args, kwargs
+        tail_called += 1
+        return []
+
+    monkeypatch.setattr("posttrain_rt.temperature.run_julia_batch", _fake_run_julia_batch)
+    monkeypatch.setattr("posttrain_rt.modal_runner.run_modal_tail_scan", _fake_run_modal_tail_scan)
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "run_temperature.py"
+    spec = importlib.util.spec_from_file_location("run_temperature_script_notarget", script_path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    rc = module.main(
+        [
+            "--corpora",
+            "provo",
+            "--family",
+            "olmo2_7b",
+            "--run-tail-scan",
+            "--processed-dir",
+            str(processed_dir),
+            "--outputs-dir",
+            str(outputs_dir),
+        ]
+    )
+    assert rc == 0
+    assert tail_called == 0
+    nested_df = pd.read_csv(outputs_dir / "temperature" / "nested_tstar_results.csv")
+    assert not (nested_df["needs_tail_scan"].astype(bool)).any()
+    assert not (nested_df["used_tail_scan"].astype(bool)).any()
