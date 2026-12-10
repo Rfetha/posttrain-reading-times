@@ -529,11 +529,14 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
   - Kollar:
     - (a) `olmo2_7b` × onestop;
     - (b) `olmo3_7b` × onestop;
-    - (c) `tulu3_8b` × {provo, geco, meco_en, onestop}: korpus tahminleri rastgele etkili meta-analizle birleştirilir (DerSimonian–Laird τ², Hartung–Knapp GA).
+    - (c) `tulu3_8b` × {provo, geco, meco_en, onestop}: korpus tahminleri rastgele etkili meta-analizle birleştirilir (Kilit 1, `a7fce07`): Paule–Mandel τ², Hartung–Knapp GA/p ($df = k-1$, $q^* = \max(1, q)$), sabit etki duyarlılığı; $k < 3$ → yalnız betimsel.
   - Test iki yönlü, α = .05; 3 kol arasında Holm.
   - Eş koşullar:
     - ort(DPO, RLVR) − Base < 0;
-    - SFT − Base için TOST: %90 GA tamamen ±0.05 × Base PPP içindeyse "nötr".
+    - SFT − Base için TOST, **mutlak** sınır $\Delta = 0.13 \times 10^{-3}$: %90 GA ⊂ ±Δ → `neutral`; %95 GA 0'ı dışlar → `not_neutral`; aksi `inconclusive`.
+  - Kol sonucu üç sınıflı (`replicated` / `not_replicated` / `inconclusive`): replicated = $C<0$ ve Holm-$p<.05$; not_replicated = kayıp $L=-C$'nin %95 GA üst sınırı $< \theta_{33}$ ya da anlamlı $C>0$; $\theta_{33} = 1.52 \times SE_{\text{keşif}}$ (keşif $C$ meta-tahmininin SE'si, OLMo-2/3 × provo/geco/meco_en, $k=6$).
+  - Kol başına %80 güçte saptanabilir en küçük kayıp: $2.8 \times SE$.
+  - Göreli kayıp korpus başına $L/\text{PPP}_{\text{Base}}$; kol (c)'de aynı meta ağırlıklarıyla birleştirilir; Base PPP ortak satırlarda hesaplanır.
   - Keşif verisindeki aynı kontrast "keşif tahmini" olarak ayrıca hesaplanır ve doğrulayıcı teste katılmaz.
 - **OneStop.**
   - Kapsam: Ordinary Reading (180 okur), yalnız ilk okuma.
@@ -570,7 +573,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 
 **Dosyalar:** `docs/research-plan.md` §4.3 madde 1'e "Kilit 1 (YYYY-MM-DD)" alt başlığı eklenir.
 
-- [ ] **Adım 1: Kilit metnini yaz.** Üç bölüm içerir:
+- [x] **Adım 1: Kilit metnini yaz.** Üç bölüm içerir:
   - **Hipotez.**
     - H-R1: Her kolda ort(DPO, RLVR) − SFT < 0 (göz takibi `first_pass` PPP).
     - H-R2 (eş koşul): ort(DPO, RLVR) − Base < 0.
@@ -583,8 +586,8 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
     - İkincil: göreli kayıp (% Base PPP) ve keşif %95 GA'sıyla örtüşme.
     - 2×2 karar matrisi (§4.3 madde 2).
     - "Sonuç ne çıkarsa çıksın ayrı katman olarak raporlanır" cümlesi.
-- [ ] **Adım 2: F'ye göster, onay al.** Doğrula: `outputs/replication/lme_cv/` yok; `outputs/replication/` altında hiçbir PPP dosyası yok.
-- [ ] **Adım 3: Commit.** Yalnız bu değişiklik girer. Mesaj: `docs(research-plan): lock replication hypothesis 1 before any replication data (YYYY-MM-DD)`.
+- [x] **Adım 2: F'ye göster, onay al.** Doğrula: `outputs/replication/lme_cv/` yok; `outputs/replication/` altında hiçbir PPP dosyası yok.
+- [x] **Adım 3: Commit.** (`a7fce07`) Yalnız bu değişiklik girer. Mesaj: `docs(research-plan): lock replication hypothesis 1 before any replication data (YYYY-MM-DD)`.
 
 ### Görev 12: Doğrulayıcı Test, Meta-Tahmin ve Ardışık Aşama Kontrastları (`contrasts.py`)
 
