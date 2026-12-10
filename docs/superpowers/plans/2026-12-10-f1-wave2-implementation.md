@@ -19,7 +19,7 @@
 >    `OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 nice -n 10 taskset -c 0-7 ~/code/global_venv/bin/python scripts/run_temperature.py --julia-bin ~/.juliaup/bin/julia >> SDD/logs/temperature.log 2>&1`
 >    Yanında RAM bekçisini de başlat (MemAvailable < 800 MB → durdur). Mevcut run dizinlerinin atlanıp atlanmadığını ilk dakikada logdan doğrula. `--force` verme.
 >
-> **Görev 15 Modal çıkarımı park öncesi tamamlandı (10 Ara, 18:5x):** 28 Parquet + 4 `val_logits.npz` `outputs/replication/` altında; 28 manifest SHA'sı dosyalarla eşleşiyor; Wave 1'in 40 çıktı dosyasının (`outputs/inference`, `outputs/validation_logits`) SHA'sı değişmedi. Görev 15 Adım 4'te kalan: satır sayıları, Tülu PPL tanısı ve özel token notunun dokümanlara işlenmesi.
+> **Görev 15 Modal çıkarımı park öncesi tamamlandı (10 Ara, 18:5x):** 28 Parquet + 4 `val_logits.npz` `outputs/replication/` altında; 28 manifest SHA'sı dosyalarla eşleşiyor; Wave 1'in 40 çıktı dosyasının (`outputs/inference`, `outputs/validation_logits`) SHA'sı değişmedi. Görev 15 Adım 4 de tamamlandı (satır sayıları, PPL tanısı, özel token notu).
 >
 > **Açık karar ve kontrol.**
 > - Özel token (128256–128263) ölçütü: **F kararı (10 Ara)** → token başına **ortalama** < 1e-5 uygulanır. Tülu SFT ortalaması 4,1e-6.
@@ -29,7 +29,7 @@
 >
 > **İlk devam adımı.**
 > 1. Sıcaklık koşusunu ve bekçiyi yeniden başlat.
-> 2. (Modal tamam.) Görev 15 Adım 4'ün kalanını yap: satır sayıları, Tülu PPL tanısı; F'nin özel token kararını notlara işle.
+> 2. (Görev 15 tamam.)
 > 4. Sıcaklık bitince Görev 10 Adım 3'ü yap: 4 dosya + `needs_tail_scan`. True çıkarsa DUR ve sor.
 > 5. Dokümanları H3 sonucuyla güncelle.
 > 6. Görev 12 Adım 6: keşif tahmini + θ₃₃, tarihli ek satır olarak Kilit 1'e eklenir.
@@ -772,13 +772,14 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
     - `tulu3_8b` × 4 × {provo, geco, meco_en, natural_stories, onestop}, val logits dahil;
     - OLMo × 4 × onestop, `--no-val-logits` ile.
   - Wave 1 Modal sürelerinden GPU saatini ve maliyeti tahmin et; F'ye sor. **Onay yoksa dur.**
-- [ ] **Adım 2: Tülu çıkarımını koş.** Komut: `run_inference.py --backend modal --gpu auto --prompt-mode raw --family tulu3_8b --corpora provo geco meco_en natural_stories onestop --outputs-dir outputs/replication`
-- [ ] **Adım 3: OLMo × OneStop çıkarımını koş.** Komut: `run_inference.py --backend modal --gpu auto --prompt-mode raw --family all --corpora onestop --no-val-logits --outputs-dir outputs/replication`
-- [ ] **Adım 4: Doğrula.**
+- [x] **Adım 2: Tülu çıkarımını koş.** Komut: `run_inference.py --backend modal --gpu auto --prompt-mode raw --family tulu3_8b --corpora provo geco meco_en natural_stories onestop --outputs-dir outputs/replication`
+- [x] **Adım 3: OLMo × OneStop çıkarımını koş.** Komut: `run_inference.py --backend modal --gpu auto --prompt-mode raw --family all --corpora onestop --no-val-logits --outputs-dir outputs/replication`
+- [x] **Adım 4: Doğrula.**
   - 28 Parquet ve 4 `val_logits.npz` var; manifest SHA'ları ve satır sayıları geçerli.
   - Tülu kelime PPL'si aşama boyunca yalnız tanı amaçlı raporlanır; PPP hesaplanmaz.
   - Tülu `val_logits.npz` üzerinde kimlik 128256–128263 olan özel token'ların toplam softmax kütlesi, token başına ortalama ve maksimum olarak $< 10^{-5}$.
   - `outputs/inference/` ve `outputs/validation_logits/` altındaki SHA-256'lar değişmedi.
+  - **Sonuç (10 Ara):** 28 Parquet + 4 npz; manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi. Tülu kelime PPL'si ($2^{\bar s}$, tanı) Base→RLVR: Provo 21.7→29.4, GECO 7.5→15.6, MECO-EN 6.0→9.5, Natural Stories 11.0→16.6, OneStop 17.9→24.2. Özel token kütlesi token başına ortalama 4.1–4.5e-6 (< 1e-5); maksimum 2.9–3.6e-4 (LME'ye giren konumlarda da), F kararıyla (10 Ara) ölçüt ortalama üzerinden uygulandı, yeniden normalize edilmedi.
 
 ### Görev 16: Replikasyon Kilit 2 (H3 Mekanizma Maddesi)
 

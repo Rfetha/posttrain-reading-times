@@ -319,6 +319,8 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
   - Yeni korpus: OneStop Eye Movements (CC BY 4.0). Ordinary Reading alt korpusu kullanılır: 180 L1 okur, 30 makale, 324 paragraf metni. `first_pass` temizliğinden sonra 396.343 gözlem kalır. CV ve küme birimi makaledir.
     - Makale anahtarı `b<batch>a<article_id>` olarak kurulur, çünkü `article_id` yalnız kendi grubu (batch) içinde tekildir; tek başına kullanılırsa 30 yerine 10 küme çıkar.
     - Okur-paragraf okumalarının %1,3'ü (123) metnin baskın kelime dizisinden farklı bölündüğü için dışlanır; sayı ve gerekçe `replication_manifest.json`'da kayıtlıdır.
+  - Replikasyon çıkarımı (Görev 15, Modal, 10 Aralık 2026): 28 Parquet + 4 validasyon logiti, `outputs/replication/`. Tülu kelime PPL'si (yalnız tanı) aşama boyunca artar, OLMo'daki örüntüyle aynı yönde: GECO 7.5 → 9.4 → 14.7 → 15.6 (Base → SFT → DPO → RLVR).
+  - Tülu'da Base'te olmayan 8 özel token'ın (128256–128263) softmax kütlesi token başına ortalama 4.1–4.5 ×10⁻⁶ (eşik 10⁻⁵). Tekil konumlarda 3.6 ×10⁻⁴'e çıkar (surprisal etkisi ≤ 3.6 ×10⁻⁴ nat). Ölçüt ortalama üzerinden uygulanır; yeniden normalizasyon yapılmaz (karar 10 Aralık 2026).
 - **Birincil doğrulayıcı test (Kilit 1).**
   - Kontrast: $C$ = ort(DPO, RLVR) − SFT. Yalnız görülmemiş hücrelerde sınanır.
   - Üç kol: (a) OLMo-2 × OneStop; (b) OLMo-3 × OneStop; (c) Tülu 3 × {Provo, GECO, MECO-EN, OneStop}. Kol (c) Paule–Mandel τ² ve Hartung–Knapp ($q^* = \max(1,q)$) meta-analiziyle birleştirilir; $k < 3$ olursa yalnız betimsel raporlanır.
