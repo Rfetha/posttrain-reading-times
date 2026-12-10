@@ -237,27 +237,27 @@ git commit -m "feat(lme_cv): add stateless Julia MixedModels.jl Arrow batch work
 - Tüketir: `lme_cv` (`ModelingConfig`, `prepare_modeling_frame`, `build_cv_splits`, `build_model_jobs`, `run_julia_batch`, `aggregate_comparison`, `build_gate1_diagnostics`), `config` (`CHECKPOINTS`, `OPEN_CORPORA`, `iter_checkpoints`).
 - Üretir: `scripts/run_lme_cv.py` (`main(argv: Sequence[str] | None = None) -> int`), çıktılar: `outputs/lme_cv/summary_primary.csv`, `outputs/lme_cv/summary_sensitivity.csv`, `outputs/lme_cv/gate1_diagnostics.md`.
 
-- [ ] **Adım 1: `scripts/run_lme_cv.py` için başarısız CLI testini yaz**
+- [x] **Adım 1: `scripts/run_lme_cv.py` için başarısız CLI testini yaz**
 
 `tests/test_lme_cv.py` içine `test_run_lme_cv_cli_primary_and_missing_minimal_chat` ekle:
 - Sentetik işlenmiş/çıkarım dizinleri ve mock `run_julia_batch` ile `scripts/run_lme_cv.py --suite primary --corpora provo --family olmo2_7b` çağrısının `summary_primary.csv` ve `gate1_diagnostics.md` dosyalarını tam `ComparisonResult` sütunlarıyla (`base` dışı aşamalarda `delta_vs_base` dolu) ürettiğini doğrular.
 - `--skip-minimal-chat` verilmeden `minimal_chat` pilot dosyaları eksikse `--suite sensitivity` komutunun hemen hata verdiğini, verildiğinde ise `M1_quad-M0` + `M1_quad-M1` kontrastlarını ve göz takibi kapılamasını (`natural_stories` üzerinde `go_past`/`total`/`skipped_glmm` atlanır) doğru yürüttüğünü doğrular.
 
-- [ ] **Adım 2: Testin başarısız olduğunu doğrula**
+- [x] **Adım 2: Testin başarısız olduğunu doğrula**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_lme_cv.py -k "cli" -v`
 Beklenen: FAIL (`ModuleNotFoundError` / `FileNotFoundError`).
 
-- [ ] **Adım 3: `scripts/run_lme_cv.py` dosyasını uygula**
+- [x] **Adım 3: `scripts/run_lme_cv.py` dosyasını uygula**
 
 `[--corpora ...] [--family ...] [--stage ...] [--suite primary|sensitivity|all] [--skip-minimal-chat] [--julia-bin julia] [--processed-dir data/processed] [--inference-dir outputs/inference] [--pilot-dir outputs/pilot/runs/minimal_chat/inference] [--out-dir outputs/lme_cv] [--force]` seçeneklerini destekle; Tasarım §4.3'teki 9 varyantlı sensitivity matrisini çalıştırıp CSV ve `gate1_diagnostics.md` dosyalarını atomik yaz.
 
-- [ ] **Adım 4: Testleri, ruff ve mypy'ı (`scripts` dahil) çalıştır**
+- [x] **Adım 4: Testleri, ruff ve mypy'ı (`scripts` dahil) çalıştır**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_lme_cv.py -v`, `<global_venv>/bin/ruff check . scripts`, `<global_venv>/bin/mypy` ve `<global_venv>/bin/mypy scripts`
 Beklenen: PASS.
 
-- [ ] **Adım 5: Commit**
+- [x] **Adım 5: Commit**
 
 ```bash
 git add scripts/run_lme_cv.py tests/test_lme_cv.py
