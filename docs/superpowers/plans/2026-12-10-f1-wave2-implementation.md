@@ -654,18 +654,18 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
   - `vocab_size`: Tülu checkpoint'lerinde 128264. Base'de Adım 1'de okunan değer (beklenen 128256).
   - Hepsinde `max_position_embeddings=131072`, `bos_token_id=128000`.
 
-- [ ] **Adım 1: Ön koşulları doğrula.**
+- [x] **Adım 1: Ön koşulları doğrula.**
   - Yerel HF token'ında "public gated repos" okuma izni açık olmalı. Doğrulama: `config.json` isteği 200 döner. 403 dönerse F'ye bildir.
   - Base'in `vocab_size` değerini oku ve sabitle.
   - `allenai/Llama-3.1-Tulu-3-8B` model kartında, RLVR'nin DPO checkpoint'i üzerine uygulandığını ve ek ağırlık birleştirme olmadığını doğrula. Tek cümleyle not et.
-- [ ] **Adım 2: Başarısız testleri yaz.**
+- [x] **Adım 2: Başarısız testleri yaz.**
   - `test_tulu3_registry_four_stages`: `iter_checkpoints("tulu3_8b")` 4 kayıt döndürür; hepsinde `bos_token_id == 128000`.
   - `test_cli_all_family_is_discovery_only`: `all` yalnız OLMo ailelerine açılır.
   - `test_raw_prefix_single_bos_llama` (`@pytest.mark.slow`): önek + metin kodlamasında `128000` tam bir kez geçer.
   - `test_tulu_tokenization_matches_base_on_plain_text` (`@pytest.mark.slow`): 3 Provo pasajında 4 tokenizer aynı kimlik dizisini üretir.
-- [ ] **Adım 3: Testlerin başarısız olduğunu doğrula.**
-- [ ] **Adım 4: Uygula.** `CLAUDE.md` BOS satırını şöyle güncelle: "OLMo: `BOS_TOKEN_ID = 100257`; Tülu/Llama replikasyonu: `128000`; `raw` tüm ailelerde tek tip".
-- [ ] **Adım 5: Kapılar ve commit.** Hedefli testleri `pytest -m ""` ile koş, ardından tam `pytest`, `ruff` ve iki `mypy`. Commit mesajı: `feat(config): add Tulu 3 8B replication chain with Llama BOS`.
+- [x] **Adım 3: Testlerin başarısız olduğunu doğrula.**
+- [x] **Adım 4: Uygula.** `CLAUDE.md` BOS satırını şöyle güncelle: "OLMo: `BOS_TOKEN_ID = 100257`; Tülu/Llama replikasyonu: `128000`; `raw` tüm ailelerde tek tip".
+- [x] **Adım 5: Kapılar ve commit.** Hedefli testleri `pytest -m ""` ile koş, ardından tam `pytest`, `ruff` ve iki `mypy`. Commit mesajı: `feat(config): add Tulu 3 8B replication chain with Llama BOS`.
 
 ### Görev 14: OneStop Adaptörü, Makale Gruplaması ve Zorluk Kovaryatı
 
