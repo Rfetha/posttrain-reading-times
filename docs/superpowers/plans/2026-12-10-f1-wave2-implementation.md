@@ -278,29 +278,29 @@ git commit -m "feat(scripts): add WP3.1-3.2 run_lme_cv CLI for primary, sensitiv
 - Tüketir: `inference.score_corpus`, `config.T_GRID`, `colab_runner.is_valid_manifest_output`, `modal_runner._run_modal_plan`.
 - Üretir: `colab_worker.run_worker` & `_score_and_write_corpus` üzerinde opsiyonel `t_grid: Sequence[float] = T_GRID`, `colab_runner.is_valid_manifest_output` üzerinde opsiyonel `expected_t_grid: Sequence[float] | None = None` ve `modal_runner.run_modal_tail_scan(targets: Sequence[tuple[CheckpointSpec, CorpusName, Literal["low", "high"], tuple[float, ...]]], processed_root: Path, outputs_root: Path, gpu: ModalGpu = "auto", force: bool = False) -> list[Path]`.
 
-- [ ] **Adım 1: Özel `t_grid` manifest doğrulaması ve kuyruk taraması yol yönlendirmesi için başarısız testleri yaz**
+- [x] **Adım 1: Özel `t_grid` manifest doğrulaması ve kuyruk taraması yol yönlendirmesi için başarısız testleri yaz**
 
 Eklenecek testler:
 - `is_valid_manifest_output(..., expected_t_grid=(2.6, 2.7))` çağrısı manifestteki `t_grid` eşleştiğinde `True`, uyuşmadığında `False` döner; `expected_t_grid` verilmediğinde Wave 1 davranışı bire bir korunur.
 - Mock'lanmış `run_modal_tail_scan` çağrısı `side="low"` ve `side="high"` için ayrı uzak dizinler planlar, `outputs/inference/` altına asla dokunmaz ve çıktıları yalnızca `outputs_root / "temperature" / "tail_scans" / spec.family / spec.stage / f"{corpus}_{side}.parquet"` yoluna indirir (`İnceleme Odağı #4`).
 
-- [ ] **Adım 2: Testlerin başarısız olduğunu doğrula**
+- [x] **Adım 2: Testlerin başarısız olduğunu doğrula**
 
 Çalıştır: `<global_venv>/bin/pytest tests/test_colab_runner.py -v`
 Beklenen: FAIL (`TypeError` / eksik `run_modal_tail_scan`).
 
-- [ ] **Adım 3: Geriye uyumlu `t_grid` ve `run_modal_tail_scan` desteğini uygula**
+- [x] **Adım 3: Geriye uyumlu `t_grid` ve `run_modal_tail_scan` desteğini uygula**
 
 - `colab_worker.py`: `_score_and_write_corpus` ve `run_worker` içine `t_grid: Sequence[float] = T_GRID` ekle ve manifeste `list(t_grid)` yaz.
 - `colab_runner.py`: `is_valid_manifest_output` içine keyword-only `expected_t_grid: Sequence[float] | None = None` ekleyip yuvarlanmış float listelerini (`round(float(x), 6)`) karşılaştır.
 - `modal_runner.py`: `_ModalPlannedStep` / `_execute_checkpoint_steps_on_volume` üzerinden opsiyonel `t_grid` geçir ve `run_modal_tail_scan` içinde `run_id = f"tail_{uuid.uuid4().hex[:12]}"`, uzak dizin `f"{run_id}/tail_scans/{spec.family}/{spec.stage}/{side}"` ve yerel hedef `outputs_root / "temperature" / "tail_scans" / spec.family / spec.stage / f"{corpus}_{side}.parquet"` kullanarak çalıştır.
 
-- [ ] **Adım 4: Testleri, ruff ve mypy'ı çalıştır**
+- [x] **Adım 4: Testleri, ruff ve mypy'ı çalıştır**
 
 Çalıştır: `<global_venv>/bin/pytest`, `<global_venv>/bin/ruff check . scripts` ve `<global_venv>/bin/mypy`
 Beklenen: PASS.
 
-- [ ] **Adım 5: Commit**
+- [x] **Adım 5: Commit**
 
 ```bash
 git add src/posttrain_rt/colab_worker.py src/posttrain_rt/colab_runner.py src/posttrain_rt/modal_runner.py tests/test_colab_runner.py
