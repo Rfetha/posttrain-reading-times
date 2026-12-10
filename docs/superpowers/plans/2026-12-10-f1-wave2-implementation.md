@@ -1,5 +1,54 @@
 # F1 Wave 2 (Faz 3 + Faz 4: WP3.1–WP4.4) Uygulama Planı
 
+> ## ⏸ Park / devam promptu (10 Aralık 2026, akşam)
+>
+> **Durum.** İş F'nin isteğiyle park edildi (bilgisayar kapatıldı). Son commit bu notun commit'i; `git status` temiz. SDD ledger'ı: `.superpowers/sdd/2026-12-10-f1-wave2-implementation/progress.md` (otoritatif; silinmedi).
+>
+> **Biten:**
+> - Görev 10 Adım 1, 2, 4.
+> - Görev 11: Kilit 1, `a7fce07`; Açıklama notu 1 `53059e0`.
+> - Görev 12, Adım 6 hariç: `contrasts.py`; Paule–Mandel + HK, üç sonuç, mutlak TOST.
+> - Görev 13: Tülu 3 kaydı, BOS 128000.
+> - Görev 14: OneStop. 180 okur, 30 makale (anahtar `b<batch>a<article_id>`), 396.343 gözlem.
+> - Görev 15 Adım 1: F onayı, ≈1,5–2 L4 GPU-saati.
+> - Görev 18: `outputs/extras/`.
+> - Notlar, `research-plan.md` ve `CLAUDE.md` güncellendi.
+>
+> **Yarıda kalan (kapanışla öldü):**
+> 1. **Sıcaklık koşusu (Görev 10 Adım 3'ün girdisi).** 26 run dizini var; son dizin `nested_t1__olmo2_7b__base__natural_stories`. Kalanlar: OLMo-2 × Natural Stories, OLMo-3 × 4 korpus, T_eq/eşit-PPL takımı. Tahmini süre ~6–7 saat. Aynı komutla sürdür:
+>    `OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 nice -n 10 taskset -c 0-7 ~/code/global_venv/bin/python scripts/run_temperature.py --julia-bin ~/.juliaup/bin/julia >> SDD/logs/temperature.log 2>&1`
+>    Yanında RAM bekçisini de başlat (MemAvailable < 800 MB → durdur). Mevcut run dizinlerinin atlanıp atlanmadığını ilk dakikada logdan doğrula. `--force` verme.
+> 2. **Görev 15 Modal çıkarımı.**
+>    - Mevcut: Tülu × {provo, geco, meco_en, natural_stories} × 4 aşama (16 Parquet), 4 `val_logits.npz`, Tülu Base × onestop.
+>    - Eksik: Tülu {sft, dpo, rlvr} × onestop ve OLMo-2/3 × 4 aşama × onestop.
+>    - Komutlar (geçerli çıktılar SHA ile atlanır):
+>      `run_inference.py --backend modal --gpu auto --prompt-mode raw --family tulu3_8b --corpora onestop --no-val-logits --outputs-dir outputs/replication`
+>      `run_inference.py --backend modal --gpu auto --prompt-mode raw --family all --corpora onestop --no-val-logits --outputs-dir outputs/replication`
+>    - Maliyet onayı bu iki komut için geçerli.
+>
+> **Açık karar ve kontrol.**
+> - Özel token (128256–128263) ölçütü: **F kararı (10 Ara)** → token başına **ortalama** < 1e-5 uygulanır. Tülu SFT ortalaması 4,1e-6.
+> - Maksimum 2,9e-4 yalnız metin başında (`word_id 0`) aşılır; bu konum LME çerçevesine girmez (Provo frame'inde `word_id==0` satırı 0). Bu kabul edildi ve belgelenecek.
+> - Henüz yapılmadı: DPO/RLVR için aynı kontrol. Betik: `scratchpad/check_special_mass.py`, geçici olduğundan yeniden yazılabilir. Yöntem: logsumexp ile kütle; `word_id ≥ 2` alt kümesi ayrıca raporlanır.
+>
+> **İlk devam adımı.**
+> 1. Sıcaklık koşusunu ve bekçiyi yeniden başlat.
+> 2. Modal'ın iki komutunu sırayla koş.
+> 3. Görev 15 Adım 4 doğrulamasını yap: 28 Parquet + 4 npz, manifest SHA ve satır sayıları, özel token ortalaması, Wave 1 SHA'larının değişmediği. Ardından F kararını notlara işle.
+> 4. Sıcaklık bitince Görev 10 Adım 3'ü yap: 4 dosya + `needs_tail_scan`. True çıkarsa DUR ve sor.
+> 5. Dokümanları H3 sonucuyla güncelle.
+> 6. Görev 12 Adım 6: keşif tahmini + θ₃₃, tarihli ek satır olarak Kilit 1'e eklenir.
+> 7. Görev 16: Kilit 2; F onayı gerekir.
+> 8. Görev 17 → Görev 19 → PR kararı (F'ye sor).
+>
+> **Değişmeyen kurallar.**
+> - Çift kör.
+> - Ajan imzası yok.
+> - Ezilmeyecek dizinler.
+> - Kilit 2'den önce `outputs/replication/lme_cv/` yok.
+> - Sıcaklık sürerken yalnız hafif işler.
+> - Alt ajanlar `model: sonnet`.
+
 > **Ajan çalışanlar için:** ZORUNLU ALT-BECERİ: Bu planı görev görev uygulamak için `subagent-driven-development` kullanın. Adımlar takip için onay kutusu (`- [ ]`) sözdizimini kullanır.  
 > **Seçili Yürütme Modu:** `subagent-driven-development` (kullanıcı tarafından onaylanıp kilitlendi; `feat/wave2-faz3-4` dalında yürütülüyor). **Durum (10 Ara 2026):** Görev 1–9 tamam; Görev 10 sıcaklık koşusunu bekliyor; Görev 11–19 (10 Ara kararlarıyla eklenen genişletme) sırada.
 
