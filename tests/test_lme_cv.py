@@ -2,22 +2,31 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.ipc as ipc
 import pytest
 
 from posttrain_rt.lme_cv import (
     ComparisonResult,
     FoldResult,
     ModelingConfig,
+    aggregate_comparison,
     assign_geco_blocks,
     build_cv_splits,
+    build_gate1_diagnostics,
+    build_model_jobs,
     cluster_bootstrap_delta,
     cluster_permutation_pvalue,
     fit_panel_within_ols,
     prepare_modeling_frame,
+    resolve_julia_bin,
+    run_julia_batch,
     sanitize_error_text,
     standardize_fold_columns,
 )
@@ -743,3 +752,397 @@ def test_sanitize_error_text_strips_home_paths() -> None:
     assert default_cleaned == "Trace at tests/test_lme_cv.py"
     assert "/home/" not in default_cleaned
     assert sanitize_error_text("") == ""
+
+
+def test_run_julia_batch_resume_and_partial_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    frame_df = _make_crossed_panel_frame(seed=7)
+    splits = build_cv_splits(frame_df, cv_type="group", n_splits=4, seed=42)
+    specs = [
+        {"model_code": "M0", "fixed_cols": ["word_len", "log_freq"]},
+        {"model_code": "M1", "fixed_cols": ["word_len", "log_freq", "surp"]},
+        {
+            "model_code": "M1_quad",
+            "fixed_cols": ["word_len", "log_freq", "surp"],
+            "quad_cols": ["surp"],
+        },
+    ]
+    fold_df, jobs = build_model_jobs(frame_df, splits, specs, cv_type="group")
+    assert "fold_id" in fold_df.columns
+    assert len(jobs) == 3 * 4
+    expected_keys = {
+        "job_id",
+        "model_code",
+        "fixed_cols",
+        "quad_cols",
+        "random_spec",
+        "family",
+        "cv_type",
+        "fold_col",
+        "test_fold",
+        "standardize_cols",
+    }
+    assert all(expected_keys.issubset(job.keys()) for job in jobs)
+
+    calls: list[list[str]] = []
+
+    def _fake_subprocess_run(
+        cmd: list[str],
+        *,
+        capture_output: bool = True,
+        text: bool = True,
+        check: bool = False,
+    ) -> subprocess.CompletedProcess[str]:
+        del capture_output, text, check
+        calls.append(list(cmd))
+        data_path = Path(cmd[cmd.index("--data") + 1])
+        jobs_path = Path(cmd[cmd.index("--jobs") + 1])
+        out_dir = Path(cmd[cmd.index("--out-dir") + 1])
+
+        with ipc.open_file(data_path) as reader:
+            arrow_df = reader.read_all().to_pandas()
+        loaded_jobs = json.loads(jobs_path.read_text(encoding="utf-8"))
+
+        job_results: list[dict[str, object]] = []
+        obs_chunks: list[pd.DataFrame] = []
+        for job in loaded_jobs:
+            job_id = str(job["job_id"])
+            model_code = str(job["model_code"])
+            test_fold = int(job["test_fold"])
+            te_rows = arrow_df[arrow_df["fold_id"] == test_fold]
+            tr_rows = arrow_df[arrow_df["fold_id"] != test_fold]
+
+            if job_id == "M1_f0":
+                job_results.append(
+                    {
+                        "job_id": job_id,
+                        "converged": False,
+                        "is_singular": False,
+                        "n_train": int(len(tr_rows)),
+                        "n_test": int(len(te_rows)),
+                        "mean_loglik": None,
+                        "sum_loglik": None,
+                        "sigma_resid": None,
+                        "sigma_unseen": None,
+                        "variance_components": {},
+                        "fixed_effects": {},
+                        "elapsed_sec": 0.02,
+                        "error_msg": "/home/user/err: singular step at /Users/alice/bad.jl",
+                    }
+                )
+                continue
+
+            is_sing = job_id == "M1_f1"
+            base_ll = -4.2 if model_code == "M0" else (-4.0 if model_code == "M1" else -3.95)
+            ll_vals = np.full(len(te_rows), base_ll, dtype=np.float64) + 0.01 * (
+                te_rows["row_uid"].to_numpy(dtype=np.float64) % 5
+            )
+            obs_chunks.append(
+                pd.DataFrame(
+                    {
+                        "row_uid": te_rows["row_uid"].to_numpy(dtype=np.int64),
+                        "job_id": [job_id] * len(te_rows),
+                        "loglik": ll_vals,
+                    }
+                )
+            )
+            job_results.append(
+                {
+                    "job_id": job_id,
+                    "converged": True,
+                    "is_singular": is_sing,
+                    "n_train": int(len(tr_rows)),
+                    "n_test": int(len(te_rows)),
+                    "mean_loglik": float(np.mean(ll_vals)),
+                    "sum_loglik": float(np.sum(ll_vals)),
+                    "sigma_resid": 20.0,
+                    "sigma_unseen": 15.0,
+                    "variance_components": {"resid": 20.0, "group_id": 15.0},
+                    "fixed_effects": {"(Intercept)": 240.0},
+                    "elapsed_sec": 0.05,
+                    "error_msg": "",
+                }
+            )
+
+        (out_dir / "job_results.json").write_text(
+            json.dumps(job_results, indent=2), encoding="utf-8"
+        )
+        obs_df = pd.concat(obs_chunks, ignore_index=True)
+        obs_table = pa.Table.from_pandas(obs_df, preserve_index=False)
+        with ipc.new_file(out_dir / "obs_loglik.arrow", obs_table.schema) as writer:
+            writer.write_table(obs_table)
+        return subprocess.CompletedProcess(cmd, 0, stdout="OK", stderr="")
+
+    monkeypatch.setattr("posttrain_rt.lme_cv.subprocess.run", _fake_subprocess_run)
+    monkeypatch.setattr(
+        "posttrain_rt.lme_cv.shutil.which",
+        lambda name: "/usr/bin/julia" if name == "julia" else None,
+    )
+
+    work_dir = tmp_path / "runs" / "primary__provo__olmo2_7b__base__primary"
+    results_df, obs_ll_df = run_julia_batch(fold_df, jobs, work_dir, julia_bin="julia")
+    assert len(calls) == 1
+    assert "--project=" in " ".join(calls[0])
+    assert "julia_env" in " ".join(calls[0])
+
+    manifest_path = work_dir / "run.manifest.json"
+    assert manifest_path.is_file()
+    manifest_text = manifest_path.read_text(encoding="utf-8")
+    assert "/home/" not in manifest_text
+    assert "/Users/" not in manifest_text
+    disk_results_text = (work_dir / "job_results.json").read_text(encoding="utf-8")
+    assert "/home/" not in disk_results_text
+    assert "/Users/" not in disk_results_text
+
+    failed_row = results_df[results_df["job_id"] == "M1_f0"].iloc[0]
+    assert bool(failed_row["converged"]) is False
+    assert "/home/" not in str(failed_row["error_msg"])
+    assert "/Users/" not in str(failed_row["error_msg"])
+    assert "<path>" in str(failed_row["error_msg"])
+
+    # Valid manifest SHA-256 cache skips re-running subprocess
+    results_cached, obs_cached = run_julia_batch(fold_df, jobs, work_dir, julia_bin="julia")
+    assert len(calls) == 1
+    assert len(results_cached) == len(results_df)
+    assert len(obs_cached) == len(obs_ll_df)
+
+    # Corrupt manifest triggers re-run
+    manifest_data = json.loads(manifest_text)
+    manifest_data["sha256"] = "0" * 64
+    manifest_path.write_text(json.dumps(manifest_data), encoding="utf-8")
+    run_julia_batch(fold_df, jobs, work_dir, julia_bin="julia")
+    assert len(calls) == 2
+
+    # Missing julia binary fails fast on fresh work_dir
+    with pytest.raises(FileNotFoundError):
+        run_julia_batch(
+            fold_df,
+            jobs,
+            tmp_path / "fresh_missing_bin",
+            julia_bin="missing_julia_xyz",
+        )
+
+    # aggregate_comparison excludes only failed fold 0, counts n_failed_folds=1, n_singular_folds=1,
+    # and does not conflate prefix "M1" with "M1_quad"
+    comp, diffs = aggregate_comparison(
+        family="olmo2_7b",
+        stage="base",
+        corpus="provo",
+        modality="eye_tracking",
+        cv_type="group",
+        variant="primary",
+        contrast_name="M1-M0",
+        frame_df=fold_df,
+        results_df=results_df,
+        obs_ll_df=obs_ll_df,
+        alt_job_prefix="M1",
+        base_job_prefix="M0",
+    )
+    expected_valid_obs = int((fold_df["fold_id"] != 0).sum())
+    assert comp.n_folds == 4
+    assert comp.n_failed_folds == 1
+    assert comp.n_singular_folds == 1
+    assert comp.n_obs == expected_valid_obs
+    assert np.all(np.isfinite(diffs))
+    assert len(diffs) == expected_valid_obs
+    assert np.isclose(comp.mean_delta_ll, 0.2)
+    assert comp.boot_ci_low <= comp.mean_delta_ll <= comp.boot_ci_high
+    assert 0.0 < comp.p_perm < 0.05
+
+    # Stage comparison against base_stage_diffs (aligned with full frame_df)
+    full_base_diffs = np.full(len(fold_df), 0.1, dtype=np.float64)
+    comp_vs_base, _ = aggregate_comparison(
+        family="olmo2_7b",
+        stage="sft",
+        corpus="provo",
+        modality="eye_tracking",
+        cv_type="group",
+        variant="primary",
+        contrast_name="M1-M0",
+        frame_df=fold_df,
+        results_df=results_df,
+        obs_ll_df=obs_ll_df,
+        alt_job_prefix="M1",
+        base_job_prefix="M0",
+        base_stage_diffs=full_base_diffs,
+    )
+    assert comp_vs_base.delta_vs_base is not None
+    assert np.isclose(comp_vs_base.delta_vs_base, 0.1)
+    assert comp_vs_base.p_perm_vs_base is not None
+
+
+def test_build_gate1_diagnostics_sections(tmp_path: Path) -> None:
+    primary_rows = [
+        ComparisonResult(
+            family="olmo2_7b",
+            stage="base",
+            corpus="provo",
+            modality="eye_tracking",
+            cv_type="group",
+            variant="primary",
+            contrast_name="M1-M0",
+            n_obs=1000,
+            n_groups=10,
+            n_folds=10,
+            n_failed_folds=0,
+            n_singular_folds=0,
+            mean_ll_base_model=-4.50,
+            mean_ll_alt_model=-4.40,
+            mean_delta_ll=0.10,
+            sum_delta_ll=100.0,
+            boot_ci_low=0.07,
+            boot_ci_high=0.13,
+            p_perm=0.0002,
+        ),
+        ComparisonResult(
+            family="olmo2_7b",
+            stage="rlvr",
+            corpus="provo",
+            modality="eye_tracking",
+            cv_type="group",
+            variant="primary",
+            contrast_name="M1-M0",
+            n_obs=1000,
+            n_groups=10,
+            n_folds=10,
+            n_failed_folds=0,
+            n_singular_folds=0,
+            mean_ll_base_model=-4.50,
+            mean_ll_alt_model=-4.44,
+            mean_delta_ll=0.06,
+            sum_delta_ll=60.0,
+            boot_ci_low=0.04,
+            boot_ci_high=0.08,
+            p_perm=0.001,
+            delta_vs_base=-0.04,
+            delta_vs_base_ci_low=-0.06,
+            delta_vs_base_ci_high=-0.02,
+            p_perm_vs_base=0.004,
+        ),
+    ]
+    sensitivity_rows = [
+        ComparisonResult(
+            family="olmo2_7b",
+            stage="base",
+            corpus="provo",
+            modality="eye_tracking",
+            cv_type="group",
+            variant="random_slopes",
+            contrast_name="M1_rs-M0",
+            n_obs=1000,
+            n_groups=10,
+            n_folds=10,
+            n_failed_folds=0,
+            n_singular_folds=3,
+            mean_ll_base_model=-4.50,
+            mean_ll_alt_model=-4.39,
+            mean_delta_ll=0.11,
+            sum_delta_ll=110.0,
+            boot_ci_low=0.08,
+            boot_ci_high=0.14,
+            p_perm=0.0002,
+        ),
+        ComparisonResult(
+            family="olmo2_7b",
+            stage="base",
+            corpus="provo",
+            modality="eye_tracking",
+            cv_type="subject",
+            variant="subject_cv",
+            contrast_name="M1-M0",
+            n_obs=1000,
+            n_groups=8,
+            n_folds=8,
+            n_failed_folds=0,
+            n_singular_folds=0,
+            mean_ll_base_model=-4.52,
+            mean_ll_alt_model=-4.43,
+            mean_delta_ll=0.09,
+            sum_delta_ll=90.0,
+            boot_ci_low=0.06,
+            boot_ci_high=0.12,
+            p_perm=0.0005,
+        ),
+        ComparisonResult(
+            family="olmo2_7b",
+            stage="rlvr",
+            corpus="provo",
+            modality="eye_tracking",
+            cv_type="group",
+            variant="minimal_chat",
+            contrast_name="raw_vs_minimal_chat",
+            n_obs=1000,
+            n_groups=10,
+            n_folds=10,
+            n_failed_folds=0,
+            n_singular_folds=0,
+            mean_ll_base_model=-4.44,
+            mean_ll_alt_model=-4.45,
+            mean_delta_ll=-0.01,
+            sum_delta_ll=-10.0,
+            boot_ci_low=-0.02,
+            boot_ci_high=0.00,
+            p_perm=0.12,
+        ),
+    ]
+    primary_df = pd.DataFrame(primary_rows)
+    sensitivity_df = pd.DataFrame(sensitivity_rows)
+
+    out_path = tmp_path / "gate1_diagnostics.md"
+    returned = build_gate1_diagnostics(primary_df, sensitivity_df, out_path)
+    assert returned == out_path
+    assert out_path.is_file()
+    text = out_path.read_text(encoding="utf-8")
+    for kw in ("Birincil", "Yakınsama", "CV", "raw", "minimal_chat", "Kapı 1"):
+        assert kw in text
+    assert "/home/" not in text
+    assert "/Users/" not in text
+
+    # Also handles sensitivity_df=None cleanly
+    out_path_none = tmp_path / "gate1_diagnostics_none.md"
+    build_gate1_diagnostics(primary_df, None, out_path_none)
+    text_none = out_path_none.read_text(encoding="utf-8")
+    for kw in ("Birincil", "Yakınsama", "CV", "raw", "minimal_chat", "Kapı 1"):
+        assert kw in text_none
+    assert "/home/" not in text_none
+
+
+def test_resolve_julia_bin_juliaup_fallback_and_subject_cv_specs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_home = tmp_path / "fake_home"
+    juliaup_bin = fake_home / ".juliaup" / "bin" / "julia"
+    juliaup_bin.parent.mkdir(parents=True, exist_ok=True)
+    juliaup_bin.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    juliaup_bin.chmod(0o755)
+
+    monkeypatch.setattr("posttrain_rt.lme_cv.shutil.which", lambda _name: None)
+    monkeypatch.setattr("posttrain_rt.lme_cv.Path.home", lambda: fake_home)
+    assert resolve_julia_bin("julia") == str(juliaup_bin)
+
+    # Without executable bit / missing file -> FileNotFoundError
+    juliaup_bin.unlink()
+    with pytest.raises(FileNotFoundError, match="Install Julia"):
+        resolve_julia_bin("julia")
+
+    frame_df = _make_crossed_panel_frame(seed=11)
+    frame_df["prev1_skipped"] = np.arange(len(frame_df)) % 3 == 0
+    splits = build_cv_splits(frame_df, cv_type="subject", n_splits=3, seed=42)
+    _, subj_jobs = build_model_jobs(
+        frame_df,
+        splits,
+        [
+            {
+                "model_code": "M1_rs",
+                "fixed_cols": ["word_len", "log_freq", "prev1_skipped", "surp"],
+            }
+        ],
+        cv_type="subject",
+    )
+    assert len(subj_jobs) == 3
+    assert subj_jobs[0]["random_spec"] == "(1 | subject_id) + (1 | group_id)"
+    assert subj_jobs[0]["standardize_cols"] == ["word_len", "log_freq", "surp"]
+    assert "prev1_skipped" in subj_jobs[0]["fixed_cols"]  # type: ignore[operator]

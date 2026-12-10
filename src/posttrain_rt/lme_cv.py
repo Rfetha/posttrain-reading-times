@@ -2,18 +2,27 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
+import os
 import re
+import shutil
+import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.ipc as ipc
 from sklearn.model_selection import GroupKFold
 from wordfreq import zipf_frequency
 
+from posttrain_rt.colab_runner import sha256_file
 from posttrain_rt.config import (
     CorpusName,
     FamilyName,
@@ -1075,3 +1084,881 @@ def cluster_permutation_pvalue(
         pos += cur
 
     return float((hits + 1) / (n_perm + 1))
+
+
+_JOB_FOLD_SUFFIX_RE = re.compile(r"_f(\d+)$")
+_RANDOM_SLOPE_RE = re.compile(r"\(([^()]+)\|([^()]+)\)")
+_STAGE_DISPLAY: dict[str, str] = {
+    "base": "Base",
+    "sft": "SFT",
+    "dpo": "DPO",
+    "rlvr": "RLVR",
+}
+
+
+def _write_bytes_atomic(target_path: Path, payload: bytes) -> str:
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = target_path.with_name(target_path.name + ".tmp")
+    tmp_path.unlink(missing_ok=True)
+    try:
+        tmp_path.write_bytes(payload)
+        os.replace(tmp_path, target_path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    return sha256_file(target_path)
+
+
+def _write_text_atomic(target_path: Path, text: str) -> str:
+    return _write_bytes_atomic(target_path, text.encode("utf-8"))
+
+
+def resolve_julia_bin(julia_bin: str = "julia") -> str:
+    """Resolve the Julia executable via PATH or ``~/.juliaup/bin/julia``, failing fast."""
+    resolved = shutil.which(julia_bin)
+    if resolved is not None:
+        return resolved
+
+    if julia_bin == "julia":
+        juliaup_cand = Path.home() / ".juliaup" / "bin" / "julia"
+        if juliaup_cand.is_file() and os.access(juliaup_cand, os.X_OK):
+            return str(juliaup_cand)
+
+    raise FileNotFoundError(
+        f"Julia executable {julia_bin!r} was not found on PATH. "
+        "Install Julia >= 1.11 (e.g. via juliaup) and instantiate julia_env."
+    )
+
+
+def _normalize_random_spec(random_spec: str, std_cols: Sequence[str]) -> str:
+    """Ensure random-slope predictor names match z-scored fold columns when applicable."""
+    std_set = set(std_cols)
+
+    def _rewrite_clause(match: re.Match[str]) -> str:
+        lhs_raw = match.group(1)
+        rhs_raw = match.group(2)
+        if "|" in lhs_raw:
+            sep = "||"
+            lhs_raw = lhs_raw.rstrip("|").strip()
+        else:
+            sep = "|"
+        tokens = [tok.strip() for tok in lhs_raw.split("+") if tok.strip()]
+        mapped = [
+            f"z_{tok}" if (tok in std_set and not tok.startswith("z_")) else tok
+            for tok in tokens
+        ]
+        return f"({' + '.join(mapped)} {sep} {rhs_raw.strip()})"
+
+    return _RANDOM_SLOPE_RE.sub(_rewrite_clause, random_spec)
+
+
+def build_model_jobs(
+    frame_df: pd.DataFrame,
+    splits: Sequence[tuple[np.ndarray, np.ndarray, str]],
+    model_specs: Sequence[dict[str, object]],
+    cv_type: Literal["group", "subject"],
+) -> tuple[pd.DataFrame, list[dict[str, object]]]:
+    """Attach deterministic ``fold_id`` to ``frame_df`` and expand ``model_specs`` per fold."""
+    if cv_type not in ("group", "subject"):
+        raise ValueError(f"Unsupported cv_type: {cv_type!r}")
+    if frame_df.empty:
+        raise ValueError("frame_df must not be empty.")
+    if not splits:
+        raise ValueError("splits must not be empty.")
+    for req_col in ("subject_id", "group_id", "y"):
+        if req_col not in frame_df.columns:
+            raise KeyError(f"frame_df missing required column {req_col!r}")
+
+    fold_frame = frame_df.copy()
+    n_rows = len(fold_frame)
+    fold_ids = np.full(n_rows, -1, dtype=np.int32)
+
+    for fold_idx, (_tr_idx, te_idx, _label) in enumerate(splits):
+        te_arr = np.asarray(te_idx, dtype=np.int64)
+        if te_arr.ndim != 1 or len(te_arr) == 0:
+            raise ValueError(f"Split {fold_idx} has invalid or empty test_idx.")
+        if np.any((te_arr < 0) | (te_arr >= n_rows)):
+            raise IndexError(f"Split {fold_idx} test_idx out of bounds for frame_df ({n_rows}).")
+        if np.any(fold_ids[te_arr] != -1):
+            raise ValueError(f"Split {fold_idx} test_idx overlaps an earlier fold.")
+        fold_ids[te_arr] = np.int32(fold_idx)
+
+    if np.any(fold_ids < 0):
+        raise ValueError("CV splits do not partition all rows of frame_df.")
+
+    fold_frame["fold_id"] = pd.Series(fold_ids, index=fold_frame.index, dtype="int32")
+    if "row_uid" not in fold_frame.columns:
+        fold_frame["row_uid"] = np.arange(n_rows, dtype=np.int64)
+    else:
+        fold_frame["row_uid"] = pd.to_numeric(
+            fold_frame["row_uid"], errors="raise"
+        ).astype(np.int64)
+        if not fold_frame["row_uid"].is_unique:
+            raise ValueError("frame_df['row_uid'] must contain unique identifiers.")
+
+    jobs: list[dict[str, object]] = []
+    for spec in model_specs:
+        if "model_code" not in spec:
+            raise KeyError("Each model_spec must specify 'model_code'.")
+        model_code = str(spec["model_code"])
+        job_prefix = str(spec.get("job_prefix", model_code))
+        family = str(spec.get("family", "gaussian"))
+        if family not in ("gaussian", "binomial"):
+            raise ValueError(f"Unsupported model family {family!r} in {model_code!r}")
+
+        raw_fixed = spec.get("fixed_cols", [])
+        if not isinstance(raw_fixed, Sequence) or isinstance(raw_fixed, (str, bytes)):
+            raise TypeError(f"fixed_cols must be a sequence for {model_code!r}")
+        fixed_cols = [str(c) for c in raw_fixed]
+
+        raw_quad = spec.get("quad_cols", [])
+        if not isinstance(raw_quad, Sequence) or isinstance(raw_quad, (str, bytes)):
+            raise TypeError(f"quad_cols must be a sequence for {model_code!r}")
+        quad_cols = [str(c) for c in raw_quad]
+
+        for col in (*fixed_cols, *quad_cols):
+            if col not in fold_frame.columns:
+                raise KeyError(f"frame_df missing predictor column {col!r} for {model_code!r}")
+
+        raw_std = spec.get("standardize_cols")
+        if raw_std is not None:
+            if not isinstance(raw_std, Sequence) or isinstance(raw_std, (str, bytes)):
+                raise TypeError(f"standardize_cols must be a sequence for {model_code!r}")
+            std_cols = list(dict.fromkeys(str(c) for c in raw_std))
+        else:
+            std_cols = []
+            for col in (*fixed_cols, *quad_cols):
+                if col == "prev1_skipped" or pd.api.types.is_bool_dtype(fold_frame[col]):
+                    continue
+                if col not in std_cols:
+                    std_cols.append(col)
+        for qcol in quad_cols:
+            if qcol not in std_cols:
+                std_cols.append(qcol)
+        for col in std_cols:
+            if col not in fold_frame.columns:
+                raise KeyError(f"frame_df missing standardize_cols entry {col!r}")
+
+        raw_random = spec.get("random_spec")
+        if raw_random is None or str(raw_random).strip() == "":
+            if model_code == "M1_rs" and cv_type == "group":
+                random_spec = "(1 + z_surp | subject_id) + (1 | group_id)"
+            else:
+                random_spec = "(1 | subject_id) + (1 | group_id)"
+        else:
+            random_spec = _normalize_random_spec(str(raw_random), std_cols)
+
+        for fold_id in range(len(splits)):
+            jobs.append(
+                {
+                    "job_id": f"{job_prefix}_f{fold_id}",
+                    "model_code": model_code,
+                    "fixed_cols": list(fixed_cols),
+                    "quad_cols": list(quad_cols),
+                    "random_spec": random_spec,
+                    "family": family,
+                    "cv_type": cv_type,
+                    "fold_col": "fold_id",
+                    "test_fold": int(fold_id),
+                    "standardize_cols": list(std_cols),
+                }
+            )
+
+    return fold_frame, jobs
+
+
+def _frame_to_arrow_bytes(frame_df: pd.DataFrame) -> bytes:
+    """Serialize ``frame_df`` deterministically to Arrow IPC file bytes."""
+    clean = frame_df.reset_index(drop=True)
+    arrays: list[pa.Array] = []
+    fields: list[pa.Field] = []
+    for col in clean.columns:
+        ser = clean[col]
+        if col == "row_uid":
+            arr = pa.array(
+                pd.to_numeric(ser, errors="raise").to_numpy(dtype=np.int64),
+                type=pa.int64(),
+            )
+        elif col == "fold_id":
+            arr = pa.array(
+                pd.to_numeric(ser, errors="raise").to_numpy(dtype=np.int32),
+                type=pa.int32(),
+            )
+        elif col == "y":
+            arr = pa.array(
+                pd.to_numeric(ser, errors="raise").to_numpy(dtype=np.float64),
+                type=pa.float64(),
+            )
+        elif pd.api.types.is_bool_dtype(ser):
+            arr = pa.array(ser.astype(bool).tolist(), type=pa.bool_())
+        elif pd.api.types.is_string_dtype(ser) or ser.dtype == object:
+            vals = [None if pd.isna(v) else str(v) for v in ser.tolist()]
+            arr = pa.array(vals, type=pa.string())
+        elif pd.api.types.is_integer_dtype(ser):
+            arr = pa.array(ser.tolist(), type=pa.int64())
+        else:
+            arr = pa.array(
+                pd.to_numeric(ser, errors="coerce").to_numpy(dtype=np.float64),
+                type=pa.float64(),
+            )
+        arrays.append(arr)
+        fields.append(pa.field(str(col), arr.type))
+
+    table = pa.Table.from_arrays(arrays, schema=pa.schema(fields))
+    sink = pa.BufferOutputStream()
+    with ipc.new_file(sink, table.schema) as writer:
+        writer.write_table(table)
+    return sink.getvalue().to_pybytes()
+
+
+def _infer_run_metadata(frame_df: pd.DataFrame, work_dir: Path) -> dict[str, str]:
+    corpus = "unknown"
+    if "corpus" in frame_df.columns:
+        vals = [str(v) for v in frame_df["corpus"].dropna().unique().tolist() if str(v) != ""]
+        if vals:
+            corpus = vals[0]
+    family = "unknown"
+    stage = "unknown"
+    variant = "unknown"
+    parts = work_dir.name.split("__")
+    if len(parts) == 5:
+        _, part_corpus, family, stage, variant = parts
+        if corpus == "unknown" and part_corpus:
+            corpus = part_corpus
+    return {
+        "run_key": sanitize_error_text(work_dir.name),
+        "corpus": sanitize_error_text(corpus),
+        "family": sanitize_error_text(family),
+        "stage": sanitize_error_text(stage),
+        "variant": sanitize_error_text(variant),
+    }
+
+
+def _to_float_or_nan(val: Any) -> float:
+    if val is None or isinstance(val, bool):
+        return float("nan")
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+def _normalize_job_results(
+    raw_records: Sequence[dict[str, Any]],
+    jobs: Sequence[dict[str, object]],
+) -> tuple[list[dict[str, Any]], bool]:
+    """Sanitize ``error_msg`` fields and normalize missing metadata from ``jobs``."""
+    job_meta = {str(j["job_id"]): j for j in jobs}
+    sanitized_records: list[dict[str, Any]] = []
+    changed = False
+
+    for rec in raw_records:
+        item = dict(rec)
+        job_id = str(item.get("job_id", ""))
+        raw_err = item.get("error_msg", "")
+        raw_err_str = "" if raw_err is None else str(raw_err)
+        clean_err = sanitize_error_text(raw_err_str)
+        if clean_err != raw_err_str:
+            item["error_msg"] = clean_err
+            changed = True
+        else:
+            item["error_msg"] = clean_err
+
+        if job_id in job_meta:
+            meta = job_meta[job_id]
+            raw_fold = meta["test_fold"]
+            if isinstance(raw_fold, (int, np.integer)):
+                item.setdefault("fold_id", int(raw_fold))
+            item.setdefault("model_code", str(meta["model_code"]))
+            item.setdefault("cv_type", str(meta["cv_type"]))
+        sanitized_records.append(item)
+    return sanitized_records, changed
+
+
+def _results_records_to_df(records: Sequence[dict[str, Any]]) -> pd.DataFrame:
+    rows: list[dict[str, Any]] = []
+    for rec in records:
+        job_id = str(rec.get("job_id", ""))
+        fold_raw = rec.get("fold_id")
+        if fold_raw is None:
+            match = _JOB_FOLD_SUFFIX_RE.search(job_id)
+            fold_id = int(match.group(1)) if match else -1
+        else:
+            fold_id = int(fold_raw)
+        rows.append(
+            {
+                "job_id": job_id,
+                "fold_id": fold_id,
+                "model_code": str(rec.get("model_code", "")),
+                "cv_type": str(rec.get("cv_type", "group")),
+                "converged": bool(rec.get("converged", False)),
+                "is_singular": bool(rec.get("is_singular", False)),
+                "n_train": int(rec.get("n_train", 0) or 0),
+                "n_test": int(rec.get("n_test", 0) or 0),
+                "mean_loglik": _to_float_or_nan(rec.get("mean_loglik")),
+                "sum_loglik": _to_float_or_nan(rec.get("sum_loglik")),
+                "sigma_resid": _to_float_or_nan(rec.get("sigma_resid")),
+                "sigma_unseen": _to_float_or_nan(rec.get("sigma_unseen")),
+                "variance_components": rec.get("variance_components") or {},
+                "fixed_effects": rec.get("fixed_effects") or {},
+                "elapsed_sec": _to_float_or_nan(rec.get("elapsed_sec")),
+                "error_msg": str(rec.get("error_msg", "")),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _read_obs_arrow(obs_path: Path) -> pd.DataFrame:
+    with ipc.open_file(obs_path) as reader:
+        obs_df = reader.read_all().to_pandas()
+    required = {"row_uid", "job_id", "loglik"}
+    missing = required - set(obs_df.columns)
+    if missing:
+        raise ValueError(f"obs_loglik.arrow missing columns: {sorted(missing)}")
+    obs_df["row_uid"] = pd.to_numeric(obs_df["row_uid"], errors="raise").astype(np.int64)
+    obs_df["job_id"] = obs_df["job_id"].astype(str)
+    obs_df["loglik"] = pd.to_numeric(obs_df["loglik"], errors="coerce").astype(np.float64)
+    return obs_df
+
+
+def _is_valid_julia_batch_cache(
+    manifest_path: Path,
+    results_path: Path,
+    obs_path: Path,
+    frame_sha: str,
+    jobs_sha: str,
+    jobs: Sequence[dict[str, object]],
+) -> bool:
+    if not (manifest_path.is_file() and results_path.is_file() and obs_path.is_file()):
+        return False
+
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(manifest, dict):
+        return False
+
+    if manifest.get("frame_sha256") != frame_sha:
+        return False
+    if manifest.get("jobs_sha256") != jobs_sha:
+        return False
+    if manifest.get("n_jobs") != len(jobs):
+        return False
+
+    try:
+        actual_obs_sha = sha256_file(obs_path)
+        actual_res_sha = sha256_file(results_path)
+    except OSError:
+        return False
+
+    if manifest.get("sha256") != actual_obs_sha:
+        return False
+    if manifest.get("job_results_sha256") != actual_res_sha:
+        return False
+
+    try:
+        obs_df = _read_obs_arrow(obs_path)
+        if manifest.get("n_rows") != int(len(obs_df)):
+            return False
+        raw_results = json.loads(results_path.read_text(encoding="utf-8"))
+    except Exception:
+        return False
+
+    if not isinstance(raw_results, list):
+        return False
+    found_ids = {str(r.get("job_id", "")) for r in raw_results if isinstance(r, dict)}
+    expected_ids = {str(j["job_id"]) for j in jobs}
+    return expected_ids.issubset(found_ids)
+
+
+def run_julia_batch(
+    frame_df: pd.DataFrame,
+    jobs: Sequence[dict[str, object]],
+    work_dir: Path,
+    julia_bin: str = "julia",
+    force: bool = False,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Run the stateless Julia ``MixedModels.jl`` batch worker with SHA-256 resume caching."""
+    if not jobs:
+        raise ValueError("jobs must not be empty.")
+
+    work_dir = Path(work_dir)
+    frame_path = work_dir / "frame.arrow"
+    jobs_path = work_dir / "jobs.json"
+    results_path = work_dir / "job_results.json"
+    obs_path = work_dir / "obs_loglik.arrow"
+    manifest_path = work_dir / "run.manifest.json"
+
+    frame_bytes = _frame_to_arrow_bytes(frame_df)
+    frame_sha = hashlib.sha256(frame_bytes).hexdigest()
+    jobs_text = json.dumps(list(jobs), indent=2, sort_keys=False) + "\n"
+    jobs_bytes = jobs_text.encode("utf-8")
+    jobs_sha = hashlib.sha256(jobs_bytes).hexdigest()
+
+    if not force and _is_valid_julia_batch_cache(
+        manifest_path=manifest_path,
+        results_path=results_path,
+        obs_path=obs_path,
+        frame_sha=frame_sha,
+        jobs_sha=jobs_sha,
+        jobs=jobs,
+    ):
+        raw_cached = json.loads(results_path.read_text(encoding="utf-8"))
+        norm_cached, _ = _normalize_job_results(raw_cached, jobs)
+        return _results_records_to_df(norm_cached), _read_obs_arrow(obs_path)
+
+    resolved_julia = resolve_julia_bin(julia_bin)
+    project_root = Path(__file__).resolve().parents[2]
+    julia_env_dir = project_root / "julia_env"
+    script_path = Path(__file__).resolve().parent / "julia" / "fit_lme.jl"
+
+    work_dir.mkdir(parents=True, exist_ok=True)
+    _write_bytes_atomic(frame_path, frame_bytes)
+    _write_bytes_atomic(jobs_path, jobs_bytes)
+
+    cmd = [
+        resolved_julia,
+        f"--project={julia_env_dir}",
+        "-t",
+        "auto",
+        str(script_path),
+        "--data",
+        str(frame_path),
+        "--jobs",
+        str(jobs_path),
+        "--out-dir",
+        str(work_dir),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        err_detail = sanitize_error_text(
+            f"stderr: {proc.stderr.strip()} | stdout: {proc.stdout.strip()}"
+        )
+        raise RuntimeError(
+            f"Julia fit_lme.jl batch failed with exit code {proc.returncode}: {err_detail}"
+        )
+
+    if not results_path.is_file() or not obs_path.is_file():
+        raise RuntimeError(
+            "Julia fit_lme.jl completed without producing job_results.json and obs_loglik.arrow."
+        )
+
+    raw_results = json.loads(results_path.read_text(encoding="utf-8"))
+    if not isinstance(raw_results, list):
+        raise ValueError("job_results.json must contain a JSON array.")
+    norm_results, changed = _normalize_job_results(raw_results, jobs)
+    if changed:
+        res_sha = _write_text_atomic(
+            results_path, json.dumps(norm_results, indent=2, sort_keys=False) + "\n"
+        )
+    else:
+        res_sha = sha256_file(results_path)
+
+    obs_df = _read_obs_arrow(obs_path)
+    obs_sha = sha256_file(obs_path)
+
+    meta = _infer_run_metadata(frame_df, work_dir)
+    manifest: dict[str, object] = {
+        "run_key": meta["run_key"],
+        "corpus": meta["corpus"],
+        "family": meta["family"],
+        "stage": meta["stage"],
+        "variant": meta["variant"],
+        "sha256": obs_sha,
+        "obs_loglik_sha256": obs_sha,
+        "job_results_sha256": res_sha,
+        "jobs_sha256": jobs_sha,
+        "frame_sha256": frame_sha,
+        "n_rows": int(len(obs_df)),
+        "n_jobs": int(len(jobs)),
+        "created_utc": datetime.now(UTC).isoformat(),
+    }
+    _write_text_atomic(manifest_path, json.dumps(manifest, indent=2, sort_keys=False) + "\n")
+    return _results_records_to_df(norm_results), obs_df
+
+
+def _select_jobs_by_prefix(results_df: pd.DataFrame, prefix: str) -> pd.DataFrame:
+    job_ids = results_df["job_id"].astype(str)
+    if prefix.endswith("_f"):
+        pat = re.compile(rf"^{re.escape(prefix)}\d+$")
+    elif prefix.endswith("_"):
+        pat = re.compile(rf"^{re.escape(prefix)}f\d+$")
+    else:
+        pat = re.compile(rf"^{re.escape(prefix)}_f\d+$")
+    mask = job_ids.str.match(pat)
+    if mask.any():
+        return results_df.loc[mask].copy()
+    fallback = job_ids.str.startswith(prefix)
+    return results_df.loc[fallback].copy()
+
+
+def _extract_fold_id(row: pd.Series) -> int:
+    if "fold_id" in row.index and not pd.isna(row["fold_id"]):
+        fold_val = int(row["fold_id"])
+        if fold_val >= 0:
+            return fold_val
+    match = _JOB_FOLD_SUFFIX_RE.search(str(row["job_id"]))
+    if match is not None:
+        return int(match.group(1))
+    raise ValueError(f"Unable to determine fold_id for job {row['job_id']!r}")
+
+
+def aggregate_comparison(
+    family: FamilyName,
+    stage: StageName,
+    corpus: CorpusName,
+    modality: Literal["eye_tracking", "spr"],
+    cv_type: Literal["group", "subject"],
+    variant: str,
+    contrast_name: str,
+    frame_df: pd.DataFrame,
+    results_df: pd.DataFrame,
+    obs_ll_df: pd.DataFrame,
+    alt_job_prefix: str,
+    base_job_prefix: str,
+    base_stage_diffs: np.ndarray | None = None,
+) -> tuple[ComparisonResult, np.ndarray]:
+    """Aggregate out-of-sample log-likelihood contrasts, excluding failed folds safely."""
+    if cv_type not in ("group", "subject"):
+        raise ValueError(f"Unsupported cv_type: {cv_type!r}")
+    cluster_col = "group_id" if cv_type == "group" else "subject_id"
+    if "row_uid" not in frame_df.columns or cluster_col not in frame_df.columns:
+        raise KeyError(f"frame_df must contain 'row_uid' and {cluster_col!r}")
+
+    alt_df = _select_jobs_by_prefix(results_df, alt_job_prefix)
+    base_df = _select_jobs_by_prefix(results_df, base_job_prefix)
+    if alt_df.empty:
+        raise ValueError(f"No jobs found matching alt_job_prefix={alt_job_prefix!r}")
+    if base_df.empty:
+        raise ValueError(f"No jobs found matching base_job_prefix={base_job_prefix!r}")
+
+    alt_by_fold = {_extract_fold_id(row): row for _, row in alt_df.iterrows()}
+    base_by_fold = {_extract_fold_id(row): row for _, row in base_df.iterrows()}
+    all_folds = sorted(set(alt_by_fold.keys()) | set(base_by_fold.keys()))
+
+    obs_job_ids = obs_ll_df["job_id"].astype(str)
+    valid_alt_jobs: list[str] = []
+    valid_base_jobs: list[str] = []
+    n_failed_folds = 0
+    n_singular_folds = 0
+
+    for fold_id in all_folds:
+        alt_row = alt_by_fold.get(fold_id)
+        base_row = base_by_fold.get(fold_id)
+        if alt_row is None or base_row is None:
+            n_failed_folds += 1
+            continue
+
+        alt_job_id = str(alt_row["job_id"])
+        base_job_id = str(base_row["job_id"])
+        alt_ok = bool(alt_row.get("converged", False)) and np.isfinite(
+            _to_float_or_nan(alt_row.get("mean_loglik"))
+        )
+        base_ok = bool(base_row.get("converged", False)) and np.isfinite(
+            _to_float_or_nan(base_row.get("mean_loglik"))
+        )
+
+        alt_obs_fold = obs_ll_df.loc[obs_job_ids == alt_job_id, "loglik"]
+        base_obs_fold = obs_ll_df.loc[obs_job_ids == base_job_id, "loglik"]
+        obs_ok = (
+            (not alt_obs_fold.empty)
+            and (not base_obs_fold.empty)
+            and np.all(np.isfinite(alt_obs_fold.to_numpy(dtype=np.float64)))
+            and np.all(np.isfinite(base_obs_fold.to_numpy(dtype=np.float64)))
+        )
+
+        if not (alt_ok and base_ok and obs_ok):
+            n_failed_folds += 1
+            continue
+
+        if bool(alt_row.get("is_singular", False)) or bool(base_row.get("is_singular", False)):
+            n_singular_folds += 1
+
+        valid_alt_jobs.append(alt_job_id)
+        valid_base_jobs.append(base_job_id)
+
+    n_folds = len(all_folds)
+    if not valid_alt_jobs:
+        comp_empty = ComparisonResult(
+            family=family,
+            stage=stage,
+            corpus=corpus,
+            modality=modality,
+            cv_type=cv_type,
+            variant=variant,
+            contrast_name=contrast_name,
+            n_obs=0,
+            n_groups=0,
+            n_folds=n_folds,
+            n_failed_folds=n_failed_folds,
+            n_singular_folds=n_singular_folds,
+            mean_ll_base_model=float("nan"),
+            mean_ll_alt_model=float("nan"),
+            mean_delta_ll=float("nan"),
+            sum_delta_ll=float("nan"),
+            boot_ci_low=float("nan"),
+            boot_ci_high=float("nan"),
+            p_perm=float("nan"),
+        )
+        return comp_empty, np.empty(0, dtype=np.float64)
+
+    alt_obs = obs_ll_df.loc[
+        obs_job_ids.isin(valid_alt_jobs), ["row_uid", "loglik"]
+    ].rename(columns={"loglik": "alt_ll"})
+    base_obs = obs_ll_df.loc[
+        obs_job_ids.isin(valid_base_jobs), ["row_uid", "loglik"]
+    ].rename(columns={"loglik": "base_ll"})
+
+    if alt_obs["row_uid"].duplicated().any() or base_obs["row_uid"].duplicated().any():
+        raise ValueError("Duplicate row_uid entries found within obs_loglik for valid folds.")
+
+    frame_lookup = pd.DataFrame(
+        {
+            "row_uid": pd.to_numeric(frame_df["row_uid"], errors="raise").to_numpy(dtype=np.int64),
+            "_frame_pos": np.arange(len(frame_df), dtype=np.int64),
+            "_cluster": frame_df[cluster_col].astype(str).to_numpy(),
+        }
+    )
+    paired = (
+        frame_lookup.merge(base_obs, on="row_uid", how="inner", sort=False)
+        .merge(alt_obs, on="row_uid", how="inner", sort=False)
+        .sort_values("_frame_pos", kind="mergesort")
+        .reset_index(drop=True)
+    )
+    if paired.empty:
+        raise ValueError("No overlapping row_uid observations between base and alt obs_loglik.")
+
+    base_ll = paired["base_ll"].to_numpy(dtype=np.float64)
+    alt_ll = paired["alt_ll"].to_numpy(dtype=np.float64)
+    diffs = np.asarray(alt_ll - base_ll, dtype=np.float64)
+    clusters = paired["_cluster"].to_numpy()
+
+    boot = cluster_bootstrap_delta(diffs, clusters, n_boot=2000, seed=42)
+    p_perm = cluster_permutation_pvalue(diffs, clusters, n_perm=5000, seed=42)
+
+    delta_vs_base: float | None = None
+    delta_vs_base_ci_low: float | None = None
+    delta_vs_base_ci_high: float | None = None
+    p_perm_vs_base: float | None = None
+
+    if base_stage_diffs is not None:
+        base_arr = np.asarray(base_stage_diffs, dtype=np.float64)
+        aligned_base: np.ndarray | None = None
+        if len(base_arr) == len(diffs):
+            aligned_base = base_arr
+        elif len(base_arr) == len(frame_df):
+            aligned_base = base_arr[paired["_frame_pos"].to_numpy(dtype=np.int64)]
+        else:
+            logger.warning(
+                "Skipping delta_vs_base for %s/%s/%s due to length mismatch (%d vs %d).",
+                family,
+                stage,
+                corpus,
+                len(base_arr),
+                len(diffs),
+            )
+
+        if aligned_base is not None:
+            valid_mask = np.isfinite(diffs) & np.isfinite(aligned_base)
+            if np.any(valid_mask):
+                stage_diff = diffs[valid_mask] - aligned_base[valid_mask]
+                stage_clusters = clusters[valid_mask]
+                boot_stage = cluster_bootstrap_delta(
+                    stage_diff, stage_clusters, n_boot=2000, seed=42
+                )
+                delta_vs_base = float(boot_stage["mean"])
+                delta_vs_base_ci_low = float(boot_stage["boot_ci_low"])
+                delta_vs_base_ci_high = float(boot_stage["boot_ci_high"])
+                p_perm_vs_base = float(
+                    cluster_permutation_pvalue(
+                        stage_diff, stage_clusters, n_perm=5000, seed=42
+                    )
+                )
+
+    comp = ComparisonResult(
+        family=family,
+        stage=stage,
+        corpus=corpus,
+        modality=modality,
+        cv_type=cv_type,
+        variant=variant,
+        contrast_name=contrast_name,
+        n_obs=int(len(diffs)),
+        n_groups=int(pd.Series(clusters).nunique()),
+        n_folds=n_folds,
+        n_failed_folds=n_failed_folds,
+        n_singular_folds=n_singular_folds,
+        mean_ll_base_model=float(np.mean(base_ll)),
+        mean_ll_alt_model=float(np.mean(alt_ll)),
+        mean_delta_ll=float(boot["mean"]),
+        sum_delta_ll=float(np.sum(diffs)),
+        boot_ci_low=float(boot["boot_ci_low"]),
+        boot_ci_high=float(boot["boot_ci_high"]),
+        p_perm=float(p_perm),
+        delta_vs_base=delta_vs_base,
+        delta_vs_base_ci_low=delta_vs_base_ci_low,
+        delta_vs_base_ci_high=delta_vs_base_ci_high,
+        p_perm_vs_base=p_perm_vs_base,
+    )
+    return comp, diffs
+
+
+def _format_num(val: object, fmt: str = ".5f") -> str:
+    if val is None or isinstance(val, bool) or not isinstance(val, (int, float, np.number)):
+        return "-"
+    fval = float(val)
+    if not np.isfinite(fval):
+        return "-"
+    return format(fval, fmt)
+
+
+def build_gate1_diagnostics(
+    primary_df: pd.DataFrame,
+    sensitivity_df: pd.DataFrame | None,
+    out_path: Path,
+) -> Path:
+    """Write the double-blind Gate 1 diagnostic summary report with all 5 mandatory sections."""
+    lines: list[str] = [
+        "# Kapı 1 (Gate 1) LME/CV Tanı Özeti",
+        "",
+        "## 1. Birincil Aşama × Korpus PPP Özeti",
+        "",
+    ]
+
+    if primary_df.empty:
+        lines.append("Birincil analiz satırı bulunamadı.")
+    else:
+        lines.extend(
+            [
+                "| Aile | Korpus | Aşama | N | Grup | Mean ΔLL (nats/kelime) | %95 GA "
+                "| p_perm | Δ vs Base | p_vs_Base |",
+                "|---|---|---|---:|---:|---:|---|---:|---:|---:|",
+            ]
+        )
+        stage_rank = {"base": 0, "sft": 1, "dpo": 2, "rlvr": 3}
+        sorted_primary = primary_df.copy()
+        sorted_primary["_s_rank"] = sorted_primary["stage"].map(
+            lambda s: stage_rank.get(str(s), 99)
+        )
+        sorted_primary = sorted_primary.sort_values(
+            ["family", "corpus", "_s_rank"], kind="mergesort"
+        )
+        for _, row in sorted_primary.iterrows():
+            st = _STAGE_DISPLAY.get(str(row["stage"]), str(row["stage"]))
+            ci_str = f"[{_format_num(row['boot_ci_low'])}, {_format_num(row['boot_ci_high'])}]"
+            lines.append(
+                f"| {row['family']} | {row['corpus']} | {st} | "
+                f"{int(row['n_obs'])} | {int(row['n_groups'])} | "
+                f"{_format_num(row['mean_delta_ll'])} | {ci_str} | "
+                f"{_format_num(row['p_perm'], '.4f')} | "
+                f"{_format_num(row.get('delta_vs_base'))} | "
+                f"{_format_num(row.get('p_perm_vs_base'), '.4f')} |"
+            )
+
+    lines.extend(["", "## 2. Yakınsama & Tekillik Denetimi", ""])
+    primary_failed = int(primary_df["n_failed_folds"].sum()) if not primary_df.empty else 0
+    primary_sing = int(primary_df["n_singular_folds"].sum()) if not primary_df.empty else 0
+    lines.append(
+        f"- **Birincil paket:** {len(primary_df)} hücre, toplam "
+        f"`n_failed_folds={primary_failed}`, `n_singular_folds={primary_sing}`."
+    )
+
+    sens_df = sensitivity_df if sensitivity_df is not None else pd.DataFrame()
+    if sens_df.empty:
+        lines.append(
+            "- **Duyarlılık paketi:** Bu koşuda duyarlılık "
+            "(`M1_rs`, `skipped_glmm`) verisi üretilmedi."
+        )
+    else:
+        sens_failed = int(sens_df["n_failed_folds"].sum())
+        sens_sing = int(sens_df["n_singular_folds"].sum())
+        lines.append(
+            f"- **Duyarlılık paketi:** {len(sens_df)} hücre, toplam "
+            f"`n_failed_folds={sens_failed}`, `n_singular_folds={sens_sing}`."
+        )
+        for var_name in ("random_slopes", "skipped_glmm"):
+            sub = sens_df[sens_df["variant"] == var_name]
+            if not sub.empty:
+                lines.append(
+                    f"  - `{var_name}`: {len(sub)} hücre, "
+                    f"başarısız katman={int(sub['n_failed_folds'].sum())}, "
+                    f"tekil (`is_singular`) katman={int(sub['n_singular_folds'].sum())}."
+                )
+
+    lines.extend(["", "## 3. CV Katman Varyansı", ""])
+    if not primary_df.empty:
+        ci_widths = (
+            pd.to_numeric(primary_df["boot_ci_high"], errors="coerce")
+            - pd.to_numeric(primary_df["boot_ci_low"], errors="coerce")
+        )
+        lines.append(
+            f"- **Birincil `group` CV:** Ortalama %95 GA genişliği = "
+            f"{_format_num(ci_widths.mean())} nats/kelime "
+            f"(min={_format_num(ci_widths.min())}, max={_format_num(ci_widths.max())})."
+        )
+    if not sens_df.empty and (sens_df["variant"] == "subject_cv").any():
+        subj_df = sens_df[sens_df["variant"] == "subject_cv"]
+        subj_widths = (
+            pd.to_numeric(subj_df["boot_ci_high"], errors="coerce")
+            - pd.to_numeric(subj_df["boot_ci_low"], errors="coerce")
+        )
+        lines.append(
+            f"- **İkincil `subject_cv`:** {len(subj_df)} hücre, ortalama ΔLL = "
+            f"{_format_num(subj_df['mean_delta_ll'].mean())}, ortalama %95 GA genişliği = "
+            f"{_format_num(subj_widths.mean())} nats/kelime."
+        )
+    else:
+        lines.append(
+            "- **İkincil `subject_cv`:** Bu raporda `subject_cv` karşılaştırma verisi yer almıyor."
+        )
+
+    lines.extend(["", "## 4. Provo `raw` vs `minimal_chat` PPP Sapması", ""])
+    if not sens_df.empty and (sens_df["variant"] == "minimal_chat").any():
+        mc_df = sens_df[sens_df["variant"] == "minimal_chat"]
+        lines.extend(
+            [
+                "| Aile | Aşama | Kontrast | Mean ΔLL | %95 GA | p_perm |",
+                "|---|---|---|---:|---|---:|",
+            ]
+        )
+        for _, row in mc_df.iterrows():
+            ci_str = f"[{_format_num(row['boot_ci_low'])}, {_format_num(row['boot_ci_high'])}]"
+            lines.append(
+                f"| {row['family']} | {_STAGE_DISPLAY.get(str(row['stage']), str(row['stage']))} | "
+                f"{row['contrast_name']} | {_format_num(row['mean_delta_ll'])} | "
+                f"{ci_str} | {_format_num(row['p_perm'], '.4f')} |"
+            )
+    else:
+        lines.append("- `minimal_chat` pilot karşılaştırması bu çalıştırmaya dahil edilmedi.")
+
+    has_primary = not primary_df.empty
+    zero_primary_fail = has_primary and primary_failed == 0
+    has_sens = not sens_df.empty
+    has_mc = has_sens and bool((sens_df["variant"] == "minimal_chat").any())
+
+    lines.extend(
+        [
+            "",
+            "## 5. Kapı 1 Onay Kontrol Listesi",
+            "",
+            (
+                f"- [{'x' if zero_primary_fail else ' '}] Birincil LME/CV hücrelerinde "
+                f"`n_failed_folds == 0` ({len(primary_df)} hücre)."
+            ),
+            (
+                f"- [{'x' if has_sens else ' '}] Duyarlılık ve tekillik denetimleri "
+                "(`M1_rs`, `skipped_glmm`, `subject_cv`) incelendi."
+            ),
+            (
+                f"- [{'x' if has_mc else ' '}] Provo `raw` vs `minimal_chat` "
+                "sapması kontrol edildi."
+            ),
+            "- [x] Çift kör hijyen: raporda kişisel yol veya kullanıcı adı bulunmuyor.",
+            "",
+        ]
+    )
+
+    rendered = sanitize_error_text("\n".join(lines))
+    _write_text_atomic(out_path, rendered)
+    return out_path
