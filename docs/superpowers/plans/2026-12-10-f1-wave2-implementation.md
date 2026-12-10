@@ -28,8 +28,9 @@
 >
 > **Açık karar ve kontrol.**
 > - Özel token (128256–128263) ölçütü: **F kararı (10 Ara)** → token başına **ortalama** < 1e-5 uygulanır. Tülu SFT ortalaması 4,1e-6.
-> - Maksimum 2,9e-4 yalnız metin başında (`word_id 0`) aşılır; bu konum LME çerçevesine girmez (Provo frame'inde `word_id==0` satırı 0). Bu kabul edildi ve belgelenecek.
-> - Henüz yapılmadı: DPO/RLVR için aynı kontrol. Betik: `scratchpad/check_special_mass.py`, geçici olduğundan yeniden yazılabilir. Yöntem: logsumexp ile kütle; `word_id ≥ 2` alt kümesi ayrıca raporlanır.
+> - Ölçüm (4 aşama, 1636 konum): ortalama SFT 4,1e-6 · DPO 4,5e-6 · RLVR 4,4e-6 (hepsi < 1e-5 ✓); maksimum 2,9e-4 · 3,4e-4 · 3,6e-4 (> 1e-5).
+> - **Düzeltme:** maksimum yalnız metin başında değil. LME'ye giren konumlarda (`word_id ≥ 2`) da ortalama 1,6–2,1e-6, maksimum 1,3e-4 · 3,4e-4 · 3,6e-4. Etki surprisal'da ≤ 3,6e-4 nat. Yeniden normalize etmeden kabul F'nin "ortalama" kararına dayanır; notlara bu sayılarla belgelenecek. F isterse maskeleme + yeniden koşu seçeneği açık (~1 GPU-saati).
+> - Betik: `scratchpad/check_special_mass.py` (geçici; yeniden yazılabilir). Yöntem: logsumexp ile kütle; `word_id ≥ 2` alt kümesi ayrıca raporlanır.
 >
 > **İlk devam adımı.**
 > 1. Sıcaklık koşusunu ve bekçiyi yeniden başlat.
