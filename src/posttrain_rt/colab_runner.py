@@ -79,6 +79,7 @@ def is_valid_manifest_output(
     expected_family: str | None = None,
     expected_stage: str | None = None,
     expected_corpus: str | None = None,
+    expected_t_grid: Sequence[float] | None = None,
 ) -> bool:
     """Return ``True`` iff artifact and manifest exist and pass integrity checks."""
     if not artifact_path.is_file() or not manifest_path.is_file():
@@ -99,6 +100,19 @@ def is_valid_manifest_output(
         return False
     if expected_corpus is not None and manifest.get("corpus") != expected_corpus:
         return False
+    if expected_t_grid is not None:
+        actual_t_grid = manifest.get("t_grid")
+        if not isinstance(actual_t_grid, list) or any(
+            isinstance(x, bool)
+            or not isinstance(x, (int, float))
+            or not math.isfinite(float(x))
+            for x in actual_t_grid
+        ):
+            return False
+        if [round(float(x), 6) for x in actual_t_grid] != [
+            round(float(x), 6) for x in expected_t_grid
+        ]:
+            return False
 
     expected_sha = manifest.get("sha256")
     if not isinstance(expected_sha, str) or len(expected_sha) != _SHA256_HEX_LEN:

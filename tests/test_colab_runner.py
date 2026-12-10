@@ -1453,3 +1453,322 @@ def test_run_remote_multi_mode_reuses_single_session_and_falls_back_gpu(
     assert (chat_root / "inference" / "olmo2_7b" / "base" / "provo.parquet").is_file()
 
 
+def test_is_valid_manifest_output_expected_t_grid_validation(tmp_path: Path) -> None:
+    pq_path = tmp_path / "temperature" / "tail_scans" / "olmo2_7b" / "sft" / "provo_high.parquet"
+    mf_path = (
+        tmp_path / "temperature" / "tail_scans" / "olmo2_7b" / "sft" / "provo_high.manifest.json"
+    )
+    _write_dummy_parquet_with_manifest(
+        pq_path, mf_path, prompt_mode="raw", corpus="provo", family="olmo2_7b", stage="sft"
+    )
+
+    # Wave 1 behavior preserved when expected_t_grid is omitted.
+    assert is_valid_manifest_output(pq_path, mf_path, "raw") is True
+
+    # Rewrite manifest with custom tail t_grid.
+    manifest = json.loads(mf_path.read_text(encoding="utf-8"))
+    manifest["t_grid"] = [2.6, 2.7]
+    mf_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    # Wave 1 check (expected_t_grid=None) still passes.
+    assert is_valid_manifest_output(pq_path, mf_path, "raw") is True
+    # Matching expected_t_grid passes (including 6-decimal rounding tolerance).
+    assert is_valid_manifest_output(pq_path, mf_path, "raw", expected_t_grid=(2.6, 2.7)) is True
+    assert (
+        is_valid_manifest_output(
+            pq_path, mf_path, "raw", expected_t_grid=(2.6000001, 2.6999999)
+        )
+        is True
+    )
+    # Mismatched values or length fail.
+    assert is_valid_manifest_output(pq_path, mf_path, "raw", expected_t_grid=(2.6, 2.8)) is False
+    assert is_valid_manifest_output(pq_path, mf_path, "raw", expected_t_grid=(2.6,)) is False
+
+    # Bool / non-numeric / missing t_grid must fail when expected_t_grid is specified.
+    for bad_grid in ([True, False], ["2.6", "2.7"], "2.6,2.7", None):
+        bad_manifest = dict(manifest)
+        if bad_grid is None:
+            bad_manifest.pop("t_grid", None)
+        else:
+            bad_manifest["t_grid"] = bad_grid
+        mf_path.write_text(json.dumps(bad_manifest), encoding="utf-8")
+        assert (
+            is_valid_manifest_output(pq_path, mf_path, "raw", expected_t_grid=(2.6, 2.7))
+            is False
+        )
+
+
+def test_colab_worker_accepts_custom_t_grid_and_writes_manifest(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    input_dir = tmp_path / "inputs"
+    output_dir = tmp_path / "outputs"
+    input_dir.mkdir(parents=True)
+    t_df, p_df = _build_synthetic_corpus_tables("provo")
+    t_df.to_parquet(input_dir / "provo_texts.parquet", index=False)
+    p_df.to_parquet(input_dir / "provo_passages.parquet", index=False)
+
+    seen_t_grids: list[tuple[float, ...]] = []
+
+    def fake_load_model_and_tokenizer(spec: CheckpointSpec) -> tuple[Any, Any]:
+        del spec
+        return object(), object()
+
+    def fake_score_corpus(
+        *,
+        t_grid: Any,
+        **kwargs: Any,
+    ) -> pd.DataFrame:
+        del kwargs
+        seen_t_grids.append(tuple(float(x) for x in t_grid))
+        return pd.DataFrame(
+            {
+                "corpus": ["provo"],
+                "text_id": ["provo_p0"],
+                "word_id": [0],
+                "word": ["The"],
+                "n_subtokens": np.array([1], dtype=np.int16),
+                "surprisal_t2_60": np.array([1.2], dtype=np.float32),
+            }
+        )
+
+    monkeypatch.setattr(colab_worker, "load_model_and_tokenizer", fake_load_model_and_tokenizer)
+    monkeypatch.setattr(colab_worker, "score_corpus", fake_score_corpus)
+
+    written = colab_worker.run_worker(
+        family="olmo2_7b",
+        stage="sft",
+        prompt_mode="raw",
+        corpus="provo",
+        input_dir=input_dir,
+        output_dir=output_dir,
+        t_grid=(2.6, 2.7),
+    )
+
+    assert written == [output_dir / "provo.parquet"]
+    assert seen_t_grids == [(2.6, 2.7)]
+    manifest = json.loads((output_dir / "provo.manifest.json").read_text(encoding="utf-8"))
+    assert manifest["t_grid"] == [2.6, 2.7]
+    assert (
+        is_valid_manifest_output(
+            output_dir / "provo.parquet",
+            output_dir / "provo.manifest.json",
+            "raw",
+            expected_family="olmo2_7b",
+            expected_stage="sft",
+            expected_corpus="provo",
+            expected_t_grid=(2.6, 2.7),
+        )
+        is True
+    )
+
+
+def test_run_modal_tail_scan_routes_sides_separately_and_skips_inference_dir(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    import shutil
+    from contextlib import contextmanager
+
+    from posttrain_rt import modal_runner
+
+    processed_root = tmp_path / "data" / "processed"
+    outputs_root = tmp_path / "outputs"
+    processed_root.mkdir(parents=True)
+
+    for corpus in ("provo", "geco"):
+        t_df, p_df = _build_synthetic_corpus_tables(corpus)
+        t_df.to_parquet(processed_root / f"{corpus}_texts.parquet", index=False)
+        p_df.to_parquet(processed_root / f"{corpus}_passages.parquet", index=False)
+
+    vol_root = tmp_path / "vol"
+    vol_root.mkdir(parents=True)
+    uploaded_paths: list[str] = []
+    remote_calls: list[dict[str, Any]] = []
+
+    class _FakeVol:
+        @contextmanager
+        def batch_upload(self, force: bool = False) -> Any:
+            del force
+
+            class _Batch:
+                def put_file(self, local_file: str, remote_path: str) -> None:
+                    uploaded_paths.append(remote_path)
+                    dest = vol_root / remote_path.lstrip("/")
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(local_file, dest)
+
+            yield _Batch()
+
+        def read_file_into_fileobj(self, path: str, fileobj: Any) -> int:
+            data = (vol_root / path.lstrip("/")).read_bytes()
+            fileobj.write(data)
+            return len(data)
+
+        def remove_file(self, path: str, recursive: bool = False) -> None:
+            del recursive
+            target = vol_root / path.lstrip("/")
+            if target.exists():
+                shutil.rmtree(target)
+
+    class _FakeApp:
+        def __init__(self) -> None:
+            self.runs = 0
+
+        @contextmanager
+        def run(self) -> Any:
+            self.runs += 1
+            yield self
+
+    class _FakeFn:
+        def with_options(self, **kwargs: Any) -> _FakeFn:
+            del kwargs
+            return self
+
+        def remote(
+            self,
+            family: str,
+            stage: str,
+            steps: list[dict[str, Any]],
+            run_id: str,
+        ) -> list[dict[str, Any]]:
+            remote_calls.append(
+                {"family": family, "stage": stage, "steps": steps, "run_id": run_id}
+            )
+            for step in steps:
+                corpus = str(step["corpus"])
+                rel_out = str(step["remote_rel_output_dir"])
+                t_grid = [float(x) for x in step["t_grid"]]
+                pq_path = vol_root / rel_out / f"{corpus}.parquet"
+                mf_path = vol_root / rel_out / f"{corpus}.manifest.json"
+                _write_dummy_parquet_with_manifest(
+                    pq_path,
+                    mf_path,
+                    prompt_mode=step["prompt_mode"],
+                    corpus=corpus,
+                    family=family,
+                    stage=stage,
+                )
+                mf = json.loads(mf_path.read_text(encoding="utf-8"))
+                mf["t_grid"] = t_grid
+                mf_path.write_text(json.dumps(mf), encoding="utf-8")
+            return []
+
+    @contextmanager
+    def _enable_output() -> Any:
+        yield
+
+    fake_app = _FakeApp()
+    monkeypatch.setattr(modal_runner, "app", fake_app)
+    monkeypatch.setattr(modal_runner, "WORK_VOLUME", _FakeVol())
+    monkeypatch.setattr(modal_runner.modal, "enable_output", _enable_output)
+    monkeypatch.setattr(modal_runner, "_modal_run_checkpoint_auto", _FakeFn())
+    monkeypatch.setattr(modal_runner, "_modal_run_checkpoint_fixed", _FakeFn())
+
+    spec = get_checkpoint("olmo2_7b", "sft")
+    low_grid = (0.2, 0.3, 0.4)
+    high_grid = (2.6, 2.7, 2.8)
+    targets: list[tuple[CheckpointSpec, Any, Any, tuple[float, ...]]] = [
+        (spec, "provo", "low", low_grid),
+        (spec, "provo", "high", high_grid),
+    ]
+
+    produced = modal_runner.run_modal_tail_scan(
+        targets=targets,
+        processed_root=processed_root,
+        outputs_root=outputs_root,
+        gpu="auto",
+    )
+
+    tail_dir = outputs_root / "temperature" / "tail_scans" / "olmo2_7b" / "sft"
+    expected_low = tail_dir / "provo_low.parquet"
+    expected_high = tail_dir / "provo_high.parquet"
+    assert produced == [expected_low, expected_high]
+    assert expected_low.is_file()
+    assert expected_high.is_file()
+    assert not (outputs_root / "inference").exists()
+
+    # Single checkpoint job grouped both sides, with distinct remote directories and t_grids.
+    assert fake_app.runs == 1
+    assert len(remote_calls) == 1
+    run_id = remote_calls[0]["run_id"]
+    assert run_id.startswith("tail_")
+    steps = remote_calls[0]["steps"]
+    assert len(steps) == 2
+    assert steps[0]["remote_rel_output_dir"] == f"{run_id}/tail_scans/olmo2_7b/sft/low"
+    assert steps[1]["remote_rel_output_dir"] == f"{run_id}/tail_scans/olmo2_7b/sft/high"
+    assert steps[0]["t_grid"] == [0.2, 0.3, 0.4]
+    assert steps[1]["t_grid"] == [2.6, 2.7, 2.8]
+
+    # Only required corpus inputs (provo, NOT geco) were uploaded.
+    assert sorted(uploaded_paths) == [
+        f"{run_id}/inputs/provo_passages.parquet",
+        f"{run_id}/inputs/provo_texts.parquet",
+    ]
+
+    # Cached valid tail scans are skipped when re-run with matching t_grid.
+    remote_calls.clear()
+    skipped = modal_runner.run_modal_tail_scan(
+        targets=targets,
+        processed_root=processed_root,
+        outputs_root=outputs_root,
+        gpu="auto",
+    )
+    assert skipped == []
+    assert fake_app.runs == 1
+    assert remote_calls == []
+
+    # Different expected t_grid invalidates cache and triggers a targeted re-run.
+    re_run = modal_runner.run_modal_tail_scan(
+        targets=[(spec, "provo", "high", (2.6, 2.7, 2.8, 2.9))],
+        processed_root=processed_root,
+        outputs_root=outputs_root,
+        gpu="auto",
+    )
+    assert re_run == [expected_high]
+    assert fake_app.runs == 2
+    assert len(remote_calls) == 1
+
+
+def test_execute_checkpoint_steps_on_volume_forwards_t_grid(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    from posttrain_rt import modal_runner
+
+    class _NoopVol:
+        def reload(self) -> None:
+            pass
+
+        def commit(self) -> None:
+            pass
+
+    monkeypatch.setattr(modal_runner, "WORK_VOLUME", _NoopVol())
+    monkeypatch.setattr(modal_runner, "MODAL_VOL_ROOT", str(tmp_path / "vol"))
+
+    seen: list[dict[str, Any]] = []
+
+    def _fake_run_worker(**kwargs: Any) -> list[Path]:
+        seen.append(kwargs)
+        return []
+
+    monkeypatch.setattr(modal_runner, "run_worker", _fake_run_worker)
+
+    steps = [
+        {
+            "prompt_mode": "raw",
+            "corpus": "provo",
+            "extract_val_logits": False,
+            "remote_rel_output_dir": "tail_abc/tail_scans/olmo2_7b/sft/high",
+            "remote_rel_val_dir": None,
+            "t_grid": [2.6, 2.7],
+        }
+    ]
+    modal_runner._execute_checkpoint_steps_on_volume("olmo2_7b", "sft", steps, "tail_abc")
+    assert len(seen) == 1
+    assert seen[0]["t_grid"] == (2.6, 2.7)
+
+
+
+
