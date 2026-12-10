@@ -1,0 +1,870 @@
+"""Unit tests for Wave 2 nested-CV T*, val_logits calibration, bidirectional T_eq, and H3 report."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from posttrain_rt.config import T_GRID, temp_col_suffix
+from posttrain_rt.lme_cv import ComparisonResult, ModelingConfig
+from posttrain_rt.temperature import (
+    NESTED_TSTAR_COLUMNS,
+    TEQ_EQUAL_PPL_COLUMNS,
+    VAL_LOGITS_CALIBRATION_COLUMNS,
+    build_h3_matrix_report,
+    build_val_logits_calibration_rows,
+    compute_recovery_ratio,
+    detect_boundary_hits,
+    evaluate_equal_ppl_suite,
+    evaluate_nested_tstar_outer,
+    evaluate_nested_tstar_outer_with_obs,
+    fit_continuous_val_temperature,
+    merge_tail_scan_columns,
+    select_nested_tstar,
+    solve_bidirectional_teq,
+    solve_common_reachable_ppl,
+    summarize_nested_tstar_cell,
+)
+
+
+def _make_synthetic_t_grid_corpus(
+    *,
+    corpus: str = "provo",
+    n_passages: int = 8,
+    n_subjects: int = 4,
+    n_words: int = 12,
+    temps: tuple[float, ...] = T_GRID,
+    optimal_temp: float = 1.50,
+    seed: int = 11,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Build synthetic corpus where true reading times align best with ``optimal_temp``."""
+    rng = np.random.default_rng(seed)
+    words_vocab = [
+        "The",
+        "quick",
+        "brown",
+        "fox",
+        "jumps",
+        "over",
+        "lazy",
+        "dogs",
+        "under",
+        "bright",
+        "clear",
+        "skies",
+        "while",
+        "quiet",
+        "rivers",
+        "flow",
+    ]
+    text_rows: list[dict[str, object]] = []
+    inf_rows: list[dict[str, object]] = []
+    rt_rows: list[dict[str, object]] = []
+
+    surp_opt_by_key: dict[tuple[str, int], float] = {}
+    for p_idx in range(n_passages):
+        tid = f"p{p_idx + 1}"
+        for wid in range(n_words):
+            w = words_vocab[wid % len(words_vocab)]
+            wc = w.lower()
+            wlen = len(wc)
+            lf = 4.0 + 0.3 * ((wid + p_idx) % 5)
+            text_rows.append(
+                {
+                    "corpus": corpus,
+                    "text_id": tid,
+                    "word_id": wid,
+                    "word": w,
+                    "word_clean": wc,
+                    "char_start": wid * 7,
+                    "char_end": wid * 7 + len(w),
+                    "core_start": wid * 7,
+                    "core_end": wid * 7 + len(w),
+                    "word_len": wlen,
+                    "log_freq": lf,
+                    "has_non_alpha": False,
+                }
+            )
+            base_s = float(rng.uniform(1.0, 9.0))
+            surp_opt_by_key[(tid, wid)] = base_s
+            inf_row: dict[str, object] = {
+                "corpus": corpus,
+                "text_id": tid,
+                "word_id": wid,
+                "word": w,
+                "n_subtokens": 1,
+                "punctuation_merged": False,
+                "window_boundary": False,
+            }
+            for t in temps:
+                suf = temp_col_suffix(t)
+                dist = abs(float(t) - optimal_temp)
+                if dist <= 1e-9:
+                    val = base_s
+                else:
+                    # Add temperature-dependent distortion so only optimal_temp matches RT cleanly.
+                    noise = float(rng.normal(0.0, 2.5 * min(1.5, dist + 0.25)))
+                    val = max(0.05, base_s * (1.0 + 0.25 * (float(t) - optimal_temp)) + noise)
+                inf_row[f"surprisal_{suf}"] = float(val)
+                inf_row[f"entropy_first_{suf}"] = float(2.0 + 0.5 * float(t))
+                inf_row[f"entropy_mean_{suf}"] = float(2.0 + 0.5 * float(t))
+            inf_rows.append(inf_row)
+
+        subj_offsets = [float(rng.normal(0.0, 8.0)) for _ in range(n_subjects)]
+        passage_offset = float(rng.normal(0.0, 6.0))
+        for s_idx in range(n_subjects):
+            subj = f"s{s_idx + 1}"
+            for wid in range(n_words):
+                s_cur = surp_opt_by_key[(tid, wid)]
+                s_p1 = surp_opt_by_key.get((tid, wid - 1), 0.0)
+                s_p2 = surp_opt_by_key.get((tid, wid - 2), 0.0)
+                w = words_vocab[wid % len(words_vocab)]
+                wc = w.lower()
+                wlen = len(wc)
+                lf = 4.0 + 0.3 * ((wid + p_idx) % 5)
+                rt_val = (
+                    210.0
+                    + subj_offsets[s_idx]
+                    + passage_offset
+                    + 2.0 * wlen
+                    - 1.5 * lf
+                    + 18.0 * s_cur
+                    + 7.0 * s_p1
+                    + 3.0 * s_p2
+                    + float(rng.normal(0.0, 1.5))
+                )
+                rt_val = float(np.clip(rt_val, 60.0, 2500.0))
+                rt_rows.append(
+                    {
+                        "corpus": corpus,
+                        "modality": "eye_tracking",
+                        "subject_id": subj,
+                        "text_id": tid,
+                        "word_id": wid,
+                        "word": w,
+                        "word_clean": wc,
+                        "RT": rt_val,
+                        "rt_first_pass": rt_val,
+                        "rt_go_past": rt_val,
+                        "rt_total": rt_val + 25.0,
+                        "skipped": False,
+                        "word_len": wlen,
+                        "log_freq": lf,
+                        "is_oov_freq": False,
+                        "position_in_text": wid,
+                        "position_in_line": wid % 5,
+                        "is_line_initial": False,
+                        "is_line_final": False,
+                        "is_passage_initial_2": wid < 2,
+                        "has_non_alpha": False,
+                        "has_attached_punct": False,
+                    }
+                )
+
+    return pd.DataFrame(text_rows), pd.DataFrame(inf_rows), pd.DataFrame(rt_rows)
+
+
+def _write_synthetic_val_npz(
+    out_path: Path,
+    *,
+    t_opt: float,
+    q_top: float,
+    vocab_size: int = 16,
+    n_groups: int = 20,
+) -> Path:
+    """Create synthetic ``val_logits.npz`` with analytical minimum NLL at ``t_opt``."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    # 15 non-top tokens per group (V=16) so empirical probs match softmax([c, 0, ..., 0] / t_opt).
+    n_other = vocab_size - 1
+
+    # Construct exact discrete empirical fraction so T*_NLL is exact.
+    n_other_tokens = n_other * n_groups
+    n_top_tokens = max(1, round(n_other_tokens * q_top / (1.0 - q_top)))
+    q_exact = n_top_tokens / (n_top_tokens + n_other_tokens)
+    logit_top = float(t_opt * math.log(n_other * q_exact / (1.0 - q_exact)))
+
+    n_total = n_top_tokens + n_other_tokens
+    logits_f32 = np.zeros((n_total, vocab_size), dtype=np.float32)
+    logits_f32[:, 0] = logit_top
+
+    target_ids = np.empty((n_total,), dtype=np.int32)
+    target_ids[:n_top_tokens] = 0
+    other_ids = np.tile(np.arange(1, vocab_size, dtype=np.int32), n_groups)
+    target_ids[n_top_tokens:] = other_ids
+
+    # Compute exact T=1.0 natural log-probs for Wave 1 schema parity
+    logits_f16 = logits_f32.astype(np.float16)
+    f32 = logits_f16.astype(np.float32)
+    row_max = np.max(f32, axis=-1, keepdims=True)
+    lse = row_max[:, 0] + np.log(np.sum(np.exp(f32 - row_max), axis=-1))
+    target_log_prob_f32 = (f32[np.arange(n_total), target_ids] - lse).astype(np.float32)
+
+    np.savez_compressed(
+        out_path,
+        logits_f16=logits_f16,
+        target_ids=target_ids,
+        target_log_prob_f32=target_log_prob_f32,
+        corpus_idx=np.zeros((n_total,), dtype=np.int16),
+        text_id_idx=np.zeros((n_total,), dtype=np.int32),
+        word_id=np.arange(n_total, dtype=np.int32),
+    )
+    return out_path
+
+
+def test_detect_boundary_hits_even_fold_tie_and_merge_tail_scans(tmp_path: Path) -> None:
+    # 5/10 hitting max(candidate_temps) -> "high" (exact 50% tie on even fold count)
+    assert detect_boundary_hits([2.50] * 5 + [1.50] * 5, T_GRID) == "high"
+    assert detect_boundary_hits([2.50 - 5e-10] * 5 + [1.20] * 5, T_GRID) == "high"
+    # 4/10 hitting max -> "none"
+    assert detect_boundary_hits([2.50] * 4 + [1.50] * 6, T_GRID) == "none"
+    # 5/10 hitting min -> "low"
+    assert detect_boundary_hits([0.50] * 5 + [1.00] * 5, T_GRID) == "low"
+    assert detect_boundary_hits([0.50 + 5e-10] * 6 + [1.10] * 4, T_GRID) == "low"
+
+    # Merge Wave 1 inf_df + _low + _high tail scans without overwriting Wave 1 or duplicating cols
+    texts_df, wave1_inf, rt_df = _make_synthetic_t_grid_corpus(
+        n_passages=4,
+        n_subjects=3,
+        n_words=8,
+        temps=(0.50, 0.80, 1.00, 1.50, 2.50),
+        optimal_temp=1.00,
+    )
+    low_df = wave1_inf.loc[:, ["corpus", "text_id", "word_id", "word", "n_subtokens"]].copy()
+    low_df["surprisal_t0_20"] = wave1_inf["surprisal_t1_00"] * 1.4
+    low_df["surprisal_t0_30"] = wave1_inf["surprisal_t1_00"] * 1.3
+    low_df["surprisal_t0_40"] = wave1_inf["surprisal_t1_00"] * 1.2
+    # Intentionally inject overlapping Wave 1 col to ensure Wave 1 is NEVER overwritten
+    low_df["surprisal_t0_50"] = 9999.0
+    low_path = tmp_path / "provo_low.parquet"
+    low_df.to_parquet(low_path, index=False)
+
+    high_df = wave1_inf.loc[:, ["corpus", "text_id", "word_id", "word", "n_subtokens"]].copy()
+    high_df["surprisal_t2_60"] = wave1_inf["surprisal_t1_00"] * 0.9
+    high_df["surprisal_t2_70"] = wave1_inf["surprisal_t1_00"] * 0.85
+    high_path = tmp_path / "provo_high.parquet"
+    high_df.to_parquet(high_path, index=False)
+
+    merged_df, sorted_temps = merge_tail_scan_columns(wave1_inf, [low_path, high_path])
+    assert sorted_temps == (0.20, 0.30, 0.40, 0.50, 0.80, 1.00, 1.50, 2.50, 2.60, 2.70)
+    assert len(merged_df) == len(wave1_inf)
+    assert len(merged_df.columns) == len(set(merged_df.columns))
+    assert not any(c.endswith(("_x", "_y")) for c in merged_df.columns)
+    assert np.allclose(merged_df["surprisal_t0_50"], wave1_inf["surprisal_t0_50"])
+    assert np.allclose(merged_df["surprisal_t0_20"], low_df["surprisal_t0_20"])
+    assert np.allclose(merged_df["surprisal_t2_70"], high_df["surprisal_t2_70"])
+
+    # Tie-breaking within 1e-9 nats/word prefers T closest to 1.00
+    tie_inf = wave1_inf.copy()
+    for t in (0.60, 1.00, 1.80):
+        tie_inf[f"surprisal_{temp_col_suffix(t)}"] = wave1_inf["surprisal_t1_00"].to_numpy()
+    cfg = ModelingConfig()
+    tie_folds, _ = select_nested_tstar(
+        rt_df,
+        tie_inf,
+        texts_df,
+        cfg,
+        candidate_temps=(0.60, 1.00, 1.80),
+        n_inner_splits=3,
+    )
+    assert (tie_folds["tstar"] == 1.00).all()
+
+
+def test_select_nested_tstar_leak_free(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    texts_df, inf_df, rt_df = _make_synthetic_t_grid_corpus(
+        corpus="provo",
+        n_passages=7,
+        n_subjects=4,
+        n_words=12,
+        temps=(0.50, 1.00, 1.50, 2.00, 2.50),
+        optimal_temp=1.50,
+        seed=23,
+    )
+    cfg = ModelingConfig(seed=42)
+    folds_df, boundary_hit = select_nested_tstar(
+        rt_df,
+        inf_df,
+        texts_df,
+        cfg,
+        candidate_temps=(0.50, 1.00, 1.50, 2.00, 2.50),
+        n_inner_splits=5,
+    )
+    assert boundary_hit == "none"
+    assert len(folds_df) == 7
+    assert (folds_df["tstar"] == 1.50).all()
+
+    # Leak-free check: corrupt outer fold 0's test passage RT/surprisal so fold 0 aligns with 0.50
+    fold0_label = str(folds_df.loc[folds_df["fold_id"] == 0, "fold_label"].iloc[0])
+    fold0_passages = set(fold0_label.split(","))
+    pert_rt = rt_df.copy()
+    pert_inf = inf_df.copy()
+    mask_rt0 = pert_rt["text_id"].isin(fold0_passages)
+    pert_rt.loc[mask_rt0, "rt_first_pass"] = 250.0 + 30.0 * pert_inf.set_index(
+        ["text_id", "word_id"]
+    ).loc[
+        list(zip(pert_rt.loc[mask_rt0, "text_id"], pert_rt.loc[mask_rt0, "word_id"], strict=True)),
+        "surprisal_t0_50",
+    ].to_numpy()
+    pert_rt.loc[mask_rt0, "RT"] = pert_rt.loc[mask_rt0, "rt_first_pass"]
+
+    folds_pert, _ = select_nested_tstar(
+        pert_rt,
+        pert_inf,
+        texts_df,
+        cfg,
+        candidate_temps=(0.50, 1.00, 1.50, 2.00, 2.50),
+        n_inner_splits=5,
+    )
+    fold0_tstar_pert = float(folds_pert.loc[folds_pert["fold_id"] == 0, "tstar"].iloc[0])
+    assert fold0_tstar_pert == 1.50
+
+    # Mock Julia run in evaluate_nested_tstar_outer and verify fold-specific surprisal binding
+    tstar_by_fold = {int(r["fold_id"]): float(r["tstar"]) for _, r in folds_df.iterrows()}
+    tstar_by_fold[0] = 2.00  # Force a heterogeneous fold 0 to verify per-fold binding!
+
+    seen_jobs: list[dict[str, object]] = []
+    captured_surp_by_fold: dict[int, np.ndarray] = {}
+
+    def _fake_run_julia_batch(
+        frame_df: pd.DataFrame,
+        jobs: list[dict[str, object]],
+        work_dir: Path,
+        julia_bin: str = "julia",
+        force: bool = False,
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        del work_dir, julia_bin, force
+        seen_jobs.extend(jobs)
+        res_rows: list[dict[str, object]] = []
+        obs_chunks: list[pd.DataFrame] = []
+        for job in jobs:
+            jid = str(job["job_id"])
+            mcode = str(job["model_code"])
+            tf = int(job["test_fold"])  # type: ignore[arg-type]
+            te = frame_df[frame_df["fold_id"] == tf]
+            if mcode == "M1":
+                captured_surp_by_fold[tf] = te["surp"].to_numpy(dtype=np.float64)
+                # Also verify job fixed_cols point to fold's chosen temp column
+                suf = temp_col_suffix(tstar_by_fold[tf])
+                assert f"surp_{suf}" in list(job["fixed_cols"])  # type: ignore[arg-type]
+            ll_val = -4.2 if mcode == "M0" else -4.05
+            ll_arr = np.full(len(te), ll_val, dtype=np.float64)
+            obs_chunks.append(
+                pd.DataFrame(
+                    {
+                        "row_uid": te["row_uid"].to_numpy(dtype=np.int64),
+                        "job_id": [jid] * len(te),
+                        "loglik": ll_arr,
+                    }
+                )
+            )
+            res_rows.append(
+                {
+                    "job_id": jid,
+                    "fold_id": tf,
+                    "model_code": mcode,
+                    "cv_type": str(job["cv_type"]),
+                    "converged": True,
+                    "is_singular": False,
+                    "n_train": int(len(frame_df) - len(te)),
+                    "n_test": int(len(te)),
+                    "mean_loglik": float(np.mean(ll_arr)),
+                    "sum_loglik": float(np.sum(ll_arr)),
+                    "sigma_resid": 10.0,
+                    "sigma_unseen": 5.0,
+                    "variance_components": {},
+                    "fixed_effects": {},
+                    "elapsed_sec": 0.01,
+                    "error_msg": "",
+                }
+            )
+        return pd.DataFrame(res_rows), pd.concat(obs_chunks, ignore_index=True)
+
+    monkeypatch.setattr("posttrain_rt.temperature.run_julia_batch", _fake_run_julia_batch)
+
+    comp = evaluate_nested_tstar_outer(
+        rt_df=rt_df,
+        inf_df=inf_df,
+        texts_df=texts_df,
+        cfg=cfg,
+        tstar_by_fold=tstar_by_fold,
+        family="olmo2_7b",
+        stage="rlvr",
+        corpus="provo",
+        work_dir=tmp_path / "outer_work",
+    )
+    assert isinstance(comp, ComparisonResult)
+    assert comp.variant == "nested_tstar"
+    assert comp.contrast_name == "M1_tstar-M0"
+    assert np.isclose(comp.mean_delta_ll, 0.15)
+    assert len(seen_jobs) == 2 * len(folds_df)
+
+    # Verify fold 0 bound surprisal_t2_00 while fold 1 bound surprisal_t1_50
+    inf_lookup = inf_df.set_index(["text_id", "word_id"])
+    fold0_te_keys = list(
+        zip(
+            rt_df.loc[rt_df["text_id"].isin(fold0_passages), "text_id"].drop_duplicates(),
+            [2] * 1,
+            strict=False,
+        )
+    )
+    expected_f0_val = float(inf_lookup.loc[fold0_te_keys[0], "surprisal_t2_00"])
+    assert expected_f0_val in captured_surp_by_fold[0]
+
+    # Recovery calculation: defined only when base_delta_ll > stage_t1_delta_ll
+    rec = compute_recovery_ratio(
+        ppp_stage_tstar=0.15,
+        ppp_stage_t1=0.10,
+        ppp_base_t1=0.20,
+    )
+    assert np.isclose(rec, 0.50)
+    assert math.isnan(compute_recovery_ratio(0.15, 0.20, 0.20))
+    assert math.isnan(compute_recovery_ratio(0.15, 0.22, 0.20))
+
+    comp_obs, aligned_tstar = evaluate_nested_tstar_outer_with_obs(
+        rt_df=rt_df,
+        inf_df=inf_df,
+        texts_df=texts_df,
+        cfg=cfg,
+        tstar_by_fold=tstar_by_fold,
+        family="olmo2_7b",
+        stage="rlvr",
+        corpus="provo",
+        work_dir=tmp_path / "outer_work_obs",
+    )
+    assert np.isclose(comp_obs.mean_delta_ll, 0.15)
+    aligned_t1 = aligned_tstar.copy()
+    aligned_t1["d_i"] = aligned_t1["d_i"] - 0.05
+    comp_t1 = ComparisonResult(
+        family=comp_obs.family,
+        stage=comp_obs.stage,
+        corpus=comp_obs.corpus,
+        modality=comp_obs.modality,
+        cv_type=comp_obs.cv_type,
+        variant="primary",
+        contrast_name="M1-M0",
+        n_obs=comp_obs.n_obs,
+        n_groups=comp_obs.n_groups,
+        n_folds=comp_obs.n_folds,
+        n_failed_folds=0,
+        n_singular_folds=0,
+        mean_ll_base_model=comp_obs.mean_ll_base_model,
+        mean_ll_alt_model=comp_obs.mean_ll_alt_model - 0.05,
+        mean_delta_ll=0.10,
+        sum_delta_ll=0.10 * comp_obs.n_obs,
+        boot_ci_low=0.08,
+        boot_ci_high=0.12,
+        p_perm=0.001,
+    )
+    summary_row = summarize_nested_tstar_cell(
+        family="olmo2_7b",
+        stage="rlvr",
+        corpus="provo",
+        tstar_by_fold=tstar_by_fold,
+        boundary_hit=boundary_hit,
+        needs_tail_scan=False,
+        used_tail_scan=False,
+        comp_tstar=comp_obs,
+        comp_t1=comp_t1,
+        base_delta_ll=0.20,
+        aligned_tstar=aligned_tstar,
+        aligned_t1=aligned_t1,
+    )
+    assert np.isclose(float(summary_row["recovery"]), 0.50)  # type: ignore[arg-type]
+    assert np.isclose(float(summary_row["delta_tstar_vs_t1"]), 0.05)  # type: ignore[arg-type]
+
+
+def test_val_logits_continuous_bidirectional_teq_and_common_tangential_min(
+    tmp_path: Path,
+) -> None:
+    # Base: T* = 1.00 (PPL ~ 4.2), SFT: T* = 1.10 (PPL ~ 6.1), RLVR: T* = 1.20 (PPL ~ 8.4)
+    base_npz = _write_synthetic_val_npz(tmp_path / "base_val.npz", t_opt=1.00, q_top=0.70)
+    sft_npz = _write_synthetic_val_npz(tmp_path / "sft_val.npz", t_opt=1.10, q_top=0.56)
+    dpo_npz = _write_synthetic_val_npz(tmp_path / "dpo_val.npz", t_opt=1.15, q_top=0.50)
+    rlvr_npz = _write_synthetic_val_npz(tmp_path / "rlvr_val.npz", t_opt=1.20, q_top=0.45)
+
+    base_fit = fit_continuous_val_temperature(base_npz)
+    rlvr_fit = fit_continuous_val_temperature(rlvr_npz)
+    assert abs(base_fit["t_nll_cont"] - 1.00) < 1e-3
+    assert abs(rlvr_fit["t_nll_cont"] - 1.20) < 1e-3
+    assert base_fit["delta_nll_bits"] < 0.01
+    assert rlvr_fit["delta_nll_bits"] < 0.01
+    assert 3.5 < base_fit["ppl_at_t_nll_cont"] < 5.0
+    assert 7.5 < rlvr_fit["ppl_at_t_nll_cont"] < 9.5
+
+    # Bidirectional T_eq: Base(teq_low) and Base(teq_high) match RLVR(1.0) PPL within 1e-4
+    teq = solve_bidirectional_teq(base_npz, rlvr_npz)
+    assert not bool(teq["out_of_bounds"])
+    assert 0.25 < teq["teq_low"] < 1.00
+    assert 1.00 < teq["teq_high"] < 4.00
+    assert abs(teq["ppl_at_teq_low"] - teq["target_ppl"]) < 1e-4
+    assert abs(teq["ppl_at_teq_high"] - teq["target_ppl"]) < 1e-4
+
+    # Out-of-bounds target (PPL unreachable by Base inside [0.25, 4.0]) -> oob=True
+    impossible_npz = _write_synthetic_val_npz(
+        tmp_path / "impossible_val.npz", t_opt=1.00, q_top=0.95
+    )
+    teq_oob = solve_bidirectional_teq(base_npz, impossible_npz)
+    assert bool(teq_oob["out_of_bounds"])
+    assert math.isnan(teq_oob["teq_low"])
+    assert math.isnan(teq_oob["teq_high"])
+
+    # Common reachable PPL: RLVR bottleneck uses tangential minimum without brentq crash!
+    common = solve_common_reachable_ppl(
+        {
+            "base": base_npz,
+            "sft": sft_npz,
+            "dpo": dpo_npz,
+            "rlvr": rlvr_npz,
+        }
+    )
+    assert common["bottleneck_stage"] == "rlvr"
+    stages_map = common["stages"]
+    assert isinstance(stages_map, dict)
+    rlvr_common = stages_map["rlvr"]
+    assert np.isclose(rlvr_common["t_common_low"], rlvr_common["t_nll_cont"], atol=1e-9)
+    assert np.isclose(rlvr_common["t_common_high"], rlvr_common["t_nll_cont"], atol=1e-9)
+    assert not bool(rlvr_common["out_of_bounds"])
+
+    base_common = stages_map["base"]
+    assert 0.25 < base_common["t_common_low"] < 1.00
+    assert 1.00 < base_common["t_common_high"] < 4.00
+    assert not bool(base_common["out_of_bounds"])
+
+    calib_df = build_val_logits_calibration_rows(
+        "olmo2_7b",
+        {
+            "base": base_npz,
+            "sft": sft_npz,
+            "dpo": dpo_npz,
+            "rlvr": rlvr_npz,
+        },
+    )
+    assert tuple(calib_df.columns) == VAL_LOGITS_CALIBRATION_COLUMNS
+    assert len(calib_df) == 4
+    assert (calib_df["interp_max_diff_bits"] >= 0.0).all()
+
+
+def test_evaluate_equal_ppl_suite_pairwise_and_common_pmean(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    processed_root = tmp_path / "data" / "processed"
+    outputs_root = tmp_path / "outputs"
+    work_dir = tmp_path / "work_eq"
+    processed_root.mkdir(parents=True, exist_ok=True)
+
+    texts_df, inf_df, rt_df = _make_synthetic_t_grid_corpus(
+        corpus="provo",
+        n_passages=5,
+        n_subjects=3,
+        n_words=10,
+        temps=(0.50, 0.70, 1.00, 1.20, 1.80, 2.50),
+        optimal_temp=1.00,
+    )
+    texts_df.to_parquet(processed_root / "provo_texts.parquet", index=False)
+    rt_df.to_parquet(processed_root / "provo_rt.parquet", index=False)
+
+    for stage in ("base", "sft", "dpo", "rlvr"):
+        inf_dir = outputs_root / "inference" / "olmo2_7b" / stage
+        inf_dir.mkdir(parents=True, exist_ok=True)
+        inf_df.to_parquet(inf_dir / "provo.parquet", index=False)
+
+    # Add a tail scan for base high to confirm merge + mapping works seamlessly
+    tail_dir = outputs_root / "temperature" / "tail_scans" / "olmo2_7b" / "base"
+    tail_dir.mkdir(parents=True, exist_ok=True)
+    tail_high = inf_df.loc[:, ["corpus", "text_id", "word_id"]].copy()
+    tail_high["surprisal_t2_80"] = inf_df["surprisal_t2_50"] * 0.95
+    tail_high.to_parquet(tail_dir / "provo_high.parquet", index=False)
+
+    teq_rows = pd.DataFrame(
+        [
+            {
+                "family": "olmo2_7b",
+                "stage": "base",
+                "t_nll_cont": 1.00,
+                "ppl_at_t_nll_cont": 4.2,
+                "t_nll_grid": 1.00,
+                "delta_nll_bits": 0.0,
+                "teq_low_base": float("nan"),
+                "teq_high_base": float("nan"),
+                "t_common_low": 0.71,
+                "t_common_high": 1.79,
+                "ppl_common": 8.4,
+                "out_of_bounds": False,
+                "interp_max_diff_bits": 0.01,
+            },
+            {
+                "family": "olmo2_7b",
+                "stage": "sft",
+                "t_nll_cont": 1.10,
+                "ppl_at_t_nll_cont": 6.1,
+                "t_nll_grid": 1.10,
+                "delta_nll_bits": 0.0,
+                "teq_low_base": 0.72,
+                "teq_high_base": 1.78,
+                "t_common_low": 0.72,
+                "t_common_high": 1.78,
+                "ppl_common": 8.4,
+                "out_of_bounds": False,
+                "interp_max_diff_bits": 0.01,
+            },
+            {
+                "family": "olmo2_7b",
+                "stage": "dpo",
+                "t_nll_cont": 1.15,
+                "ppl_at_t_nll_cont": 7.2,
+                "t_nll_grid": 1.20,
+                "delta_nll_bits": 0.0,
+                "teq_low_base": 0.70,
+                "teq_high_base": 2.48,
+                "t_common_low": 1.01,
+                "t_common_high": 1.21,
+                "ppl_common": 8.4,
+                "out_of_bounds": False,
+                "interp_max_diff_bits": 0.01,
+            },
+            {
+                "family": "olmo2_7b",
+                "stage": "rlvr",
+                "t_nll_cont": 1.20,
+                "ppl_at_t_nll_cont": 8.4,
+                "t_nll_grid": 1.20,
+                "delta_nll_bits": 0.0,
+                "teq_low_base": 0.69,
+                "teq_high_base": 2.81,  # maps to tail-scanned 2.80!
+                "t_common_low": 1.20,
+                "t_common_high": 1.20,
+                "ppl_common": 8.4,
+                "out_of_bounds": False,
+                "interp_max_diff_bits": 0.01,
+            },
+        ]
+    )
+
+    seen_model_codes: set[str] = set()
+
+    def _fake_run_julia_batch(
+        frame_df: pd.DataFrame,
+        jobs: list[dict[str, object]],
+        work_dir: Path,
+        julia_bin: str = "julia",
+        force: bool = False,
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        del julia_bin, force
+        assert "passage_mean_surp" in frame_df.columns
+        assert np.all(np.isfinite(frame_df["passage_mean_surp"].to_numpy(dtype=np.float64)))
+        is_base = "__base__" in work_dir.name
+        res_rows: list[dict[str, object]] = []
+        obs_chunks: list[pd.DataFrame] = []
+        for job in jobs:
+            jid = str(job["job_id"])
+            mcode = str(job["model_code"])
+            seen_model_codes.add(mcode)
+            tf = int(job["test_fold"])  # type: ignore[arg-type]
+            te = frame_df[frame_df["fold_id"] == tf]
+            base_ll = -4.50
+            if mcode == "M1":
+                ll_val = base_ll + (0.20 if is_base else 0.12)
+            elif mcode == "M1_pmean":
+                ll_val = base_ll + (0.18 if is_base else 0.10)
+            else:
+                ll_val = base_ll
+            ll_arr = np.full(len(te), ll_val, dtype=np.float64)
+            obs_chunks.append(
+                pd.DataFrame(
+                    {
+                        "row_uid": te["row_uid"].to_numpy(dtype=np.int64),
+                        "job_id": [jid] * len(te),
+                        "loglik": ll_arr,
+                    }
+                )
+            )
+            res_rows.append(
+                {
+                    "job_id": jid,
+                    "fold_id": tf,
+                    "model_code": mcode,
+                    "cv_type": str(job["cv_type"]),
+                    "converged": True,
+                    "is_singular": False,
+                    "n_train": int(len(frame_df) - len(te)),
+                    "n_test": int(len(te)),
+                    "mean_loglik": float(np.mean(ll_arr)),
+                    "sum_loglik": float(np.sum(ll_arr)),
+                    "sigma_resid": 10.0,
+                    "sigma_unseen": 5.0,
+                    "variance_components": {},
+                    "fixed_effects": {},
+                    "elapsed_sec": 0.01,
+                    "error_msg": "",
+                }
+            )
+        return pd.DataFrame(res_rows), pd.concat(obs_chunks, ignore_index=True)
+
+    monkeypatch.setattr("posttrain_rt.temperature.run_julia_batch", _fake_run_julia_batch)
+
+    out_df = evaluate_equal_ppl_suite(
+        family="olmo2_7b",
+        corpus="provo",
+        teq_rows=teq_rows,
+        processed_root=processed_root,
+        outputs_root=outputs_root,
+        work_dir=work_dir,
+    )
+    assert tuple(out_df.columns) == TEQ_EQUAL_PPL_COLUMNS
+    assert seen_model_codes == {"M0", "M1", "M0_pmean", "M1_pmean"}
+    assert set(out_df["comparison_type"]) == {"pairwise_teq", "common_ppl"}
+    assert set(out_df["arm"]) == {"low", "high"}
+    assert set(out_df["model_code"]) == {"M1", "M1_pmean"}
+    # pairwise: 3 stages * 2 arms * 2 models = 12; common_ppl: 4 stages * 2 arms * 2 models = 16
+    assert len(out_df) == 28
+
+    rlvr_high_m1 = out_df[
+        (out_df["comparison_type"] == "pairwise_teq")
+        & (out_df["arm"] == "high")
+        & (out_df["target_stage"] == "rlvr")
+        & (out_df["model_code"] == "M1")
+    ].iloc[0]
+    assert np.isclose(rlvr_high_m1["temp_used"], 2.80)
+    assert np.isclose(rlvr_high_m1["diff_vs_target_or_base"], 0.08)
+
+
+def test_build_h3_matrix_report_classifications(tmp_path: Path) -> None:
+    nested_df = pd.DataFrame(
+        [
+            {
+                "family": "olmo2_7b",
+                "stage": "sft",
+                "corpus": "provo",
+                "median_tstar": 1.30,
+                "mode_tstar": 1.30,
+                "boundary_hit": "none",
+                "needs_tail_scan": False,
+                "used_tail_scan": False,
+                "mean_delta_ll_t1": 0.0100,
+                "mean_delta_ll_tstar": 0.0450,
+                "delta_tstar_vs_t1": 0.0350,
+                "ci_low": 0.0250,
+                "ci_high": 0.0450,  # 0.0100 + 0.0450 = 0.0550 >= 0.0500 (overlaps Base)
+                "p_perm": 0.0002,
+                "recovery": 0.8750,
+                "base_delta_ll": 0.0500,
+            },
+            {
+                "family": "olmo2_7b",
+                "stage": "dpo",
+                "corpus": "provo",
+                "median_tstar": 1.40,
+                "mode_tstar": 1.40,
+                "boundary_hit": "none",
+                "needs_tail_scan": False,
+                "used_tail_scan": False,
+                "mean_delta_ll_t1": 0.0100,
+                "mean_delta_ll_tstar": 0.0280,
+                "delta_tstar_vs_t1": 0.0180,
+                "ci_low": 0.0100,
+                "ci_high": 0.0260,
+                "p_perm": 0.0010,
+                "recovery": 0.4500,
+                "base_delta_ll": 0.0500,
+            },
+            {
+                "family": "olmo3_7b",
+                "stage": "rlvr",
+                "corpus": "geco",
+                "median_tstar": 1.20,
+                "mode_tstar": 1.20,
+                "boundary_hit": "none",
+                "needs_tail_scan": False,
+                "used_tail_scan": False,
+                "mean_delta_ll_t1": 0.0100,
+                "mean_delta_ll_tstar": 0.0120,
+                "delta_tstar_vs_t1": 0.0020,
+                "ci_low": -0.0020,
+                "ci_high": 0.0060,
+                "p_perm": 0.3500,
+                "recovery": 0.0500,
+                "base_delta_ll": 0.0500,
+            },
+            {
+                "family": "olmo2_7b",
+                "stage": "sft",
+                "corpus": "natural_stories",
+                "median_tstar": 1.00,
+                "mode_tstar": 1.00,
+                "boundary_hit": "none",
+                "needs_tail_scan": False,
+                "used_tail_scan": False,
+                "mean_delta_ll_t1": 0.0520,
+                "mean_delta_ll_tstar": 0.0530,
+                "delta_tstar_vs_t1": 0.0010,
+                "ci_low": -0.0010,
+                "ci_high": 0.0030,
+                "p_perm": 0.4000,
+                "recovery": float("nan"),
+                "base_delta_ll": 0.0500,
+            },
+        ],
+        columns=list(NESTED_TSTAR_COLUMNS),
+    )
+
+    teq_df = pd.DataFrame(
+        [
+            {
+                "family": "olmo2_7b",
+                "corpus": "provo",
+                "comparison_type": "pairwise_teq",
+                "arm": "high",
+                "target_stage": "sft",
+                "model_code": "M1",
+                "temp_used": 1.80,
+                "mean_delta_ll": 0.0480,
+                "boot_ci_low": 0.0400,
+                "boot_ci_high": 0.0560,
+                "diff_vs_target_or_base": 0.0380,
+                "diff_ci_low": 0.0250,
+                "diff_ci_high": 0.0510,
+                "p_perm": 0.0002,
+            },
+            {
+                "family": "olmo2_7b",
+                "corpus": "provo",
+                "comparison_type": "common_ppl",
+                "arm": "high",
+                "target_stage": "sft",
+                "model_code": "M1_pmean",
+                "temp_used": 1.80,
+                "mean_delta_ll": 0.0410,
+                "boot_ci_low": 0.0340,
+                "boot_ci_high": 0.0480,
+                "diff_vs_target_or_base": -0.0050,
+                "diff_ci_low": -0.0110,
+                "diff_ci_high": 0.0010,
+                "p_perm": 0.0900,
+            },
+        ],
+        columns=list(TEQ_EQUAL_PPL_COLUMNS),
+    )
+
+    out_path = tmp_path / "outputs" / "temperature" / "h3_matrix_report.md"
+    res_path = build_h3_matrix_report(nested_df, teq_df, out_path)
+    assert res_path == out_path
+    assert out_path.is_file()
+
+    report_text = out_path.read_text(encoding="utf-8")
+    assert "H1+H3 tam geri kazanım" in report_text
+    assert "kısmi geri kazanım" in report_text
+    assert "yapısal kayma" in report_text
+    assert "bozulma yok" in report_text
+    assert "0.0002" in report_text
+    assert "0.0250" in report_text
+    assert "0.875" in report_text
+    assert "M1_pmean" in report_text
+    assert "/home/" not in report_text
+    assert "/Users/" not in report_text
