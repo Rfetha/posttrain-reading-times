@@ -18,13 +18,8 @@
 > 1. **Sıcaklık koşusu (Görev 10 Adım 3'ün girdisi).** 26 run dizini var; son dizin `nested_t1__olmo2_7b__base__natural_stories`. Kalanlar: OLMo-2 × Natural Stories, OLMo-3 × 4 korpus, T_eq/eşit-PPL takımı. Tahmini süre ~6–7 saat. Aynı komutla sürdür:
 >    `OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 nice -n 10 taskset -c 0-7 ~/code/global_venv/bin/python scripts/run_temperature.py --julia-bin ~/.juliaup/bin/julia >> SDD/logs/temperature.log 2>&1`
 >    Yanında RAM bekçisini de başlat (MemAvailable < 800 MB → durdur). Mevcut run dizinlerinin atlanıp atlanmadığını ilk dakikada logdan doğrula. `--force` verme.
-> 2. **Görev 15 Modal çıkarımı.**
->    - Mevcut: Tülu × {provo, geco, meco_en, natural_stories} × 4 aşama (16 Parquet), 4 `val_logits.npz`, Tülu Base × onestop.
->    - Eksik: Tülu {sft, dpo, rlvr} × onestop ve OLMo-2/3 × 4 aşama × onestop.
->    - Komutlar (geçerli çıktılar SHA ile atlanır):
->      `run_inference.py --backend modal --gpu auto --prompt-mode raw --family tulu3_8b --corpora onestop --no-val-logits --outputs-dir outputs/replication`
->      `run_inference.py --backend modal --gpu auto --prompt-mode raw --family all --corpora onestop --no-val-logits --outputs-dir outputs/replication`
->    - Maliyet onayı bu iki komut için geçerli.
+>
+> **Görev 15 Modal çıkarımı park öncesi tamamlandı (10 Ara, 18:5x):** 28 Parquet + 4 `val_logits.npz` `outputs/replication/` altında; 28 manifest SHA'sı dosyalarla eşleşiyor; Wave 1'in 40 çıktı dosyasının (`outputs/inference`, `outputs/validation_logits`) SHA'sı değişmedi. Görev 15 Adım 4'te kalan: satır sayıları, Tülu PPL tanısı ve özel token notunun dokümanlara işlenmesi.
 >
 > **Açık karar ve kontrol.**
 > - Özel token (128256–128263) ölçütü: **F kararı (10 Ara)** → token başına **ortalama** < 1e-5 uygulanır. Tülu SFT ortalaması 4,1e-6.
@@ -34,8 +29,7 @@
 >
 > **İlk devam adımı.**
 > 1. Sıcaklık koşusunu ve bekçiyi yeniden başlat.
-> 2. Modal'ın iki komutunu sırayla koş.
-> 3. Görev 15 Adım 4 doğrulamasını yap: 28 Parquet + 4 npz, manifest SHA ve satır sayıları, özel token ortalaması, Wave 1 SHA'larının değişmediği. Ardından F kararını notlara işle.
+> 2. (Modal tamam.) Görev 15 Adım 4'ün kalanını yap: satır sayıları, Tülu PPL tanısı; F'nin özel token kararını notlara işle.
 > 4. Sıcaklık bitince Görev 10 Adım 3'ü yap: 4 dosya + `needs_tail_scan`. True çıkarsa DUR ve sor.
 > 5. Dokümanları H3 sonucuyla güncelle.
 > 6. Görev 12 Adım 6: keşif tahmini + θ₃₃, tarihli ek satır olarak Kilit 1'e eklenir.
