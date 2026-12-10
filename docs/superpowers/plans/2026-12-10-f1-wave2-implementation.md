@@ -682,7 +682,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 - Üretir:
   - `CorpusName` içine `"onestop"`.
   - `REPLICATION_CORPORA: tuple[CorpusName, ...] = ("onestop",)`. `OPEN_CORPORA` değişmez.
-  - `text_id` biçimi: `f"{article_id}__{paragraph_id}__{level}"`, burada `level` ∈ {`adv`, `ele`}.
+  - Makale anahtarı `b<batch>a<article_id>` (OSF `article_id` yalnız `article_batch` içinde tekil; 30 makale = 30 grup). `text_id` biçimi: `f"b{batch}a{article_id}__{paragraph_id}__{level}"`, burada `level` ∈ {`adv`, `ele`}.
   - `load_onestop(raw_dir: Path, cfg: CleaningConfig) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]`.
   - `prepare_replication_corpus(corpus: CorpusName, project_root: Path, raw_dir: Path, processed_dir: Path, cfg: CleaningConfig, force: bool = False) -> dict[str, object]`. Yalnız `onestop_{rt,texts,passages}.parquet` ve `replication_manifest.json` yazar.
   - `lme_cv` içinde onestop için iki kural:
