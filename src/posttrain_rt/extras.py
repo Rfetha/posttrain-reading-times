@@ -15,6 +15,8 @@ POST_STAGES = ("sft", "dpo", "rlvr")
 DISCOVERY_CORPORA = ("provo", "geco", "meco_en")
 SURPRISAL_COL = "surprisal_t1_00"  # temperature 1.0, the unscaled model distribution
 Z95 = 1.959963984540054
+# Why: the gap must exceed the largest discovery loss (~0.55e-3) for loss/gap to be a calibration.
+MIN_GAP = 0.5e-3
 
 
 def _post_rows(summary: pd.DataFrame, corpora: Sequence[str]) -> pd.DataFrame:
@@ -30,7 +32,8 @@ def meta_estimate(
 ) -> pd.DataFrame:
     """Random-effects meta-estimate of delta_vs_base per family x stage over corpora.
 
-    Per-corpus SE is derived from the cluster-bootstrap 95% CI: (ci_high - ci_low) / (2 * 1.96).
+    Per-corpus SE = CI width / (2 * 1.96) from the percentile bootstrap CI in summary_primary.csv.
+    This differs from the bootstrap-SD SE of the confirmatory contrasts.py; exploratory only.
     """
     rows: list[dict[str, object]] = []
     post = _post_rows(summary, corpora)
@@ -49,7 +52,11 @@ def base_signal_vs_loss(summary: pd.DataFrame) -> pd.DataFrame:
 
 
 def generation_calibration(summary: pd.DataFrame) -> pd.DataFrame:
-    """Per corpus x stage: OLMo-3 loss against the OLMo-3 minus OLMo-2 Base PPP gap."""
+    """Per corpus x stage: OLMo-3 loss against the OLMo-3 minus OLMo-2 Base PPP gap.
+
+    `ratio` is NaN (`interpretable` False) unless the gap is >= MIN_GAP; among the eye-tracking
+    discovery corpora only GECO qualifies.
+    """
     base = summary[summary.stage == "base"].pivot(
         index="corpus", columns="family", values="mean_delta_ll"
     )
@@ -57,11 +64,13 @@ def generation_calibration(summary: pd.DataFrame) -> pd.DataFrame:
     loss = base_signal_vs_loss(summary)
     loss = loss[(loss.family == "olmo3_7b") & loss.stage.isin(("dpo", "rlvr"))]
     out = loss.merge(gap, left_on="corpus", right_index=True)
-    out["ratio"] = out.loss / out.gap
-    return out[["corpus", "stage", "gap", "loss", "ratio"]].reset_index(drop=True)
+    out["interpretable"] = out.gap >= MIN_GAP
+    out["ratio"] = (out.loss / out.gap).where(out.interpretable)
+    return out[["corpus", "stage", "gap", "loss", "ratio", "interpretable"]].reset_index(drop=True)
 
 
 def _word_surprisal(path: Path) -> pd.Series:
+    """Valid words: n_subtokens > 0 and finite surprisal (mirrors the lme_cv stimulus rule)."""
     df = pd.read_parquet(path, columns=["text_id", "word_id", "n_subtokens", SURPRISAL_COL])
     df = df[(df.n_subtokens > 0) & np.isfinite(df[SURPRISAL_COL])]
     return df.set_index(["text_id", "word_id"])[SURPRISAL_COL]

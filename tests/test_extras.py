@@ -97,3 +97,22 @@ def test_base_stage_correlation_identity_is_one(tmp_path: Path) -> None:
     assert out.pearson_r.to_numpy() == pytest.approx(1.0)
     assert out.spearman_rho.to_numpy() == pytest.approx(1.0)
     assert (out.n_words == 199).all()
+
+
+def test_generation_calibration_near_zero_gap_is_nan() -> None:
+    out = generation_calibration(_summary())
+    p = out[out.corpus == "provo"]
+    assert not p.interpretable.any() and p.ratio.isna().all()
+    assert out[out.corpus == "geco"].interpretable.all()
+
+
+@pytest.mark.slow
+def test_generation_calibration_real_geco_values() -> None:
+    path = Path("outputs/lme_cv/summary_primary.csv")
+    if not path.exists():
+        pytest.skip("summary_primary.csv absent")
+    g = generation_calibration(pd.read_csv(path))
+    g = g[g.corpus == "geco"].set_index("stage")
+    assert g.gap.iloc[0] == pytest.approx(0.935e-3, abs=0.005e-3)
+    assert g.loc["dpo", "loss"] == pytest.approx(0.446e-3, abs=0.005e-3)
+    assert g.loc["rlvr", "loss"] == pytest.approx(0.549e-3, abs=0.005e-3)
