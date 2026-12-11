@@ -1263,7 +1263,7 @@ def test_run_temperature_cli_no_targets_skips_tail_scan(
 
 
 class _ParabolaEvaluator:
-    """Fake PPL curve ``10 + 100 (t - t_min)^2`` with analytic roots ``t_min +/- sqrt((p-10)/100)``."""
+    """Fake PPL curve ``10 + 100 (t - t_min)^2``; roots are ``t_min +/- sqrt((p - 10) / 100)``."""
 
     def __init__(self, t_min: float) -> None:
         self.t_min = t_min
