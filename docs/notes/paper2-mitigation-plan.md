@@ -72,3 +72,38 @@ Tahmini süre ve Modal maliyeti F'ye ayrıca raporlanır. **F'nin onayı olmadan
 - Bütçe bandı: tek GPU (1×A100 / 1×H100). A100 yavaşlama çarpanı kaynaksız varsayımdır (dpo-rerun-research.md Açık soru 8); 1B'de 100 adımlık ölçümle kalibre edilebilir.
 - Yeniden üretimde open-instruct commit'i sabitlenmeli (dpo-rerun-research.md Açık soru 6); bayrak adları sürüme göre değişiyor.
 - Doğrulanacaklar: §6 ve §7'deki tüm atıflar; 9 ay kilit kuralı (§4); olmes kurulumu ve non-inferiority marjı (henüz tanımlı değil).
+
+## 10. Veri (11 Aralık 2026 sohbeti; veri adları dpo-rerun-research.md'den, oradaki doğrulanmamış işaretler geçerli)
+
+Dört ayrı veri katmanı var.
+
+1. **Eğitim verisi (tercih çiftleri).** Her aile kendi yayımlanmış DPO karışımıyla eğitilir; böylece "resmi DPO ile bizim DPO" kıyası temiz kalır.
+   - OLMo-2 7B: `allenai/olmo-2-1124-7b-preference-mix` (~378k çift).
+   - Tülu 3 8B: Tülu 3 tercih karışımı (~271k çift).
+   - OLMo-3 7B: Instruct DPO verisi (~260k çift; tamamen off-policy, delta öğrenme).
+   - 1B pilot: OLMo-2-0425-1B'nin açık DPO verisi.
+   - Kombinasyon C: 7B–8B için bunların 30k–50k çiftlik alt kümesi.
+   - Lisans: ODC-BY; veride üçüncü taraf model çıktıları var (ör. Gemma kullanım şartları).
+2. **İnsan okuma verisi (PPP).** F1 korpusları; değerlendirme **görülmemiş korpusta** yapılır. Önerilen ayrım:
+   - Geliştirme (yöntem seçimi, hiperparametre): yalnız GECO (ön kontroller zaten GECO'da; F1'deki en güçlü sinyal).
+   - Kilitli test: Provo, MECO-EN, OneStop (göz takibi) ve ayrı raporlanan Natural Stories (SPR); Dundee gelirse ek test. Test korpuslarına en sonda bir kez bakılır.
+3. **Kalibrasyon verisi (held-out NLL, ECE, distinct-n).** Mevcut `val_logits` seti ~1.600 token, bu iş için küçük. Daha büyük bir held-out metin seti ve distinct-n için üretim istemleri seti gerekir. **Repoda yok.**
+4. **Görev performansı.** olmes (model kartındaki görevler: MMLU, GSM8K, MATH, IFEval, BBH, DROP, PopQA, TruthfulQA, AlpacaEval, güvenlik), non-inferiority marjıyla. **Repoda yok.** AlpacaEval bir yargıç model (API) ister, yani ek maliyet.
+
+**Açık kararlar (ön kontrollerden önce netleşmeli):**
+- Korpus ayrımı: geliştirme = GECO, kilitli test = diğerleri (öneri; F onayı bekliyor).
+- olmes görev alt kümesi: AlpacaEval yargıç maliyetiyle tam set mi, yargıçsız görevler mi.
+
+## 11. Makale tanımı (kaba; 11 Aralık 2026 sohbeti)
+
+- **Hedef:** DPO/RLVR sırasında kalibrasyonu ve insan okuma uyumunu (PPP) koruyan ya da geri getiren bir yöntem; görev performansını kaybetmeden (olmes, non-inferiority) ve tek GPU bütçesinde.
+- **Hedeflenen iddia:** basit bir müdahale (sıra düzeyi kayıp ya da kısa LoRA kurtarma adımı) PPP'yi ve kalibrasyonu geri kazanır, benchmark'ı düşürmez; 1B pilot + üç ailede 7B–8B.
+- **Tarz:** ML yöntem makalesi: kayıp fonksiyonu, ablation, sıfır-eğitim taban çizgileriyle ($T^*$, ağırlık birleştirme) kıyas, maliyet tablosu. Bilişsel ölçüt (PPP) yan fayda değil, birinci sınıf değerlendirme metriği.
+- **Kaba başlık taslağı:** *Calibration-Preserving Preference Optimization: Keeping Language Models Human-Like Predictors Without Losing Task Performance*.
+
+## 12. Makale 1 ↔ Makale 2 bağı
+
+Makale 1 (F1, CogSci 2027) sorunu ve mekanizmasını gösterir; Makale 2 onu düzeltir. **H3 sonucu Makale 2'nin kayıp seçimini belirler:**
+- kayıp kalibrasyon kaynaklıysa (global sıcaklık kapatıyorsa; OLMo-2 GECO'da öyle görünüyor) → entropi/sıcaklık tabanlı müdahale (entropi tabanı, Cal-DPO);
+- yapısal kayma ise (sıcaklıkla giderilemeyen artık; OLMo-3 GECO'da öyle görünüyor) → dağılım/sıra koruyucu müdahale (f-DPO ileri-KL/JS, RPO/DPO+NLL, merging).
+Bu ayrım $\Delta_{\text{matched}}$ eşleştirilmiş testi ve token-düzeyi sıra tanısı sonuçlanınca kesinleşir; iki ailenin farklı sonuç vermesi Makale 2 için "tek reçete yetmez" iddiasına da dönüşebilir (açık hipotez).
