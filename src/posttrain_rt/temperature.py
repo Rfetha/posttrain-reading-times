@@ -26,6 +26,7 @@ from posttrain_rt.config import (
     StageName,
     temp_col_suffix,
 )
+from posttrain_rt.contrasts import contrast_stats, load_cell_delta, stage_contrast
 from posttrain_rt.lme_cv import (
     ComparisonResult,
     ModelingConfig,
@@ -83,6 +84,29 @@ NESTED_TSTAR_COLUMNS: tuple[str, ...] = (
     "p_perm",
     "recovery",
     "base_delta_ll",
+)
+
+MATCHED_DELTA_COLUMNS: tuple[str, ...] = (
+    "family",
+    "corpus",
+    "stage",
+    "ppp_stage_t1",
+    "ppp_base_t1",
+    "tstar_stage",
+    "tstar_base",
+    "ppp_stage_tstar",
+    "ppp_base_tstar",
+    "delta_matched",
+    "ci_low",
+    "ci_high",
+    "p_perm",
+    "recovery_matched",
+    "boundary_hit_stage",
+    "boundary_hit_base",
+    "bound_note",
+    "n_obs",
+    "n_clusters",
+    "n_dropped",
 )
 
 VAL_LOGITS_CALIBRATION_COLUMNS: tuple[str, ...] = (
@@ -609,7 +633,10 @@ def compute_recovery_ratio(
     ppp_stage_t1: float,
     ppp_base_t1: float,
 ) -> float:
-    """Compute PPP recovery ratio; undefined (``NaN``) unless ``Base(1.0) > Stage(1.0)``."""
+    """Legacy/technical recovery (denominator Base at T=1); NaN unless ``Base(1.0) > Stage(1.0)``.
+
+    Not the primary H3 metric: the primary one is ``compute_recovery_matched``.
+    """
     if not (
         math.isfinite(ppp_stage_tstar)
         and math.isfinite(ppp_stage_t1)
@@ -619,6 +646,96 @@ def compute_recovery_ratio(
     if ppp_base_t1 <= ppp_stage_t1:
         return float("nan")
     return float((ppp_stage_tstar - ppp_stage_t1) / (ppp_base_t1 - ppp_stage_t1))
+
+
+def compute_recovery_matched(
+    ppp_stage_t1: float,
+    ppp_base_t1: float,
+    ppp_stage_tstar: float,
+    ppp_base_tstar: float,
+) -> float:
+    """Primary H3 recovery: ``1 - Lm / L1`` (F onayı bekliyor).
+
+    ``L1 = PPP(Base,1) - PPP(Stage,1)`` (positive = degradation at T=1);
+    ``Lm = PPP(Base,T*_Base) - PPP(Stage,T*_Stage)`` (= -Delta_matched). NaN unless ``L1 > 0``.
+    """
+    vals = (ppp_stage_t1, ppp_base_t1, ppp_stage_tstar, ppp_base_tstar)
+    if not all(math.isfinite(v) for v in vals):
+        return float("nan")
+    l1 = ppp_base_t1 - ppp_stage_t1
+    if l1 <= 0:
+        return float("nan")
+    return float(1.0 - (ppp_base_tstar - ppp_stage_tstar) / l1)
+
+
+def _nested_work_dir(runs_root: Path, family: str, stage: str, corpus: str, tail: bool) -> Path:
+    prefix = "nested_tstar_tail" if tail else "nested_tstar"
+    cand = runs_root / f"{prefix}__{family}__{stage}__{corpus}"
+    normal = runs_root / f"nested_tstar__{family}__{stage}__{corpus}"
+    return cand if tail and cand.is_dir() else normal
+
+
+def compute_matched_delta_table(runs_root: Path, nested_df: pd.DataFrame) -> pd.DataFrame:
+    """One row per non-base cell: ``Delta_matched = PPP(S,T*_S) - PPP(Base,T*_Base)`` + paired test.
+
+    Per-observation ``M1-M0`` log-lik differences of both nested work dirs (tail dir when the CSV
+    row has ``used_tail_scan``) are paired on ``row_uid`` (``contrasts.stage_contrast``); cluster
+    bootstrap CI (B=2000) and sign-flip p (B=5000), seed 42. ``T*`` is the CSV ``median_tstar``.
+    ``delta_matched`` is the paired per-observation mean; PPP columns are the CSV fold aggregates.
+    """
+    rows: list[dict[str, object]] = []
+    for _, r in nested_df.iterrows():
+        if str(r["stage"]) == "base":
+            continue
+        fam, cor, stg = str(r["family"]), str(r["corpus"]), str(r["stage"])
+        sel = (
+            (nested_df["family"] == fam)
+            & (nested_df["corpus"] == cor)
+            & (nested_df["stage"] == "base")
+        )
+        if not sel.any():
+            continue
+        b = nested_df.loc[sel].iloc[0]
+        cell_s = load_cell_delta(
+            _nested_work_dir(runs_root, fam, stg, cor, bool(r["used_tail_scan"]))
+        )
+        cell_b = load_cell_delta(
+            _nested_work_dir(runs_root, fam, "base", cor, bool(b["used_tail_scan"]))
+        )
+        # Why: stage_contrast keys are typed StageName; the labels only name the two cells.
+        pair = stage_contrast({"dpo": cell_s, "base": cell_b}, {"dpo": 1.0, "base": -1.0})
+        st = contrast_stats(pair)
+        hit_s, hit_b = str(r["boundary_hit"]), str(b["boundary_hit"])
+        low_bound = (hit_s != "none" and not bool(r["used_tail_scan"])) or (
+            hit_b != "none" and not bool(b["used_tail_scan"])
+        )
+        p_st1, p_b1 = float(r["mean_delta_ll_t1"]), float(b["mean_delta_ll_t1"])
+        p_sts, p_bts = float(r["mean_delta_ll_tstar"]), float(b["mean_delta_ll_tstar"])
+        rows.append(
+            {
+                "family": fam,
+                "corpus": cor,
+                "stage": stg,
+                "ppp_stage_t1": p_st1,
+                "ppp_base_t1": p_b1,
+                "tstar_stage": float(r["median_tstar"]),
+                "tstar_base": float(b["median_tstar"]),
+                "ppp_stage_tstar": p_sts,
+                "ppp_base_tstar": p_bts,
+                "delta_matched": st["estimate"],
+                "ci_low": st["ci_low"],
+                "ci_high": st["ci_high"],
+                "p_perm": st["p_perm"],
+                "recovery_matched": compute_recovery_matched(p_st1, p_b1, p_sts, p_bts),
+                "boundary_hit_stage": hit_s,
+                "boundary_hit_base": hit_b,
+                "bound_note": "alt sınır" if low_bound else "",
+                "n_obs": len(pair),
+                "n_clusters": int(pair["cluster"].nunique()),
+                "n_dropped": int(pair.attrs["n_dropped_rows"]),
+            }
+        )
+    return pd.DataFrame(rows, columns=list(MATCHED_DELTA_COLUMNS))
 
 
 def _load_aligned_from_work_dir(work_dir: Path) -> pd.DataFrame:
@@ -1619,6 +1736,33 @@ def classify_h3_cell(row: Mapping[str, object]) -> str:
     return "yapısal kayma"
 
 
+def classify_h3_cell_matched(row: Mapping[str, object]) -> str:
+    """4-way H3 class from a nested row merged with its matched row (``m_*`` keys).
+
+    Same thresholds as the legacy path, expressed in ``Recovery_matched``; "CI overlaps Base"
+    becomes ``Delta_matched`` 95% CI upper bound >= 0.
+    """
+
+    def _f(key: str) -> float:
+        v = row.get(key)
+        return (
+            float(v)
+            if isinstance(v, (int, float, np.number)) and not isinstance(v, bool)
+            else float("nan")
+        )
+
+    t1_stage, t1_base = _f("ppp_stage_t1"), _f("ppp_base_t1")
+    if not (math.isfinite(t1_stage) and math.isfinite(t1_base)) or t1_stage >= t1_base:
+        return "bozulma yok"
+    rec, d_t, p_t = _f("recovery_matched"), _f("delta_tstar_vs_t1"), _f("p_perm")
+    gain_sig = math.isfinite(d_t) and d_t > 0.0 and math.isfinite(p_t) and p_t < 0.05
+    if not math.isfinite(rec) or rec < 0.20 or not gain_sig:
+        return "yapısal kayma"
+    if rec >= 0.75 and _f("matched_ci_high") >= 0.0:
+        return "H1+H3 tam geri kazanım"
+    return "kısmi geri kazanım"
+
+
 def _fmt(val: object, fmt: str = ".4f") -> str:
     if val is None or isinstance(val, bool) or not isinstance(val, (int, float, np.number)):
         return "-"
@@ -1632,20 +1776,26 @@ def build_h3_matrix_report(
     nested_df: pd.DataFrame,
     teq_df: pd.DataFrame,
     out_path: Path,
+    matched_df: pd.DataFrame | None = None,
 ) -> Path:
-    """Write double-blind clean Markdown summary mapping results to the 4-way H3 matrix."""
+    """Write double-blind clean Markdown summary mapping results to the 4-way H3 matrix.
+
+    Primary table: ``Delta_matched`` / ``Recovery_matched`` from ``matched_df``
+    (``compute_matched_delta_table``); without it the matched cells are "-" and a note is printed.
+    """
     lines: list[str] = [
         "# WP4.1–WP4.2 Sıcaklık Ölçeklemesi ve H3 Yorumlama Matrisi Raporu",
         "",
         "## Tanı Eşikleri (Önceden Kilitli 4'lü Matris)",
         "",
         "- **bozulma yok:** `PPP(S, 1.0) >= PPP(Base, 1.0)` (veya varsa `p_perm_vs_base >= 0.05`).",
-        "- **H1+H3 tam geri kazanım:** H1 bozulması mevcut, `Recovery >= 0.75`, "
-        "`PPP(S, T*) > PPP(S, 1.0)` (`p_perm < 0.05`) ve $T^*$ %95 GA Base ile örtüşür.",
-        "- **kısmi geri kazanım:** H1 bozulması mevcut, `0.20 <= Recovery < 0.75` "
-        "(veya Base GA ile örtüşmeksizin `Recovery >= 0.75`), "
+        "- **H1+H3 tam geri kazanım:** H1 bozulması mevcut, `Recovery_matched >= 0.75`, "
+        "`PPP(S, T*) > PPP(S, 1.0)` (`p_perm < 0.05`) ve "
+        "$\\Delta_{\\text{matched}}$ %95 GA üst sınırı >= 0.",
+        "- **kısmi geri kazanım:** H1 bozulması mevcut, `0.20 <= Recovery_matched < 0.75` "
+        "(veya GA üst sınırı < 0 iken `Recovery_matched >= 0.75`), "
         "`PPP(S, T*) > PPP(S, 1.0)` ve `p_perm < 0.05`.",
-        "- **yapısal kayma:** H1 bozulması mevcut, `Recovery < 0.20` veya "
+        "- **yapısal kayma:** H1 bozulması mevcut, `Recovery_matched < 0.20` veya "
         "$T^*$ kazanımı istatistiksel olarak anlamsız.",
         "",
         "## 1. Veri Sızıntısız Nested-CV $T^*$ Sonuçları",
@@ -1653,37 +1803,72 @@ def build_h3_matrix_report(
     ]
 
     class_counts: Counter[str] = Counter()
+    mcols = {
+        c: f"matched_{c}"
+        for c in ("ci_low", "ci_high", "p_perm", "n_obs", "n_clusters", "n_dropped")
+    }
+    if matched_df is None:
+        lines.extend(["matched sonucu yok: `matched_delta_results.csv` verilmedi.", ""])
+        matched_lookup = pd.DataFrame(columns=["family", "corpus", "stage"])
+    else:
+        matched_lookup = matched_df.rename(columns=mcols)
     if nested_df.empty:
         lines.append("Nested-CV $T^*$ sonucu bulunamadı.")
     else:
         lines.extend(
             [
                 "| Aile | Korpus | Aşama | Medyan / Mod $T^*$ | Sınır | PPP ($T=1.0$) "
-                "| PPP ($T^*$) | $\\Delta(T^* - 1.0)$ | %95 GA | $p_{\\text{perm}}$ "
-                "| Recovery | Base PPP | Tanı |",
-                "|---|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|---|",
+                "| PPP ($T^*$) | $\\Delta_{\\text{matched}}$ | %95 GA | $p_{\\text{perm}}$ "
+                "| Recovery_matched | Base PPP ($T^*_{\\text{Base}}$) "
+                "| n_obs / küme / atılan | Tanı | Not |",
+                "|---|---|---|---:|---|---:|---:|---:|---|---:|---:|---:|---|---|---|",
             ]
         )
         sorted_nested = nested_df.copy()
         sorted_nested["_s_rank"] = sorted_nested["stage"].map(lambda s: _STAGE_RANK.get(str(s), 99))
-        sorted_nested = sorted_nested.sort_values(
-            ["family", "corpus", "_s_rank"], kind="mergesort"
+        sorted_nested = sorted_nested.sort_values(["family", "corpus", "_s_rank"], kind="mergesort")
+        merged = sorted_nested.merge(
+            matched_lookup.drop(columns=["ppp_stage_t1", "ppp_base_t1"], errors="ignore"),
+            on=["family", "corpus", "stage"],
+            how="left",
+            suffixes=("", "_m"),
         )
-        for _, row in sorted_nested.iterrows():
+        for _, row in merged.iterrows():
             row_dict = {str(k): v for k, v in row.items()}
-            diag = classify_h3_cell(row_dict)
-            class_counts[diag] += 1
+            has_m = bool(pd.notna(row_dict.get("delta_matched")))
+            if str(row["stage"]) == "base":
+                diag = "bozulma yok"
+            elif has_m:
+                diag = classify_h3_cell_matched(
+                    {
+                        **row_dict,
+                        "ppp_stage_t1": row_dict["mean_delta_ll_t1"],
+                        "ppp_base_t1": row_dict["base_delta_ll"],
+                    }
+                )
+            else:
+                diag = "-"
+            if diag != "-":
+                class_counts[diag] += 1
             st_lbl = _STAGE_DISPLAY.get(str(row["stage"]), str(row["stage"]))
             tstar_lbl = (
                 f"{_fmt(row.get('median_tstar'), '.2f')} / {_fmt(row.get('mode_tstar'), '.2f')}"
             )
-            ci_lbl = f"[{_fmt(row.get('ci_low'))}, {_fmt(row.get('ci_high'))}]"
+            ci_lbl = f"[{_fmt(row.get('matched_ci_low'))}, {_fmt(row.get('matched_ci_high'))}]"
+            cnt = (
+                f"{_fmt(row.get('matched_n_obs'), '.0f')} / "
+                f"{_fmt(row.get('matched_n_clusters'), '.0f')}"
+                f" / {_fmt(row.get('matched_n_dropped'), '.0f')}"
+            )
+            note = row_dict.get("bound_note")
             lines.append(
                 f"| {row['family']} | {row['corpus']} | {st_lbl} | {tstar_lbl} | "
                 f"{row.get('boundary_hit', 'none')} | {_fmt(row.get('mean_delta_ll_t1'))} | "
-                f"{_fmt(row.get('mean_delta_ll_tstar'))} | {_fmt(row.get('delta_tstar_vs_t1'))} | "
-                f"{ci_lbl} | {_fmt(row.get('p_perm'))} | {_fmt(row.get('recovery'), '.3f')} | "
-                f"{_fmt(row.get('base_delta_ll'))} | {diag} |"
+                f"{_fmt(row.get('mean_delta_ll_tstar'))} | {_fmt(row.get('delta_matched'))} | "
+                f"{ci_lbl} | {_fmt(row.get('matched_p_perm'))} | "
+                f"{_fmt(row.get('recovery_matched'), '.3f')} | "
+                f"{_fmt(row.get('ppp_base_tstar'))} | {cnt} | {diag} | "
+                f"{note if isinstance(note, str) else ''} |"
             )
 
     lines.extend(["", "## 2. Eşit-PPL Kontrolü ($T_{\\text{eq}}$ ve Ortak PPL Tabanı)", ""])

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Sequence
 from pathlib import Path
@@ -13,6 +14,7 @@ import pytest
 from posttrain_rt.config import T_GRID, CheckpointSpec, temp_col_suffix
 from posttrain_rt.lme_cv import ComparisonResult, ModelingConfig
 from posttrain_rt.temperature import (
+    MATCHED_DELTA_COLUMNS,
     NESTED_TSTAR_COLUMNS,
     TAIL_HIGH_GRID,
     TAIL_LOW_GRID,
@@ -20,6 +22,8 @@ from posttrain_rt.temperature import (
     VAL_LOGITS_CALIBRATION_COLUMNS,
     build_h3_matrix_report,
     build_val_logits_calibration_rows,
+    compute_matched_delta_table,
+    compute_recovery_matched,
     compute_recovery_ratio,
     detect_boundary_hits,
     evaluate_equal_ppl_suite,
@@ -856,7 +860,32 @@ def test_build_h3_matrix_report_classifications(tmp_path: Path) -> None:
     )
 
     out_path = tmp_path / "outputs" / "temperature" / "h3_matrix_report.md"
-    res_path = build_h3_matrix_report(nested_df, teq_df, out_path)
+    def _m(fam: str, cor: str, stg: str, rec: float, hi: float, p: float) -> dict[str, object]:
+        return {
+            "family": fam,
+            "corpus": cor,
+            "stage": stg,
+            "delta_matched": hi - 0.01,
+            "ci_low": 0.0250,
+            "ci_high": hi,
+            "p_perm": p,
+            "recovery_matched": rec,
+            "ppp_base_tstar": 0.05,
+            "bound_note": "",
+            "n_obs": 10,
+            "n_clusters": 2,
+            "n_dropped": 0,
+        }
+
+    matched_df = pd.DataFrame(
+        [
+            _m("olmo2_7b", "provo", "sft", 0.8750, 0.0010, 0.0002),
+            _m("olmo2_7b", "provo", "dpo", 0.4500, -0.0100, 0.0100),
+            _m("olmo3_7b", "geco", "rlvr", 0.0500, -0.0300, 0.3000),
+            _m("olmo2_7b", "natural_stories", "sft", float("nan"), 0.0, 0.4),
+        ]
+    )
+    res_path = build_h3_matrix_report(nested_df, teq_df, out_path, matched_df=matched_df)
     assert res_path == out_path
     assert out_path.is_file()
 
@@ -1310,3 +1339,177 @@ def test_solve_two_arms_target_below_minimum_is_unreachable() -> None:
     t_low, t_high, oob_low, oob_high = _solve_parabola(0.6, 5.0)
     assert math.isnan(t_low) and math.isnan(t_high)
     assert (oob_low, oob_high) == (True, True)
+
+
+def _write_nested_dir(
+    root: Path,
+    name: str,
+    effect: float,
+    *,
+    corpus: str = "provo",
+    drop_uid: int | None = None,
+) -> None:
+    """Tiny nested work dir: 12 groups x 5 rows, 2 folds, M1-M0 delta = effect."""
+    run = root / name
+    run.mkdir(parents=True)
+    n = 60
+    group = np.repeat(np.arange(12), 5)
+    fold = group % 2
+    frame = pd.DataFrame(
+        {
+            "row_uid": np.arange(n, dtype=np.int64),
+            "corpus": corpus,
+            "subject_id": [f"s{i % 5}" for i in range(n)],
+            "text_id": [f"t{g}" for g in group],
+            "group_id": [f"t{g}" for g in group],
+            "word_id": np.arange(n, dtype=np.int32),
+        }
+    )
+    rng = np.random.default_rng(sum(map(ord, name)))
+    noise = rng.normal(0.0, 1e-4, n)
+    obs, jobs = [], []
+    for f in (0, 1):
+        idx = np.flatnonzero(fold == f)
+        if drop_uid is not None:
+            idx = idx[idx != drop_uid]
+        obs.append(pd.DataFrame({"row_uid": idx, "job_id": f"M0_f{f}", "loglik": -6.0}))
+        obs.append(
+            pd.DataFrame(
+                {
+                    "row_uid": idx,
+                    "job_id": f"M1_f{f}",
+                    "loglik": -6.0 + effect + noise[idx],
+                }
+            )
+        )
+        for m in (0, 1):
+            jobs.append(
+                {
+                    "job_id": f"M{m}_f{f}",
+                    "fold_id": f,
+                    "converged": True,
+                    "mean_loglik": -6.0,
+                }
+            )
+    frame.to_feather(run / "frame.arrow")
+    pd.concat(obs, ignore_index=True).to_feather(run / "obs_loglik.arrow")
+    (run / "job_results.json").write_text(json.dumps(jobs))
+
+
+def _nested_row(stage: str, t1: float, ts: float, tstar: float, **kw: object) -> dict[str, object]:
+    row: dict[str, object] = {
+        "family": "fam",
+        "stage": stage,
+        "corpus": "provo",
+        "median_tstar": tstar,
+        "mode_tstar": tstar,
+        "boundary_hit": "none",
+        "needs_tail_scan": False,
+        "used_tail_scan": False,
+        "mean_delta_ll_t1": t1,
+        "mean_delta_ll_tstar": ts,
+        "delta_tstar_vs_t1": ts - t1,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "p_perm": 0.5,
+        "recovery": float("nan"),
+        "base_delta_ll": 0.0,
+    }
+    row.update(kw)
+    return row
+
+
+def test_compute_recovery_matched_definition_and_nan_guard() -> None:
+    # L1 = 0.010 - 0.004 = 0.006 ; Lm = 0.012 - 0.0105 = 0.0015 ; Recovery_matched = 0.75
+    rec = compute_recovery_matched(0.004, 0.010, 0.0105, 0.012)
+    assert rec == pytest.approx(0.75)
+    # No degradation at T=1 (L1 <= 0): undefined.
+    assert math.isnan(compute_recovery_matched(0.010, 0.004, 0.011, 0.012))
+    assert math.isnan(compute_recovery_matched(0.004, float("nan"), 0.011, 0.012))
+
+
+def test_compute_matched_delta_table_pairs_on_row_uid_and_reports_dropped(
+    tmp_path: Path,
+) -> None:
+    runs = tmp_path / "runs"
+    _write_nested_dir(runs, "nested_tstar__fam__base__provo", 0.010)
+    _write_nested_dir(runs, "nested_tstar__fam__dpo__provo", 0.0095, drop_uid=7)
+    nested = pd.DataFrame(
+        [
+            _nested_row("base", 0.008, 0.010, 1.5),
+            _nested_row("dpo", 0.004, 0.0095, 1.3),
+        ]
+    )
+    out = compute_matched_delta_table(runs, nested)
+    assert list(out.columns) == list(MATCHED_DELTA_COLUMNS)
+    assert len(out) == 1  # base rows excluded
+    r = out.iloc[0]
+    assert r["stage"] == "dpo" and r["tstar_stage"] == 1.3 and r["tstar_base"] == 1.5
+    assert r["delta_matched"] == pytest.approx(-0.0005, abs=1e-4)
+    assert r["n_obs"] == 59 and r["n_dropped"] == 1 and r["n_clusters"] == 12
+    assert r["ci_low"] < r["delta_matched"] < r["ci_high"]
+    assert r["bound_note"] == ""
+    # Recovery from CSV PPPs: L1 = 0.008-0.004 ; Lm = 0.010-0.0095
+    assert r["recovery_matched"] == pytest.approx(1 - 0.0005 / 0.004)
+
+
+def test_compute_matched_delta_table_prefers_tail_dir_and_flags_boundary(
+    tmp_path: Path,
+) -> None:
+    runs = tmp_path / "runs"
+    _write_nested_dir(runs, "nested_tstar__fam__base__provo", 0.010)
+    _write_nested_dir(runs, "nested_tstar__fam__dpo__provo", 0.0001)  # must NOT be used
+    _write_nested_dir(runs, "nested_tstar_tail__fam__dpo__provo", 0.0095)
+    nested = pd.DataFrame(
+        [
+            _nested_row("base", 0.008, 0.010, 1.5, boundary_hit="high"),
+            _nested_row("dpo", 0.004, 0.0095, 1.3, used_tail_scan=True, boundary_hit="high"),
+        ]
+    )
+    r = compute_matched_delta_table(runs, nested).iloc[0]
+    assert r["delta_matched"] == pytest.approx(-0.0005, abs=1e-4)
+    assert r["bound_note"] == "alt sınır"  # base hit boundary without tail scan
+
+
+def test_build_h3_matrix_report_uses_matched_metric_and_notes_when_absent(
+    tmp_path: Path,
+) -> None:
+    nested = pd.DataFrame(
+        [
+            _nested_row("base", 0.008, 0.010, 1.5),
+            _nested_row("dpo", 0.004, 0.0095, 1.3, p_perm=0.01),
+        ],
+        columns=list(NESTED_TSTAR_COLUMNS),
+    )
+    teq = pd.DataFrame(columns=list(TEQ_EQUAL_PPL_COLUMNS))
+    matched = pd.DataFrame(
+        [
+            {
+                "family": "fam",
+                "corpus": "provo",
+                "stage": "dpo",
+                "ppp_stage_t1": 0.004,
+                "ppp_base_t1": 0.008,
+                "tstar_stage": 1.3,
+                "tstar_base": 1.5,
+                "ppp_stage_tstar": 0.0095,
+                "ppp_base_tstar": 0.010,
+                "delta_matched": -0.0005,
+                "ci_low": -0.0009,
+                "ci_high": 0.0001,
+                "p_perm": 0.123,
+                "recovery_matched": 0.875,
+                "boundary_hit_stage": "none",
+                "boundary_hit_base": "none",
+                "bound_note": "",
+                "n_obs": 59,
+                "n_clusters": 12,
+                "n_dropped": 1,
+            }
+        ]
+    )
+    with_m = build_h3_matrix_report(nested, teq, tmp_path / "a.md", matched_df=matched).read_text()
+    assert "Recovery_matched" in with_m and "0.875" in with_m and "H1+H3 tam geri kazanım" in with_m
+    assert "Recovery |" not in with_m
+    without = build_h3_matrix_report(nested, teq, tmp_path / "b.md").read_text()
+    assert "matched sonucu yok" in without
