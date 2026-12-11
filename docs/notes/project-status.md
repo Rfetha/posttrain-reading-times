@@ -324,6 +324,7 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 - **Llama 3.1 lisansı ve BOS.** Replikasyon zinciri iki ön koşula bağlı: gated lisans onayı ve aile başına BOS ayarı. OLMo'daki `100257` kilidi değişmez; Lisans onaylandı; `CLAUDE.md` değişmezi güncellendi (Görev 13).
 - **CogSci kuralları.** Resmî Submissions/FAQ sayfalarından doğrulandı (bkz. [research-plan.md](../research-plan.md) §7.2): ekler 6 sayfaya dahil, AI beyanı ayrı bölümde ve sayfa dışı, PCS hesabı son tarihten 2 hafta önce.
 - **CMCL 2027.** Çağrı henüz ilan edilmedi; resmî site 10 Aralık 2026 itibarıyla yalnız 2026 bilgisini gösteriyor. Ocak 2027'de yeniden kontrol edilecek.
+- **$T^*$ sınır hücreleri alt sınırdır.** Biten 28 iç içe hücrenin 21'inde $T^*$ ızgara üst sınırında (2.5; `needs_tail_scan=True`); bu hücrelerdeki kazanç ve Recovery gerçek değerin alt sınırıdır. Kalibrasyon kökleri ($T_{\text{eq}}$, $T_{\text{common}}$) [0.5, 2.5] içinde. Wave 1 manifestlerine göre bu 21 hücre saf çıkarımda 0,10 GPU-saati tutuyor (32 geçişin tümü 0,23 GPU-saati); maliyeti model yükleme belirliyor, dolar tahmini bekliyor.
 
 ### Ertelenen minor bulgular (Wave 2 SDD)
 
@@ -383,9 +384,13 @@ Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi 
 6. Önceden kilitlenen hipotez Tülu 3 8B ve OneStop'ta tutacak mı?
 7. Kuyruk taraması: $T^*$ ızgara üst sınırında (2.5) kalan hücreler için Modal kuyruk taraması koşulsun mu? Karar F'de bekliyor (GPU maliyeti).
 8. Kilit 2 metni: H3 sonucu sonrası yazılır, F onayıyla tarihli ayrı commit olur.
+9. Recovery paydası Base($T{=}1$); Base($T^*_{\text{Base}}$) karşılaştırması ve eşleştirilmiş test eklensin mi? Recovery = [PPP(Aşama, $T^*$) − PPP(Aşama, 1)] / [PPP(Base, 1) − PPP(Aşama, 1)] (`temperature.py:607–621`); Base kendi $T^*$'ında da kazanıyor (GECO: OLMo-2 +1,35e-3, OLMo-3 +1,09e-3 nat/gözlem), dolayısıyla Base($T{=}1$)'e göre Recovery abartılı olabilir. *Kısmi, 28/32 hücre, betimleyici* PPP(Aşama, $T^*$) − PPP(Base, $T^*_{\text{Base}}$) (×10⁻³ nat/gözlem): OLMo-2 GECO SFT +0,185, DPO −0,005, RLVR −0,003 (özgün kayıp −0,161 / −0,196; kapanıyor, ama DPO/RLVR'de $T^*$ 2.5 sınırında, yani kazanç alt sınır); OLMo-3 GECO ($T^*$≈1,9–2,1, hepsi ızgara içinde) SFT −0,247, DPO −0,601, RLVR −0,596 (özgün kayıp −0,447 / −0,550; kapanmıyor). Provo: Base ve aşamalar sınırda, karar verilemiyor ($p_{\text{perm}}$ 0,09–0,14). Bu fark için eşleştirilmiş test henüz yok; kayıtlı `obs_loglik.arrow` dosyalarından hesaplanabilir. OLMo-3 × Natural Stories hücreleri bekliyor; sonuç hüküm değildir.
+10. Gelecek iş: DPO adımını SFT checkpoint'inden kayıp-koruyucu terimle yeniden koşma. Birincil kaynak taraması: [dpo-rerun-research.md](dpo-rerun-research.md). CogSci 2027 kapsamı dışı (gönderimden sonra / TACL hattı); pilot H3 sonucunu bekler.
 
 ---
 
 ## 11. Sonraki Adımlar
 
 Sıra ve ayrıntı §3'te. Özet: H3 koşusunu bitir → birleştir → kuyruk taraması kararı → H3'ü dokümanlara yaz → Kilit 2 → replikasyon LME/CV ve doğrulayıcı test → kapanış, final review, `main`'e PR (merge kararı F'nin). Kapı 2 (12 Oca) ve Wave 3 için bkz. §7 takvimi ve [research-plan.md](../research-plan.md) §4.
+
+H3 sonrası: Base_$T^*$ farkı için eşleştirilmiş test (`obs_loglik.arrow`). DPO yeniden koşu pilotu (TACL hattı) için bkz. [dpo-rerun-research.md](dpo-rerun-research.md).
