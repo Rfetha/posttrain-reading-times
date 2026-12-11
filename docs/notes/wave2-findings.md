@@ -157,7 +157,7 @@ Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farklar�
 
 ## 4. Başlık: H3 — Sıcaklık Ölçekleme Kaybı Geri Alıyor mu?
 
-<!-- H3: outputs/temperature/ sonuçları geldiğinde doldurulacak: nested T* (Base_T* dahil), eşit-PPL (T_eq) karşılaştırmaları, toplamsal ayrıştırma (toplam kayıp = kalibrasyon + artık yapısal), h3_matrix_report.md ↔ yorum matrisi eşlemesi. Not: Recovery payda olarak Base($T{=}1$) kullanır (`temperature.py:607–621`); Base_$T^*$ karşılaştırması ve eşleştirilmiş test (`obs_loglik.arrow`) planlıdır. -->
+<!-- H3: outputs/temperature/ sonuçları geldiğinde doldurulacak: nested T* (Base_T* dahil), eşit-PPL (T_eq) karşılaştırmaları, toplamsal ayrıştırma (toplam kayıp = kalibrasyon + artık yapısal), h3_matrix_report.md ↔ yorum matrisi eşlemesi. Karar (11 Ara 2026, F): birincil H3 ölçütü Δ_matched = PPP(Aşama, T*_Aşama) − PPP(Base, T*_Base) ve Recovery_matched (tanım F onayı bekliyor); eski Recovery (payda Base T=1, `temperature.py:607–621`) yalnız teknik ek / kod yorumunda eski ölçüt. Δ_matched için eşleştirilmiş permütasyon/bootstrap testi `obs_loglik.arrow`'dan (sıfır GPU) eklenecek. Sınırdaki 25 hücre sabit üst sınırlı kuyruk taramasından sonra raporlanır. OLMo-3 için token düzeyi sıra tanısı sonucu da buraya eklenecek. -->
 
 ### 4.1 Validasyon logitleri üzerinde sürekli kalibrasyon (kesin)
 Kaynak: `outputs/temperature/val_logits_calibration.csv` (~2.000 token'lık validasyon alt kümesi).
