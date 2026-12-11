@@ -222,7 +222,9 @@ def _run_modal_plan(
     produced_paths: list[Path] = []
 
     with modal.enable_output():
-        with app.run():
+        # Why: detach keeps the Modal app (and remote jobs) alive if this client process dies;
+        # artifacts stay on WORK_VOLUME until a later run downloads them.
+        with app.run(detach=True):
             try:
                 with WORK_VOLUME.batch_upload(force=True) as batch:
                     for input_path in required_inputs:

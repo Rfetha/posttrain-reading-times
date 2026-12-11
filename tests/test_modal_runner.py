@@ -182,9 +182,11 @@ class _FakeModalVolume:
 class _FakeModalApp:
     def __init__(self) -> None:
         self.runs: int = 0
+        self.detached: bool = False
 
     @contextmanager
-    def run(self) -> Any:
+    def run(self, *, detach: bool = False) -> Any:
+        self.detached = detach
         self.runs += 1
         yield self
 
@@ -370,6 +372,7 @@ def test_modal_multi_mode_inference_executes_and_cleans_volume_on_error(
     )
 
     assert fake_app.runs == 1
+    assert fake_app.detached is True
     assert len(calls) == 2
     assert calls[0]["gpu_spec"] == ["L4", "A100"]
     assert len(calls[0]["secrets"]) == 1
