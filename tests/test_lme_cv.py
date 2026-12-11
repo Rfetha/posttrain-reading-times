@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -1736,3 +1737,104 @@ def test_run_lme_cv_cli_geco_loto_and_suite_all(
     prim_df = pd.read_csv(out_dir / "summary_primary.csv")
     prim_geco_obs = int(prim_df.loc[prim_df["corpus"] == "geco", "n_obs"].iloc[0])
     assert int(nwb["n_obs"].iloc[0]) == prim_geco_obs - 9
+
+
+def _setup_fake_julia_batch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[pd.DataFrame, list[dict[str, object]], list[list[str]]]:
+    frame_df = _make_crossed_panel_frame(seed=7)
+    splits = build_cv_splits(frame_df, cv_type="group", n_splits=4, seed=42)
+    specs = [{"model_code": "M0", "fixed_cols": ["word_len", "log_freq"]}]
+    fold_df, jobs = build_model_jobs(frame_df, splits, specs, cv_type="group")
+    calls: list[list[str]] = []
+
+    def _fake_run(cmd: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        calls.append(list(cmd))
+        data_path = Path(cmd[cmd.index("--data") + 1])
+        out_dir = Path(cmd[cmd.index("--out-dir") + 1])
+        with ipc.open_file(data_path) as reader:
+            arrow_df = reader.read_all().to_pandas()
+        results: list[dict[str, object]] = []
+        chunks: list[pd.DataFrame] = []
+        for job in json.loads(Path(cmd[cmd.index("--jobs") + 1]).read_text(encoding="utf-8")):
+            te = arrow_df[arrow_df["fold_id"] == int(job["test_fold"])]
+            chunks.append(
+                pd.DataFrame(
+                    {
+                        "row_uid": te["row_uid"].to_numpy(dtype=np.int64),
+                        "job_id": [str(job["job_id"])] * len(te),
+                        "loglik": np.full(len(te), -4.0),
+                    }
+                )
+            )
+            results.append(
+                {
+                    "job_id": str(job["job_id"]),
+                    "converged": True,
+                    "is_singular": False,
+                    "n_train": int(len(arrow_df) - len(te)),
+                    "n_test": int(len(te)),
+                    "mean_loglik": -4.0,
+                    "sum_loglik": -4.0 * len(te),
+                    "sigma_resid": 20.0,
+                    "sigma_unseen": 15.0,
+                    "variance_components": {},
+                    "fixed_effects": {},
+                    "elapsed_sec": 0.01,
+                    "error_msg": "",
+                }
+            )
+        (out_dir / "job_results.json").write_text(json.dumps(results), encoding="utf-8")
+        table = pa.Table.from_pandas(pd.concat(chunks, ignore_index=True), preserve_index=False)
+        with ipc.new_file(out_dir / "obs_loglik.arrow", table.schema) as writer:
+            writer.write_table(table)
+        return subprocess.CompletedProcess(cmd, 0, stdout="OK", stderr="")
+
+    monkeypatch.setattr("posttrain_rt.lme_cv.subprocess.run", _fake_run)
+    monkeypatch.setattr(
+        "posttrain_rt.lme_cv.shutil.which",
+        lambda name: "/usr/bin/julia" if name == "julia" else None,
+    )
+    return fold_df, jobs, calls
+
+
+def test_run_julia_batch_manifest_records_worker_sha256(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fold_df, jobs, calls = _setup_fake_julia_batch(monkeypatch)
+    work_dir = tmp_path / "run_a"
+    run_julia_batch(fold_df, jobs, work_dir, julia_bin="julia")
+    manifest = json.loads((work_dir / "run.manifest.json").read_text(encoding="utf-8"))
+    assert re.fullmatch(r"[0-9a-f]{64}", manifest["worker_sha256"])
+    run_julia_batch(fold_df, jobs, work_dir, julia_bin="julia")
+    assert len(calls) == 1  # same worker hash -> cache hit
+
+
+def test_run_julia_batch_changed_worker_sha256_reruns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fold_df, jobs, calls = _setup_fake_julia_batch(monkeypatch)
+    work_dir = tmp_path / "run_b"
+    run_julia_batch(fold_df, jobs, work_dir, julia_bin="julia")
+    monkeypatch.setattr("posttrain_rt.lme_cv._worker_sha256", lambda: "f" * 64)
+    run_julia_batch(fold_df, jobs, work_dir, julia_bin="julia")
+    assert len(calls) == 2
+
+
+def test_run_julia_batch_legacy_manifest_without_worker_sha_hits_cache_and_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    fold_df, jobs, calls = _setup_fake_julia_batch(monkeypatch)
+    work_dir = tmp_path / "legacy_run_dir"
+    run_julia_batch(fold_df, jobs, work_dir, julia_bin="julia")
+    manifest_path = work_dir / "run.manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    del manifest["worker_sha256"]
+    legacy_text = json.dumps(manifest)
+    manifest_path.write_text(legacy_text, encoding="utf-8")
+    with caplog.at_level("WARNING", logger="posttrain_rt.lme_cv"):
+        run_julia_batch(fold_df, jobs, work_dir, julia_bin="julia")
+    assert len(calls) == 1
+    assert [r.getMessage() for r in caplog.records if "legacy_run_dir" in r.getMessage()]
+    assert str(tmp_path) not in caplog.text
+    assert manifest_path.read_text(encoding="utf-8") == legacy_text

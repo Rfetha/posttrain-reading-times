@@ -1434,6 +1434,17 @@ def _read_obs_arrow(obs_path: Path) -> pd.DataFrame:
     return obs_df
 
 
+def _worker_sha256() -> str:
+    """SHA-256 over the Julia worker script and its pinned environment files."""
+    julia_dir = Path(__file__).resolve().parent / "julia"
+    env_dir = Path(__file__).resolve().parents[2] / "julia_env"
+    digest = hashlib.sha256()
+    for path in (julia_dir / "fit_lme.jl", env_dir / "Project.toml", env_dir / "Manifest.toml"):
+        digest.update(path.read_bytes() if path.is_file() else b"<missing>")
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
 def _is_valid_julia_batch_cache(
     manifest_path: Path,
     results_path: Path,
@@ -1441,6 +1452,7 @@ def _is_valid_julia_batch_cache(
     frame_sha: str,
     jobs_sha: str,
     jobs: Sequence[dict[str, object]],
+    worker_sha: str,
 ) -> bool:
     if not (manifest_path.is_file() and results_path.is_file() and obs_path.is_file()):
         return False
@@ -1458,6 +1470,13 @@ def _is_valid_julia_batch_cache(
         return False
     if manifest.get("n_jobs") != len(jobs):
         return False
+    if "worker_sha256" in manifest:
+        if manifest["worker_sha256"] != worker_sha:
+            return False
+    else:
+        logger.warning(
+            "Legacy manifest without worker_sha256 reused unverified: %s", manifest_path.parent.name
+        )
 
     try:
         actual_obs_sha = sha256_file(obs_path)
@@ -1509,6 +1528,8 @@ def run_julia_batch(
     jobs_bytes = jobs_text.encode("utf-8")
     jobs_sha = hashlib.sha256(jobs_bytes).hexdigest()
 
+    worker_sha = _worker_sha256()
+
     if not force and _is_valid_julia_batch_cache(
         manifest_path=manifest_path,
         results_path=results_path,
@@ -1516,6 +1537,7 @@ def run_julia_batch(
         frame_sha=frame_sha,
         jobs_sha=jobs_sha,
         jobs=jobs,
+        worker_sha=worker_sha,
     ):
         raw_cached = json.loads(results_path.read_text(encoding="utf-8"))
         norm_cached, _ = _normalize_job_results(raw_cached, jobs)
@@ -1583,6 +1605,7 @@ def run_julia_batch(
         "job_results_sha256": res_sha,
         "jobs_sha256": jobs_sha,
         "frame_sha256": frame_sha,
+        "worker_sha256": worker_sha,
         "n_rows": int(len(obs_df)),
         "n_jobs": int(len(jobs)),
         "created_utc": datetime.now(UTC).isoformat(),
