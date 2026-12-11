@@ -4,7 +4,7 @@
 > **Birincil hat:** **CogSci 2027** (1 Şubat 2027, 6 sayfa, arşivsel değil) $\rightarrow$ **TACL** (7–10 sayfa, aylık, ücretsiz açık erişim).
 > **İkincil / alternatif sıra:** **TACL** $\rightarrow$ **ARR / EMNLP 2027** veya **CoNLL 2027** $\rightarrow$ **Cognitive Science** / **JML**.
 > **Paralel geri bildirim (arşivsel değil):** **AMLaP 2027**.
-> **Bulgu notları:** [Wave 1](notes/wave1-findings.md) · [Wave 2](notes/wave2-findings.md) · [Birikimli özet](notes/cumulative-findings.md).
+> **Bulgu notları:** [Wave 1](notes/wave1-findings.md) · [Wave 2](notes/wave2-findings.md) · [Proje durumu](notes/project-status.md).
 
 - **Ekip ve roller:**
   - **F (ana yürütücü)** (CS YL; post-training: RL, GRPO, DPO, reward modeling): Araştırmanın sahibi. Aşağıdaki işlerin tamamını uçtan uca yürütür:
@@ -45,7 +45,7 @@
   - **Kayıp görülmeyen korpuslar.** Provo'da birincil test güçsüz kalıyor (ikincil ölçütlerde anlamlı). MECO-EN'de taban etkisi var. Natural Stories (SPR) null.
   - **PPL–PPP ayrışması.** PPL 1.5–2.5 kat artıyor, PPP en fazla %18 düşüyor. Bunu afin değişmezlik açıklıyor.
   - **Dilbilim.** Dört korpusta hizalama %100. Gold UD Spearman ρ = 0.709 ile eşiği geçti.
-- **10 Aralık 2026 kararları** (gerekçeler: [cumulative-findings.md](notes/cumulative-findings.md) §7):
+- **10 Aralık 2026 kararları** (gerekçeler: [project-status.md](notes/project-status.md) §8):
   - Dundee'siz devam ediliyor.
   - Makale çerçevesi göz takibine sınırlı ve CogSci uyumlu.
   - Başlık adayı belirlendi.
@@ -274,7 +274,7 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
 
 ## 3. CogSci 2027 (6 Sayfa) Makale İskeleti
 
-*(10 Ara 2026 güncellemesi; F kararları. Gerekçeler: §4.3 ve [cumulative-findings.md](notes/cumulative-findings.md) §7.)*
+*(10 Ara 2026 güncellemesi; F kararları. Gerekçeler: §4.3 ve [project-status.md](notes/project-status.md) §8.)*
 
 - **Başlık adayı:** *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3 sonucuna göre kesinleşir.
 - **Çerçeve kilidi (CogSci 2027):**

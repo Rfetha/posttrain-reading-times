@@ -6,7 +6,7 @@
 > - sıcaklık ölçekleme ($T^*$ / $T_{\text{eq}}$) mekanizma testleri;
 > - dilbilimsel anotasyon denetimi.
 >
-> Bulgular, makale yazımına doğrudan aktarılabilecek akademik bir düzende sunuluyor. Tüm sayılar `outputs/lme_cv/`, `outputs/temperature/` ve `outputs/diagnostics/` altındaki çıktı dosyalarından alınmıştır. Belirsiz yorumlar **açık soru** olarak işaretlidir. *(Wave 1 bulguları → [wave1-findings.md](wave1-findings.md); projenin birikimli özeti → [cumulative-findings.md](cumulative-findings.md); tasarım sözleşmesi → [2026-12-10-f1-wave2-design.md](../superpowers/specs/2026-12-10-f1-wave2-design.md).)*
+> Bulgular, makale yazımına doğrudan aktarılabilecek akademik bir düzende sunuluyor. Tüm sayılar `outputs/lme_cv/`, `outputs/temperature/` ve `outputs/diagnostics/` altındaki çıktı dosyalarından alınmıştır. Belirsiz yorumlar **açık soru** olarak işaretlidir. *(Wave 1 bulguları → [wave1-findings.md](wave1-findings.md); projenin sıfırdan bugüne durumu → [project-status.md](project-status.md); tasarım sözleşmesi → [2026-12-10-f1-wave2-design.md](../superpowers/specs/2026-12-10-f1-wave2-design.md).)*
 
 ---
 
@@ -360,4 +360,4 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
 
 ---
 
-*Projenin birikimli özeti için [cumulative-findings.md](cumulative-findings.md), Wave 3 (WP5.1–WP5.3) ve replikasyon takvimi için [research-plan.md](../research-plan.md) §4, görev ayrıntısı için [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*
+*Projenin sıfırdan bugüne durumu için [project-status.md](project-status.md), Wave 3 (WP5.1–WP5.3) ve replikasyon takvimi için [research-plan.md](../research-plan.md) §4, görev ayrıntısı için [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*

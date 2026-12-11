@@ -1,17 +1,19 @@
-# F1 Kümülatif Not — Proje ve Makalenin Bütünleşik Durumu
+# F1 Proje Durumu: Sıfırdan Bugüne
 
-> **Bu doküman nedir?** F1'in başından bu yana biriken her şeyin tek yerde toplandığı birikimli özet:
-> - araştırma sorusu ve konumlandırma;
-> - tasarım;
-> - kesinleşen bulgular;
-> - hipotezlerin durumu;
-> - makale planı;
-> - kilitlenen kararlar;
-> - açık riskler.
+> **Bu doküman nedir?** F1'in tek giriş noktası: bu adımda projenin hangi durumda olduğunu, kapsamıyla birlikte sıfırdan bugüne anlatır. Bulgular da burada ama kapsam artık "ne bulduk" değil, "neredeyiz":
+> - proje nedir (soru, hipotezler, tasarım);
+> - başından bugüne ne yapıldı (faz faz, kanıtıyla);
+> - şu an ne bitti, ne sürüyor, ne bekliyor;
+> - bulgular ve bilimsel sentez;
+> - makale planı, kilitli kararlar, açık riskler ve sorular.
 >
-> Her wave kapanınca güncellenir. Ayrıntılı analiz wave notlarında ([wave1-findings.md](wave1-findings.md), [wave2-findings.md](wave2-findings.md)), iş paketleri ve takvim [research-plan.md](../research-plan.md) içinde.
+> Ayrıntı: wave notları ([wave1-findings.md](wave1-findings.md), [wave2-findings.md](wave2-findings.md)); iş paketleri ve takvim [research-plan.md](../research-plan.md); görev düzeyindeki durum [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) başındaki "Park / devam promptu". Her iş durumu değişince bu doküman güncellenir.
 >
-> **Son güncelleme:** 10 Aralık 2026. Durum: Wave 1 kapandı; Wave 2 LME/CV sonuçları final; H3 sıcaklık koşusu 42 hücrede park edildi (devam: plan başındaki park notu). Wave 2 genişletmesi ([uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19): Kilit 1 commit'lendi (`a7fce07`); doğrulayıcı test kodu (Görev 12), Tülu 3 kaydı (13), OneStop adaptörü (14) ve keşifsel ekler (18) tamam; replikasyon çıkarımı tamamlandı (15: 28 Parquet + 4 validasyon logiti).
+> **Son güncelleme:** 11 Aralık 2026.
+
+## Şu an neredeyiz (11 Aralık 2026)
+
+Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` ve gold UD) kodu ve LME/CV sonuçları final. 10 Aralık kararlarıyla eklenen genişletmede (Görev 11–19) Kilit 1, doğrulayıcı test kodu, Tülu 3 kaydı, OneStop adaptörü, replikasyon çıkarımı ve keşifsel ekler tamam. **H3 sıcaklık koşusu şu an sürüyor** (11 Aralık'ta yeniden başlatıldı; 42 run dizini tamam; OLMo-3'ün kalan hücreleri, $T_{\text{eq}}$ / eşit-PPL takımı ve `h3_matrix_report.md` bekliyor), bu yüzden **H3 sonucu henüz bilinmiyor**. Ona bağlı Kilit 2 (Görev 16), replikasyon LME/CV ve doğrulayıcı test (Görev 17) ve kapanış (Görev 19) bekliyor. Bilinen sonuç: SFT nötr, kayıp DPO/RLVR'de ve en net GECO'da; H1 kısmen, H2 doğrulandı. Ayrıntı §3 ve §5.
 
 ---
 
@@ -36,28 +38,72 @@
 
 ### Hipotezler ve durumları
 
-| Hipotez | İçerik | Durum (10 Ara 2026) | Kanıt |
+| Hipotez | İçerik | Durum (11 Ara 2026) | Kanıt |
 |---|---|---|---|
 | **H1** | Post-training PPP'yi düşürür | **Kısmen doğrulandı** | Kayıp yalnız DPO/RLVR'de; birincil testte yalnız göz takibi (GECO) |
 | **H2** | Düşüşü belirli bir aşama sürükler | **Doğrulandı** | SFT nötr; ana adım SFT → DPO; iki nesilde aynı desen |
-| **H3** | Düşüş kalibrasyon kaymasından gelir, sızıntısız sıcaklık ölçeklemesiyle geri alınır | **Bekleniyor** | Nested $T^*$ ve eşit-PPL koşusu sürüyor |
+| **H3** | Düşüş kalibrasyon kaymasından gelir, sızıntısız sıcaklık ölçeklemesiyle geri alınır | **Bekleniyor (sonuç henüz bilinmiyor)** | Nested $T^*$ ve eşit-PPL koşusu sürüyor (Görev 10 Adım 3; bkz. §3) |
 
 Önceden kilitli yorum matrisinde keşif verisi **"Aşamalar ayrışıyor"** satırına düşüyor: etki, taklit öğrenmesine değil tercih/ödül optimizasyonuna izleniyor. H3, ilk iki satırdan (kalibrasyon mu, yapısal mı) hangisinin buna eşlik ettiğini belirleyecek.
+---
+
+## 2. Başından Bugüne: Fazlar
+
+| Faz | İçerik | Durum | Kanıt |
+|---|---|---|---|
+| **Wave 1 / Faz 1–2** | Korpus adaptörleri, kontrollü Modal/Colab çıkarımı (OLMo 2 ve Olmo 3, 4 aşama × 4 korpus), PPL/$H(P)$ tanıları, temizlik denetimi | ✅ kapandı | `dd63f1b`, `654dc76`; 32 çıkarım dosyası, 8 validasyon logit özeti; [wave1-findings.md](wave1-findings.md); arşiv: [Faz 1–2 tasarımı](../archive/2026-12-09-f1-faz1-2-design.md) |
+| **Wave 2 / Faz 3–4, Görev 1–9** | Julia `MixedModels.jl` LME/CV boru hattı, GECO bloklama ve Wave 1 kalkanları, birincil + duyarlılık hücreleri, Kapı 1 tanıları, sıcaklık ölçekleme kodu, `spaCy` + gold UD | ✅ tamam, review'dan geçti | `112b484` … `373c3d7`; `outputs/lme_cv/`, `outputs/diagnostics/`; [wave2-findings.md](wave2-findings.md) |
+| **Görev 10 (H3)** | Adım 1, 2, 4: kod ve testler; Adım 3: sıcaklık koşusu ve H3 raporu | 🔄 Adım 3 sürüyor | `c1ae9d8`, `2b1464c`; `outputs/temperature/runs/` (42 dizin) |
+| **Genişletme, Görev 11** | Kilit 1: birincil replikasyon hipotezi, test, eş koşullar, başarı ölçütü | ✅ | `a7fce07`; ek not `53059e0` |
+| **Görev 12** | Doğrulayıcı test kodu ve ardışık kontrastlar (`contrasts.py`) | ✅ Adım 6 hariç (keşif tahmini ve $\theta_{33}$ koşusu bekliyor) | `fa2ba1c`, `f13fee2` |
+| **Görev 13** | Tülu 3 8B kaydı, BOS `128000`, tek-BOS testi | ✅ | `70b861a`, `10ba9c5` |
+| **Görev 14** | OneStop adaptörü (180 okur, 30 makale, 324 metin, 396.343 `first_pass` gözlemi) | ✅ | `67baf4f`, `5e91fbc`, `8d8d5ca` |
+| **Görev 15** | Replikasyon çıkarımı (Modal) | ✅ | 28 Parquet + 4 `val_logits.npz` (`outputs/replication/`); manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi; `8208ea9` |
+| **Görev 16** | Kilit 2 (mekanizma ikincil hipotezi) | ⏳ H3 sonrası | |
+| **Görev 17** | Replikasyon LME/CV (28 hücre) ve doğrulayıcı test | ⏳ Kilit 2 sonrası | `outputs/replication/lme_cv/` Kilit 2 commit'lenmeden oluşturulmaz |
+| **Görev 18** | Keşifsel ekler (meta-tahmin, Base sinyali–kayıp, nesil kalibrasyonu, profil korelasyonu) | ✅ | `6b2c474`, `8ee7b2f`; `outputs/extras/` (4 CSV) |
+| **Görev 19** | Kapanış: kapılar, notlar, çift kör grep, final review, PR | ⏳ | |
 
 ---
 
-## 2. Tasarım
+## 3. Şu Anki Durum
 
-### 2.1 Modeller
+**Biten.**
+- Wave 1 ve Wave 2 Görev 1–9; kapılar yeşil (116 + 3 test, `ruff`, `mypy`).
+- Görev 11 (Kilit 1), 13, 14, 15, 18.
+- Görev 12, Adım 6 hariç.
+
+**Sürüyor.**
+- **H3 sıcaklık koşusu (Görev 10 Adım 3).** 11 Aralık'ta yeniden başlatıldı; 42 run dizini tamam. Kalan: OLMo-3'ün geri kalan hücreleri, $T_{\text{eq}}$ / eşit-PPL takımı ve `h3_matrix_report.md`. Soru: nested $T^*$ kaybı geri alıyor mu, eşit PPL'de fark sürüyor mu; toplamsal ayrıştırma ve rapor ↔ yorum matrisi eşlemesi. Sonuç gelene kadar H3 **bekleniyor**.
+
+**Bekleyen (sırayla).**
+1. Görev 10 Adım 3: dört dosyayı ve `needs_tail_scan` değerini doğrula (`True` ise dur ve F'ye sor: kuyruk taraması GPU işidir).
+2. Dokümanları H3 sonucuyla güncelle (bu doküman §1 ve §5; `wave2-findings` §4; `research-plan` durum satırları).
+3. Görev 12 Adım 6: keşif tahmini ve $\theta_{33}$ (`run_contrasts.py --mode discovery`); sonucu Kilit 1'e tarihli ek satır olarak yaz.
+4. Görev 16: Kilit 2; metin F'ye gösterilir, onaylanır, tarihli ayrı commit.
+5. Görev 17: replikasyon LME/CV (`n_failed_folds == 0`) ve doğrulayıcı test; sonuç kilitli ölçüt ve 2×2 matrisle tek cümlede yazılır. OneStop'ta Julia belleği izlenir.
+6. Görev 19: kapılar (`pytest`, `pytest -m julia`, `ruff`, `mypy`, `mypy scripts`), çift kör grep, notlar, final whole-branch review.
+
+**Alınan kararlar (11 Aralık 2026, F).**
+- Görev 19 ve final review'dan sonra `main`'e PR açılır; merge kararını F verir.
+- Yan işler bu dalda düzeltilecek: (a) Julia cache anahtarı `fit_lme.jl` ve `julia_env`'i hash'lemiyor; (b) $T_{\text{eq}}$ kök kenar durumu (`temperature.py:900-916`).
+- Özel token olasılık kütlesi için maskeleme kararı bekliyor: önce bilimsel bir araştırma kontrolü yapılacak (bkz. §9).
+- Bu doküman `cumulative-findings.md` yerine `project-status.md` oldu; kapsamı "proje sıfırdan bugüne ne durumda" olarak çerçevelendi.
+
+---
+
+## 4. Tasarım
+
+### 4.1 Modeller
 
 | Rol | Zincir | Checkpoint | Durum |
 |---|---|---|---|
 | Keşif | OLMo 2 7B (Tülu 3 reçetesi) | Base → SFT → DPO → RLVR | ✅ Wave 1–2 |
 | Keşif (çapraz nesil) | Olmo 3 7B | Base → SFT → DPO → RLVR | ✅ Wave 1–2 |
-| Önceden belirlenmiş replikasyon | Tülu 3 8B (Llama-3.1 tabanı; farklı ön eğitim; BOS `128000`, sözlük 128264 / Base 128256) | Base → SFT → DPO → RLVR | ✅ kayıt + tek-BOS testi (Görev 13); ⏳ çıkarım (Görev 15), LME (Görev 17) |
+| Önceden belirlenmiş replikasyon | Tülu 3 8B (Llama-3.1 tabanı; farklı ön eğitim; BOS `128000`, sözlük 128264 / Base 128256) | Base → SFT → DPO → RLVR | ✅ kayıt + tek-BOS testi (Görev 13); ✅ çıkarım (Görev 15: 28 Parquet + 4 validasyon logiti); ⏳ LME (Görev 17) |
 | TACL rezervi | `Olmo-3-7B-Think`, OLMo-2 13B/32B | — | 2027 |
 
-### 2.2 Korpuslar
+### 4.2 Korpuslar
 
 | Korpus | Modalite | Gözlem (LME) | Rol |
 |---|---|---:|---|
@@ -68,14 +114,14 @@
 | OneStop (*Ordinary Reading*) | göz takibi | — | Replikasyon (CC BY 4.0; korpusta 360, Ordinary Reading'de 180 L1 okur; CV/küme birimi makale, anahtar `b<batch>a<article_id>` (30 makale); zorluk düzeyi M0 ve M1'de sabit etki; 324 paragraf metni, `first_pass` sonrası 396.343 gözlem; %1,3 okuma tokenizasyon uyumsuzluğuyla dışlandı) |
 | Dundee | göz takibi | — | Erişim gelmedi; adaptör hazır, TACL için |
 
-### 2.3 Çıkarım sözleşmesi
+### 4.3 Çıkarım sözleşmesi
 - Ham metin devamı (`raw`); OLMo ailelerinde tek tip `BOS_TOKEN_ID = 100257`. Tülu/Llama zincirinde `BOS = 128000`; düz metin `add_special_tokens=False` ile kodlanır, dizide tek BOS bulunur (testle sabit).
 - Tam `bf16` ağırlıklar, `float32 log_softmax`; kayan pencere `2048/512`.
 - Alt-kelime → kelime birleştirme Kiegeland vd. (ACL 2026) kuralıyla; noktalama surprisal'a katılmaz.
 - $H(P)$: kelimenin ilk alt-token'ında hesaplanır.
 - Tek geçişli 21 noktalı $T$-ızgarası; ~2.000 token'lık validasyon logitleri saklanır.
 
-### 2.4 İstatistik protokolü
+### 4.4 İstatistik protokolü
 - **Modeller.**
   - M0: uzunluk, frekans, spillover, konum, önceki kelimenin atlanması; `(1|subject) + (1|metin)`.
   - M1: M0 + surprisal ($w_i$, $w_{i-1}$, $w_{i-2}$).
@@ -96,10 +142,11 @@
   - Çift yönlü $T_{\text{eq}}$ ve eşit-PPL takımı.
   - Toplamsal ayrıştırma: toplam kayıp = kalibrasyon + artık yapısal.
   - Base–aşama surprisal korelasyonu (Wave 3).
-
 ---
 
-## 3. Wave 1 (Faz 1–2): Kesinleşen Bulgular
+## 5. Bulgular
+
+### 5.1 Wave 1 (Faz 1–2): Kesinleşen Bulgular
 
 32 çıkarım dosyası ve 8 validasyon logit özeti temiz üretildi (`max_abs_err_bits = 0.0`). Ayrıntı: [wave1-findings.md](wave1-findings.md).
 
@@ -118,15 +165,14 @@
    - Pencere sınırları yapay sıçrama üretmiyor.
    - MECO-EN'de `rt_go_past == 0.0` oranı %38.6; Wave 2'de bu değerler `NaN` yapıldı.
 
----
-
-## 4. Wave 2 (Faz 3–4): Kesinleşen Bulgular
+### 5.2 Wave 2 (Faz 3–4): Kesinleşen Bulgular
 
 Ayrıntı: [wave2-findings.md](wave2-findings.md). Altyapı:
 - Görev 1–9 tamamlandı ve review'dan geçti.
 - Kapılar yeşil: 116 + 3 test, `ruff`, `mypy`.
+- H3 (sıcaklık ölçekleme ve eşit-PPL) sonucu henüz yok; §3.
 
-### 4.1 PPP ve aşama etkisi (birincil test, `first_pass`)
+#### 5.2.1 PPP ve aşama etkisi (birincil test, `first_pass`)
 
 Değerler Base'e farktır (×10⁻³ nats/gözlem); köşeli parantezde %95 küme-bootstrap GA, sonunda permütasyon $p$.
 
@@ -146,7 +192,7 @@ Değerler Base'e farktır (×10⁻³ nats/gözlem); köşeli parantezde %95 küm
 - **Natural Stories (SPR).** Aşama farkı yok.
 - **Ardışık adımlar (nokta tahmini).** GECO'da en büyük adım SFT → DPO (−0.23 / −0.37); DPO → RLVR küçük (−0.04 / −0.10).
 
-### 4.2 Sağlamlık
+#### 5.2.2 Sağlamlık
 - **GECO.** DPO/RLVR kaybı `go_past` dışındaki tüm varyantlarda aynı yönde: `log_rt`, `total`, `quadratic`, `random_slopes`, `subject_cv`, `no_window_boundary`, `skipped_glmm`. OLMo-3'te hepsinde $p$ < .001.
 - **Provo/OLMo-2.** İkincil ölçütlerin çoğunda kayıp anlamlı: `total` $p$ = .004, `subject_cv` $p$ < .001, `go_past`, `random_slopes`, atlama.
 - **Atlama (`skipped_glmm`).** Provo ve GECO'da post-trained surprisal, atlamayı daha kötü tahmin ediyor. Okuma süresinden bağımsız ikinci bir kanıt hattı.
@@ -155,7 +201,7 @@ Değerler Base'e farktır (×10⁻³ nats/gözlem); köşeli parantezde %95 küm
 - **`minimal_chat`.** Prompt kipi farkı anlamsız.
 - **Kapı 1.** 32 + 248 hücrede başarısız ve tekil fold 0. Natural Stories `random_slopes` hücreleri kararsız olduğu için yorumdan dışlandı.
 
-### 4.3 Kalibrasyon (validasyon logitleri; `val_logits_calibration.csv`)
+#### 5.2.3 Kalibrasyon (validasyon logitleri; `val_logits_calibration.csv`)
 
 | Aile | Aşama | NLL-optimal $T$ | PPL @ $T$ | Base $T_{\text{eq}}$ (alt / üst) |
 |---|---|---:|---:|---|
@@ -166,7 +212,7 @@ Değerler Base'e farktır (×10⁻³ nats/gözlem); köşeli parantezde %95 küm
 - Optimal $T$'de bile post-trained PPL Base'e dönmüyor.
 - Tüm $T_{\text{eq}}$ kökleri arama aralığının içinde. Sürekli/ızgara NLL farkı en fazla 0.011 bit (`olmo3_7b/sft`; ızgara kabalığından).
 
-### 4.4 Dilbilimsel anotasyon
+#### 5.2.4 Dilbilimsel anotasyon
 
 | Korpus | Kelime | Geçerli | `align_ok_rate` | p75 bağımlılık uzunluğu | Garden-path |
 |---|---:|---:|---:|---:|---:|
@@ -176,19 +222,9 @@ Değerler Base'e farktır (×10⁻³ nats/gözlem); köşeli parantezde %95 küm
 | `natural_stories` | 10,256 | 10,256 | 1.0 | 3 | 1,108 |
 
 Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız raporlanıyor.
-
-### 4.5 Bekleyen (Wave 2 kapanışı ve genişletmesi; [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md))
-- **H3 (Görev 10).** Nested $T^*$ kaybı geri alıyor mu? Eşit PPL'de fark sürüyor mu? Toplamsal ayrıştırma ve `h3_matrix_report.md` ↔ yorum matrisi eşlemesi.
-- ✅ **Replikasyon Kilit 1 (Görev 11).** `a7fce07`; yöntem literatürüne karşı denetlendikten sonra kilitlendi.
-- ✅ **Doğrulayıcı test kodu ve ardışık kontrastlar (Görev 12).** `contrasts.py`; kayıtlı `obs_loglik.arrow`'dan, yeni fit yok. Keşif tahmini ve $\theta_{33}$ koşusu (Adım 6) sıcaklık koşusundan sonra.
-- ✅ **Tülu 3 kaydı (Görev 13)** ve ✅ **OneStop adaptörü (Görev 14).**
-- 🔄 **Replikasyon (Görev 15–17).** ✅ Modal çıkarımı (Görev 15) → Kilit 2 (H3 sonrası) → replikasyon LME/CV + doğrulayıcı test. Çıktılar `outputs/replication/`.
-- ✅ **Keşifsel ekler (Görev 18).** `outputs/extras/`; ilk sonuçlar §5'te değil [wave2-findings.md](wave2-findings.md) §8.2'de (keşifsel).
-- **Kapanış (Görev 19).** Notlar, kapılar, temizlik, PR kararı.
-
 ---
 
-## 5. Bilimsel Sentez: Şu An Ne Söyleyebiliyoruz?
+## 6. Bilimsel Sentez: Şu An Ne Söyleyebiliyoruz?
 
 1. **Etki aşamaya özgü.**
    - Post-training'in okuma davranışı tahminine zararı tek tip değil: taklit öğrenmesi (SFT) zararsız, tercih/ödül optimizasyonu (DPO, RLVR) zararlı.
@@ -207,11 +243,10 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
    - Etki küçük.
    - SPR'de görülmüyor.
    - İki aile var, ikisi de OLMo.
-   - Bu sınırlar §6'daki replikasyon ve Wave 3 planıyla ele alınıyor.
-
+   - Bu sınırlar §7'deki replikasyon ve Wave 3 planıyla ele alınıyor.
 ---
 
-## 6. Makale Planı (CogSci 2027)
+## 7. Makale Planı (CogSci 2027)
 
 - **Başlık adayı:** *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3'e göre kesinleşecek.
 - **Çerçeve:**
@@ -234,7 +269,8 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 | Tarih | Adım |
 |---|---|
 | 10 Ara | Görev 11–14 ve 18 tamamlandı; Modal çıkarımı başladı (sıcaklık koşusuyla paralel) |
-| 11 Ara – 5 Oca | Replikasyon (Görev 15–17) |
+| 11 Ara | Replikasyon çıkarımı tamam (Görev 15); sıcaklık koşusu yeniden başlatıldı |
+| 11 Ara – 5 Oca | Replikasyon (Görev 16–17) |
 | 6–12 Oca | Wave 3 |
 | 12 Oca | Kapı 2 |
 | 13–19 Oca | Taslak |
@@ -243,10 +279,9 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 | 30–31 Oca | Yükleme |
 
 - **Sonraki makale adayı:** Bu kaybı düzelten bir müdahale. Yönünü H3 belirleyecek; bkz. [research-plan.md](../research-plan.md) §8.3.
-
 ---
 
-## 7. Kilitlenen Kararlar (birikimli)
+## 8. Kilitlenen Kararlar (birikimli)
 
 | Tarih | Karar | Gerekçe |
 |---|---|---|
@@ -274,13 +309,13 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 
 ---
 
-## 8. Açık Riskler ve Notlar
+## 9. Açık Riskler ve Notlar
 
-- **Cache anahtarı.** Julia işçi kodu (`fit_lme.jl`) ya da `julia_env` değişirse, `--force` verilmeden önbellekteki eski LME sonuçları dönebilir. Cache anahtarı yalnız veriyi ve iş tanımını hash'liyor. Bu wave'de işçi kodu değişmedi.
-- **$T_{\text{eq}}$ kökü arama aralığı.** Base'in $T=1$ PPL'si hedef aşamanınkinden kötüyse kök arama aralığı boş kalıp NaN dönebilir. Mevcut veride bu durum oluşmuyor: tüm kökler sonlu.
+- **Cache anahtarı.** Julia işçi kodu (`fit_lme.jl`) ya da `julia_env` değişirse, `--force` verilmeden önbellekteki eski LME sonuçları dönebilir. Cache anahtarı yalnız veriyi ve iş tanımını hash'liyor. Bu wave'de işçi kodu değişmedi. **Karar (11 Ara 2026, F):** bu dalda düzeltilecek (anahtara `fit_lme.jl` ve `julia_env` hash'i eklenir).
+- **$T_{\text{eq}}$ kökü arama aralığı.** Base'in $T=1$ PPL'si hedef aşamanınkinden kötüyse kök arama aralığı boş kalıp NaN dönebilir. Mevcut veride bu durum oluşmuyor: tüm kökler sonlu. **Karar (11 Ara 2026, F):** kenar durumu (`temperature.py:900-916`) bu dalda düzeltilecek.
 - **Natural Stories `random_slopes` kararsızlığı.** PPP değerleri ölçek dışı (−14 … +16 ×10⁻³). Bu hücreler yorumdan dışlandı; kök neden incelenmedi.
 - **OneStop bellek yükü.** `first_pass` sonrası 396.343 gözlem (GECO'nun birkaç katı); adaptör derlemesi 5,4 GB tepe RSS ile geçti, Julia LME belleği henüz denenmedi (Görev 17). Önce thread düşürülür; alt örnekleme gerekirse karar F'ye sorulur.
-- **Tokenizasyon eşitliği.** Tülu 3 sözlüğü Base'ten 8 özel token büyük. Düz metnin dört checkpoint'te aynı token'lara bölündüğü ve tek BOS bulunduğu testle doğrulandı (Görev 13). Özel token olasılık kütlesi (< 10⁻⁵) Görev 15'te ölçülecek.
+- **Tokenizasyon eşitliği.** Tülu 3 sözlüğü Base'ten 8 özel token büyük. Düz metnin dört checkpoint'te aynı token'lara bölündüğü ve tek BOS bulunduğu testle doğrulandı (Görev 13). Özel token (128256–128263) olasılık kütlesi Görev 15'te ölçüldü: token başına ortalama SFT 4,1e-6, DPO 4,5e-6, RLVR 4,4e-6 (eşik 1e-5, F kararıyla ortalamaya uygulanır); maksimum 2,9e-4 / 3,4e-4 / 3,6e-4, surprisal etkisi ≤ 3,6e-4 nat ([wave2-findings.md](wave2-findings.md) §8.2). Maskeleme + yeniden koşu (~1 GPU-saati) kararı bekliyor: önce bilimsel bir araştırma kontrolü yapılacak (F, 11 Ara 2026).
 - **Tek korpus bağımlılığı.** Birincil testteki anlamlılık GECO'ya dayanıyor. Replikasyon (OneStop) gecikirse ana iddia keşifsel düzeyde kalır.
 - **Llama 3.1 lisansı ve BOS.** Replikasyon zinciri iki ön koşula bağlı: gated lisans onayı ve aile başına BOS ayarı. OLMo'daki `100257` kilidi değişmez; Lisans onaylandı; `CLAUDE.md` değişmezi güncellendi (Görev 13).
 - **CogSci kuralları.** Resmî Submissions/FAQ sayfalarından doğrulandı (bkz. [research-plan.md](../research-plan.md) §7.2): ekler 6 sayfaya dahil, AI beyanı ayrı bölümde ve sayfa dışı, PCS hesabı son tarihten 2 hafta önce.
@@ -288,7 +323,7 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 
 ---
 
-## 9. Açık Sorular
+## 10. Açık Sorular
 
 1. H3: Kayıp kalibrasyon kaynaklı mı, yapısal mı?
 2. Provo/OLMo-3'teki ters yön gerçek bir aile × korpus etkileşimi mi?
@@ -296,3 +331,9 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 4. SPR null'ı modaliteye mi, metin türüne mi bağlı?
 5. Kayıp büyüklüğü Wave 1 aşırı güven açığıyla ilişkili mi? Ön ipucu: benzer açıkta zıt PPP farkları görülüyor.
 6. Önceden kilitlenen hipotez Tülu 3 8B ve OneStop'ta tutacak mı?
+
+---
+
+## 11. Sonraki Adımlar
+
+Sıra ve ayrıntı §3'te. Özet: H3 koşusunu bitir ve sonucu işle → Kilit 2 → replikasyon LME/CV ve doğrulayıcı test → kapanış, final review, `main`'e PR (merge kararı F'nin). Kapı 2 (12 Oca) ve Wave 3 için bkz. §7 takvimi ve [research-plan.md](../research-plan.md) §4.

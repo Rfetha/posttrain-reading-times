@@ -40,7 +40,7 @@
 > **Devam sırası.**
 > 1. Sıcaklık koşusunu ve RAM bekçisini yeniden başlat. Logda `temperature exit=0` görünene kadar yalnız hafif iş yap.
 > 2. Görev 10 Adım 3: dört dosyayı ve `needs_tail_scan` değerini doğrula. `True` ise DUR ve F'ye sor; kuyruk taraması GPU işidir.
-> 3. Dokümanları H3 sonucuyla güncelle: `wave2-findings` §4, `cumulative-findings` H3 satırı, `research-plan` durum satırları.
+> 3. Dokümanları H3 sonucuyla güncelle: `wave2-findings` §4, `project-status` §1 H3 satırı ve §3 durum bölümü, `research-plan` durum satırları.
 > 4. Görev 12 Adım 6: keşif tahminini ve $\theta_{33}$'ü hesapla (`run_contrasts.py --mode discovery`). Sonucu Kilit 1'e tarihli ek satır olarak yaz.
 > 5. Görev 16: Kilit 2. Metni F'ye göster, onay al, tarihli ayrı commit yap.
 > 6. Görev 17: replikasyon LME/CV (28 hücre, `n_failed_folds == 0`) ve doğrulayıcı test. Sonucu kilitli ölçütle ve 2×2 matrisle tek cümlede yaz. OneStop'ta Julia belleğini izle.
@@ -543,7 +543,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 
 ## Wave 2 Genişletmesi (10 Ara 2026 kararları): Replikasyon Kilitleri, Doğrulayıcı Test, Önceden Belirlenmiş Replikasyon ve Kapanış (Görev 11–19)
 
-**Amaç:** 10 Aralık 2026 F kararlarını uygulamak, test etmek ve çalıştırmak. Kararların gerekçesi: `docs/research-plan.md` §1.1, §1.3, §1.4, §4.3; `docs/notes/cumulative-findings.md` §7. Gemini değerlendirmesi sonrası güncellendi.
+**Amaç:** 10 Aralık 2026 F kararlarını uygulamak, test etmek ve çalıştırmak. Kararların gerekçesi: `docs/research-plan.md` §1.1, §1.3, §1.4, §4.3; `docs/notes/project-status.md` §8. Gemini değerlendirmesi sonrası güncellendi.
 - **Hipotez kilitleri:** iki aşamalı.
 - **Doğrulayıcı test:** yalnız görülmemiş hücrelerde.
 - **Replikasyon:** Tülu 3 8B (Llama-3.1) ve OneStop.
@@ -862,7 +862,7 @@ Makalede "sonradan eklenmiş, keşifsel" etiketiyle raporlanır.
     - keşif tahmini (Görev 12);
     - replikasyon ve 2×2 yorum (Görev 17);
     - keşifsel ekler (Görev 18).
-  - `docs/notes/cumulative-findings.md`: hipotez durumu, §4.5, §5.
+  - `docs/notes/project-status.md`: hipotez durumu (§1), faz ve durum bölümleri (§2–§3), bulgular (§5), sentez (§6).
   - `docs/research-plan.md`: Güncel Proje Durumu, Hafta 4, WP4.1–4.2, WP4.5, §7.1.
   - Ortak kural: her sayı bir çıktı dosyasından alınır; belirsiz yorumlar "açık soru" olarak yazılır.
 - [ ] **Adım 3: Scratchpad brifingini güncelle.** `f1-proje-durumu.md` final sayılarla, çift kör temiz.
@@ -876,7 +876,7 @@ Makalede "sonradan eklenmiş, keşifsel" etiketiyle raporlanır.
     - `docs/research-plan.md`, `docs/notes/*.md`
 - [ ] **Adım 5: Commit'ler.** Ayrı commit'ler: (1) doküman + plan onay kutuları, (2) notlar. Sonunda `git status` temiz.
 - [ ] **Adım 6: Temizlik.**
-  - `SDD/progress.md` içindeki kalıcı ertelenmiş notları `cumulative-findings.md` §8'e taşı.
+  - `SDD/progress.md` içindeki kalıcı ertelenmiş notları `project-status.md` §9'a taşı.
   - Ardından `.superpowers/sdd/2026-12-10-f1-wave2-implementation/` klasörünü sil.
 - [ ] **Adım 7: SOR ve DUR.**
   - PR açılıp `main`'e merge edilsin mi?
