@@ -138,10 +138,10 @@ SFT → DPO → RLVR aşamalarından hangisi LLM surprisal'ının insan okuma s�
   - Gerekçe: **kontrollü tasarım.** Post-training reçetesi ve veri dağılımı yaklaşık sabit tutulur; ön eğitim verisi, mimari ve tokenizer değişir (OLMo → Llama-3.1). "Bulgu OLMo'ya özgü" itirazını test eder.
   - **Reçete bağımsızlığı iddia edilmez:** OLMo-2 SFT karışımı (`tulu-3-sft-olmo-2-mixture`) ve kısmen Olmo-3 Tülu 3 verisinden yararlanıyor. Farklı DPO/RLHF hatları sınırlılık olarak yazılır, TACL'ye kalır.
   - Birincil kontrast (ort(DPO, RLVR) − SFT) üç checkpoint'in de aynı zincirden (AllenAI) gelmesi sayesinde Meta/AllenAI farkından etkilenmez; bu fark yalnız SFT − Base adımında rol oynar.
-  - Kontroller: düz metinde 8 ek özel token'a düşen toplam olasılık kütlesi ihmal edilebilir ($< 10^{-5}$); final RLVR checkpoint'inde ek ağırlık birleştirme (*model merging*) olmadığı model kartından doğrulanır.
+  - Kontroller: düz metinde 8 ek çıktı kimliğine (`<pad>` 128256 + 7 dolgu satırı 128257–128263) düşen toplam olasılık kütlesi ihmal edilebilir ($< 10^{-5}$); final RLVR checkpoint'inde ek ağırlık birleştirme (*model merging*) olmadığı model kartından doğrulanır.
   - Lisans: Llama 3.1.
   - BOS: Llama `<|begin_of_text|>` = `128000`; `raw` mod tüm ailelerde tek tip. OLMo'daki `100257` kilidi değişmez.
-  - Sözlük: Tülu 3 checkpoint'leri 128264 token (Llama Base 128256 + 8 özel sohbet token'ı). Düz metnin dört checkpoint'te aynı token'lara bölündüğü testle doğrulanır.
+  - Sözlük: Tülu 3 checkpoint'leri 128264 token (Llama Base 128256 + `<pad>` (128256) + 7 dolgu satırı (128257–128263, `pad_to_multiple_of=8`); sohbet işaretleri düz metindir). Düz metnin dört checkpoint'te aynı token'lara bölündüğü testle doğrulanır.
   - Kod: aile adı `tulu3_8b`. CLI'larda `--family all` yalnız keşif ailelerini kapsar; mevcut Wave 2 komutlarının davranışı değişmez.
 - **CogSci kapsam kilidi:** **8 keşif checkpoint'i** (2 aile × 4 aşama) + **4 replikasyon checkpoint'i** (Tülu 3 8B) = 12 checkpoint.
 - **Donanım ve hassasiyet kalkanı:**

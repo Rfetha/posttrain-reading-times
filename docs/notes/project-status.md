@@ -87,7 +87,7 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 **Alınan kararlar (11 Aralık 2026, F).**
 - Görev 19 ve final review'dan sonra `main`'e PR açılır; merge kararını F verir.
 - Yan işler bu dalda düzeltilecek: (a) Julia cache anahtarı `fit_lme.jl` ve `julia_env`'i hash'lemiyor; (b) $T_{\text{eq}}$ kök kenar durumu (`temperature.py:900-916`).
-- Özel token olasılık kütlesi için maskeleme kararı bekliyor: önce bilimsel bir araştırma kontrolü yapılacak (bkz. §9).
+- Ek çıktı kimlikleri (`<pad>` + 7 dolgu satırı) için karar verildi (F, 11 Ara 2026): tam softmax korunur, yeniden normalizasyon yok; maskeli yeniden koşu yalnız hakem isterse duyarlılık analizi ([araştırma notu](special-token-mass-research.md)).
 - Bu doküman `cumulative-findings.md` yerine `project-status.md` oldu; kapsamı "proje sıfırdan bugüne ne durumda" olarak çerçevelendi.
 
 ---
@@ -264,6 +264,8 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 | 5 | Mekanizma: H3 (toplamsal ayrıştırma), Base–aşama korelasyonu, yer kalırsa yapı analizi |
 | 6 | Bilişsel çıkarım, sınırlılıklar |
 
+- **Ek çıktı kimliği cümlesi (yöntem/sınırlılık, tek cümle; [araştırma notu](special-token-mass-research.md) §7):** "Tülu 3 SFT/DPO/RLVR checkpoint'leri çıktı katmanında Base'e göre sekiz ek id taşır (biri `<pad>`, yedisi 8'in katına dolgu); bu id'lerin softmax kütlesi token başına ortalama ≈4×10⁻⁶ (en fazla 3.6×10⁻⁴) olduğundan, yeniden normalizasyonun surprisal'ı en çok 3.6×10⁻⁴ nat değiştireceği ve bunun TOST sınırının ≈%1'inden az olduğu hesaplanmış, bu nedenle tam softmax kullanılmıştır."
+
 - **Takvim:**
 
 | Tarih | Adım |
@@ -315,7 +317,7 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 - **$T_{\text{eq}}$ kökü arama aralığı.** Base'in $T=1$ PPL'si hedef aşamanınkinden kötüyse kök arama aralığı boş kalıp NaN dönebilir. Mevcut veride bu durum oluşmuyor: tüm kökler sonlu. **Karar (11 Ara 2026, F):** kenar durumu (`temperature.py:900-916`) bu dalda düzeltilecek.
 - **Natural Stories `random_slopes` kararsızlığı.** PPP değerleri ölçek dışı (−14 … +16 ×10⁻³). Bu hücreler yorumdan dışlandı; kök neden incelenmedi.
 - **OneStop bellek yükü.** `first_pass` sonrası 396.343 gözlem (GECO'nun birkaç katı); adaptör derlemesi 5,4 GB tepe RSS ile geçti, Julia LME belleği henüz denenmedi (Görev 17). Önce thread düşürülür; alt örnekleme gerekirse karar F'ye sorulur.
-- **Tokenizasyon eşitliği.** Tülu 3 sözlüğü Base'ten 8 özel token büyük. Düz metnin dört checkpoint'te aynı token'lara bölündüğü ve tek BOS bulunduğu testle doğrulandı (Görev 13). Özel token (128256–128263) olasılık kütlesi Görev 15'te ölçüldü: token başına ortalama SFT 4,1e-6, DPO 4,5e-6, RLVR 4,4e-6 (eşik 1e-5, F kararıyla ortalamaya uygulanır); maksimum 2,9e-4 / 3,4e-4 / 3,6e-4, surprisal etkisi ≤ 3,6e-4 nat ([wave2-findings.md](wave2-findings.md) §8.2). Maskeleme + yeniden koşu (~1 GPU-saati) kararı bekliyor: önce bilimsel bir araştırma kontrolü yapılacak (F, 11 Ara 2026).
+- **Tokenizasyon eşitliği.** Tülu 3 sözlüğü Base'ten 8 çıktı kimliği büyük (`<pad>` 128256 + 7 dolgu satırı 128257–128263, `pad_to_multiple_of=8`; sohbet işaretleri düz metindir). Düz metnin dört checkpoint'te aynı token'lara bölündüğü ve tek BOS bulunduğu testle doğrulandı (Görev 13). Bu ek kimliklerin (128256–128263) olasılık kütlesi Görev 15'te ölçüldü: token başına ortalama SFT 4,1e-6, DPO 4,5e-6, RLVR 4,4e-6 (eşik 1e-5, F kararıyla ortalamaya uygulanır); maksimum 2,9e-4 / 3,4e-4 / 3,6e-4, surprisal etkisi ≤ 3,6e-4 nat ([wave2-findings.md](wave2-findings.md) §8.2). Karar (F, 11 Ara 2026): tam softmax korunur (10 Ara kararı geçerli, yeniden normalizasyon yok); maskeli yeniden koşu (~1 GPU-saati) yalnız hakem isterse duyarlılık analizi olur ([special-token-mass-research.md](special-token-mass-research.md)).
 - **Tek korpus bağımlılığı.** Birincil testteki anlamlılık GECO'ya dayanıyor. Replikasyon (OneStop) gecikirse ana iddia keşifsel düzeyde kalır.
 - **Llama 3.1 lisansı ve BOS.** Replikasyon zinciri iki ön koşula bağlı: gated lisans onayı ve aile başına BOS ayarı. OLMo'daki `100257` kilidi değişmez; Lisans onaylandı; `CLAUDE.md` değişmezi güncellendi (Görev 13).
 - **CogSci kuralları.** Resmî Submissions/FAQ sayfalarından doğrulandı (bkz. [research-plan.md](../research-plan.md) §7.2): ekler 6 sayfaya dahil, AI beyanı ayrı bölümde ve sayfa dışı, PCS hesabı son tarihten 2 hafta önce.

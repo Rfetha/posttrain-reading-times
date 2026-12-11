@@ -29,7 +29,7 @@
 > - Sıcaklık koşusu sürerken yalnız hafif işler yapılır; ağır CPU işleri sırayla koşar.
 >
 > **Açık karar ve notlar.**
-> - **Özel token ölçütü.** Ölçülen 8 token: 128256–128263. F'nin kararıyla (10 Ara) eşik, token başına **ortalama** < 1e-5 olarak uygulanır.
+> - **Özel token ölçütü.** Ölçülen 8 çıktı kimliği: `<pad>` (128256) + 7 dolgu satırı (128257–128263, `pad_to_multiple_of=8`) (11 Ara düzeltmesi: sohbet işareti değildir). F'nin kararıyla (10 Ara) eşik, token başına **ortalama** < 1e-5 olarak uygulanır.
 >   - Ortalama: SFT 4,1e-6, DPO 4,5e-6, RLVR 4,4e-6; hepsi eşiğin altında.
 >   - Maksimum: 2,9e-4, 3,4e-4, 3,6e-4. LME'ye giren konumlarda da ($word\_id \ge 2$) maksimum 1,3–3,6e-4.
 >   - Etki: surprisal'da ≤ 3,6e-4 nat.
@@ -607,7 +607,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 3. **Çift BOS.** Llama tokenizer'ı `add_special_tokens=True` iken kendi BOS'unu ekler. `raw` önek `[128000]` ile metin token'ları birleşince dizide yalnız bir BOS kalmalı.
 4. **Tülu ve Base tokenizasyonu; özel token kütlesi.**
    - Düz metin dört checkpoint'te aynı token kimliklerine bölünmeli.
-   - Tülu'nun 8 ek özel token'ına (kimlik 128256–128263) düşen toplam olasılık $< 10^{-5}$ olmalı.
+   - Tülu'nun 8 ek çıktı kimliğine (`<pad>` 128256 + 7 dolgu satırı 128257–128263; 11 Ara düzeltmesi: sohbet işareti değildir) düşen toplam olasılık $< 10^{-5}$ olmalı.
 5. **OneStop bellek yükü ve Wave 1 bütünlüğü.**
    - Gözlem sayısı GECO'nun birkaç katı olabilir. Julia işçisi 15 GB WSL'de bellek dışına çıkmamalı; çıkarsa önce thread düşürülür, alt örnekleme yapılmaz.
    - Mevcut `data/processed/*` ve `outputs/{inference,validation_logits,pilot,lme_cv,temperature}/*` dosyalarının SHA-256'sı değişmemeli.
@@ -788,7 +788,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 - [x] **Adım 4: Doğrula.**
   - 28 Parquet ve 4 `val_logits.npz` var; manifest SHA'ları ve satır sayıları geçerli.
   - Tülu kelime PPL'si aşama boyunca yalnız tanı amaçlı raporlanır; PPP hesaplanmaz.
-  - Tülu `val_logits.npz` üzerinde kimlik 128256–128263 olan özel token'ların toplam softmax kütlesi, token başına ortalama ve maksimum olarak $< 10^{-5}$.
+  - Tülu `val_logits.npz` üzerinde kimlik 128256–128263 olan ek çıktı kimliklerinin (`<pad>` + 7 dolgu satırı; 11 Ara düzeltmesi) toplam softmax kütlesi, token başına ortalama ve maksimum olarak $< 10^{-5}$.
   - `outputs/inference/` ve `outputs/validation_logits/` altındaki SHA-256'lar değişmedi.
   - **Sonuç (10 Ara):** 28 Parquet + 4 npz; manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi. Tülu kelime PPL'si ($2^{\bar s}$, tanı) Base→RLVR: Provo 21.7→29.4, GECO 7.5→15.6, MECO-EN 6.0→9.5, Natural Stories 11.0→16.6, OneStop 17.9→24.2. Özel token kütlesi token başına ortalama 4.1–4.5e-6 (< 1e-5); maksimum 2.9–3.6e-4 (LME'ye giren konumlarda da), F kararıyla (10 Ara) ölçüt ortalama üzerinden uygulandı, yeniden normalize edilmedi.
 
