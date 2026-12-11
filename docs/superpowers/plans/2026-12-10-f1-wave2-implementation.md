@@ -668,7 +668,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
     - `confirmatory`: kollar (a)–(c) → `confirmatory_test.csv`.
     - `discovery`: aile başına keşif korpusları → `discovery_estimate.csv` + `sequential_contrasts.csv`.
 
-- [ ] **Adım 1: Başarısız testleri yaz** (`tests/test_contrasts.py`).
+- [x] **Adım 1: Başarısız testleri yaz** (`tests/test_contrasts.py`).
   - `test_stage_contrast_weights_mean_dpo_rlvr_minus_sft`: 4 satırlık sentetik hücreler, ağırlıklar `{"dpo": .5, "rlvr": .5, "sft": -1}` → `d == 0.5*(a+b)-c` birebir.
   - `test_stage_contrast_aligns_on_common_row_uid_and_reports_dropped`: SFT'de 1 satır eksik → 3 satır kalır, `n_dropped_rows == 1`.
   - `test_random_effects_meta_homogeneous_tau2_zero`: eşit tahminler → `tau2 == 0`; tahmin sabit etkiye eşit.
@@ -676,14 +676,14 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
   - `test_holm_two_and_three`: (0.01, 0.04) → (0.02, 0.04); (0.01, 0.02, 0.03) → (0.03, 0.04, 0.04).
   - `test_tost_neutral_margin`: (−0.01, 0.02) ve margin 0.05 → True; (−0.06, 0.02) → False.
   - `test_load_cell_delta_matches_existing_summary` (`@pytest.mark.slow`): `outputs/lme_cv/runs/primary__geco__olmo2_7b__dpo__primary` için `delta_ll.mean()` ile `summary_primary.csv` `ppp` farkı `< 1e-9`.
-- [ ] **Adım 2: Testlerin başarısız olduğunu doğrula.** Komut: `<global_venv>/bin/pytest tests/test_contrasts.py -m ""`. Beklenen: `ImportError` / FAIL.
-- [ ] **Adım 3: Yapısal commit.** `_extract_valid_m1_m0_obs` taşınır; `pytest tests/test_lme_cv.py` yeşil kalır. Mesaj: `refactor(lme_cv): expose extract_valid_m1_m0_obs for reuse`.
-- [ ] **Adım 4: Uygula.** Bootstrap ve permütasyon mevcut `lme_cv` fonksiyonlarıyla yapılır. Holm, DL ve HK birkaç satırlık yerel uygulamalardır; yeni bağımlılık eklenmez.
-- [ ] **Adım 5: Kapıları çalıştır.** `pytest tests/test_contrasts.py -m ""`, `ruff check . scripts`, `mypy`, `mypy scripts` → hepsi yeşil.
+- [x] **Adım 2: Testlerin başarısız olduğunu doğrula.** Komut: `<global_venv>/bin/pytest tests/test_contrasts.py -m ""`. Beklenen: `ImportError` / FAIL.
+- [x] **Adım 3: Yapısal commit.** `_extract_valid_m1_m0_obs` taşınır; `pytest tests/test_lme_cv.py` yeşil kalır. Mesaj: `refactor(lme_cv): expose extract_valid_m1_m0_obs for reuse`.
+- [x] **Adım 4: Uygula.** Bootstrap ve permütasyon mevcut `lme_cv` fonksiyonlarıyla yapılır. Holm, DL ve HK birkaç satırlık yerel uygulamalardır; yeni bağımlılık eklenmez.
+- [x] **Adım 5: Kapıları çalıştır.** `pytest tests/test_contrasts.py -m ""`, `ruff check . scripts`, `mypy`, `mypy scripts` → hepsi yeşil.
 - [ ] **Adım 6: Keşif tahminini koştur** (sıcaklık koşusu bittikten sonra).
   - Komut: `nice -n 10 taskset -c 0-7 <global_venv>/bin/python scripts/run_contrasts.py --mode discovery --runs-root outputs/lme_cv/runs --out-dir outputs/contrasts`
   - Doğrula: GECO `dpo-sft` nokta tahmini `wave2-findings.md` §3 ile tutarlı (olmo2 ≈ −0.23, olmo3 ≈ −0.37 ×10⁻³).
-- [ ] **Adım 7: Davranışsal commit.** Mesaj: `feat(contrasts): add confirmatory test, meta-estimate and stage contrasts`.
+- [x] **Adım 7: Davranışsal commit.** Mesaj: `feat(contrasts): add confirmatory test, meta-estimate and stage contrasts`.
 
 ### Görev 13: Tülu 3 8B Checkpoint Kaydı ve Aile Başına BOS
 
