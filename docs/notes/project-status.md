@@ -385,7 +385,12 @@ Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi 
 
 ## 10. Açık Sorular
 
-1. H3: Kayıp kalibrasyon kaynaklı mı, yapısal mı?
+1. H3: Kayıp kalibrasyon kaynaklı mı, yapısal mı? **Sıfır-GPU sıra tanısı (11 Ara, betimleyici; `c791494`, `outputs/diagnostics/rank_diagnostics_summary.csv`; 1636 doğrulama konumu, Base'e karşı; sıra istatistikleri global sıcaklık ölçeklemesine değişmezdir, yani farklar yapı gereği sıcaklık-dışıdır; nedensellik sınanmadı):**
+   - Tam sözlük Spearman (ort.): OLMo-2 SFT 0,939 · DPO 0,919 · RLVR 0,917; OLMo-3 SFT 0,687 · DPO 0,640 · RLVR 0,656.
+   - Kendall (Base top-1000): OLMo-2 0,588 / 0,536 / 0,530; OLMo-3 0,431 / 0,403 / 0,402.
+   - Top-10 örtüşme: OLMo-2 0,756 / 0,701 / 0,695; OLMo-3 0,642 / 0,605 / 0,603. Top-1 değişen konum: OLMo-2 %25,4 / %31,9 / %31,9; OLMo-3 %36,0 / %39,6 / %40,3. Hedef token sırasındaki mutlak değişim: ortalama 157–188, medyan 0–1 (iki ailede benzer).
+   - Entropi tersilleri (Base $H(P)$): top-1 değişimi düşük-$H$'de %6–15, yüksek-$H$'de %42–64; top-10 örtüşme en düşük yüksek tersilde, en yüksek orta tersilde. OLMo-3'te tam sözlük Spearman tersiller arasında düşmüyor (~0,64–0,68).
+   - Okuma: OLMo-3'te yeniden sıralama OLMo-2'den belirgin büyük (sıcaklıkla giderilemeyen artık çerçevesiyle tutarlı); aile içinde SFT < DPO ≈ RLVR. Top-k yeniden sıralaması yüksek belirsizlikli bağlamlarda yoğunlaşıyor (bağlama-bağlı kalibrasyon alternatifini dışlamıyor). Sınırlar: yalnız 1636 konum; float16 logit eşitlikleri düşük-$H$ top-1 oranını şişirebilir; OLMo-3'te sıralamanın büyük kısmı zaten SFT'de, ama PPP kaybı SFT'de yok, bu yüzden sıra değişimi tek başına PPP kaybını açıklamıyor.
 2. Provo/OLMo-3'teki ters yön gerçek bir aile × korpus etkileşimi mi?
 3. `go_past` ayrışmasının (erken ve geç ölçüt) psikodilbilimsel anlamı ne?
 4. SPR null'ı modaliteye mi, metin türüne mi bağlı?
