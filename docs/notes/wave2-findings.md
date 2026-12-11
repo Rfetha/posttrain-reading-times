@@ -157,7 +157,7 @@ Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farklar�
 
 ## 4. Başlık: H3 — Sıcaklık Ölçekleme Kaybı Geri Alıyor mu?
 
-<!-- H3: outputs/temperature/ sonuçları geldiğinde doldurulacak: nested T* (Base_T* dahil), eşit-PPL (T_eq) karşılaştırmaları, toplamsal ayrıştırma (toplam kayıp = kalibrasyon + artık yapısal), h3_matrix_report.md ↔ yorum matrisi eşlemesi -->
+<!-- H3: outputs/temperature/ sonuçları geldiğinde doldurulacak: nested T* (Base_T* dahil), eşit-PPL (T_eq) karşılaştırmaları, toplamsal ayrıştırma (toplam kayıp = kalibrasyon + artık yapısal), h3_matrix_report.md ↔ yorum matrisi eşlemesi. Not: Recovery payda olarak Base($T{=}1$) kullanır (`temperature.py:607–621`); Base_$T^*$ karşılaştırması ve eşleştirilmiş test (`obs_loglik.arrow`) planlıdır. -->
 
 ### 4.1 Validasyon logitleri üzerinde sürekli kalibrasyon (kesin)
 Kaynak: `outputs/temperature/val_logits_calibration.csv` (~2.000 token'lık validasyon alt kümesi).
