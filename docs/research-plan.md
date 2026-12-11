@@ -686,3 +686,8 @@ Aşağıdaki kararlar bu bulgunun beş zayıf noktasını kapatmak için alınd�
 - **Eğer H3 kısmen veya tamamen reddedilirse** (sıralama yapısal olarak bozuluyorsa):
   - Bozulmanın hangi dilsel yapılarda (sıklık, bağımlılık mesafesi, garden-path) yoğunlaştığına bakılır.
   - Buna göre **F5 (kayıplı bellek kısıtlı RL)** ya da **yapısal sadakati koruyan (KL/distilasyon tabanlı) post-training**, ayrı ve yüksek etkili bir makale olarak konumlanır.
+- **Pilot tasarımı (kayıt, H3 sonrası karar).** DPO adımını yeniden koşma fikrinin birincil kaynak taraması: [notes/dpo-rerun-research.md](notes/dpo-rerun-research.md). CogSci 2027 kapsamı dışı; 1 Şubat sonrası / TACL hattı. Pilot H3 sonucunu bekler.
+  - Başlangıç noktası SFT checkpoint'i; DPO kaybına kayıp-koruyucu (entropi/KL) terim eklenir.
+  - Karşılaştırma: SFT / resmi DPO / kendi standart DPO yeniden koşumu / düzeltilmiş DPO.
+  - Başarı iki ayaklı: PPP kaybı azalmalı **ve** görev-benchmark kaybı olmamalı (değerlendirme koşumu bu repoda yok; aday AI2'nin olmes'i).
+  - Önce ~1B ölçeğinde pilot; Modal yalnız F'nin açık maliyet onayıyla.
