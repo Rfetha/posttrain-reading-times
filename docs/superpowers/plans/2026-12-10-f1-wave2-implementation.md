@@ -1,12 +1,11 @@
 # F1 Wave 2 (Faz 3 + Faz 4: WP3.1–WP4.4) Uygulama Planı
 
-> ## ⏸ Park / devam promptu (10 Aralık 2026, akşam)
+> ## ⏸ Park / devam promptu (11 Aralık 2026, akşam)
 >
 > **Durum.**
-> - İş, F'nin isteğiyle park edildi. Arka plan süreçleri (sıcaklık koşusu, RAM bekçisi) elle durduruldu; çalışan süreç yok.
-> - Son kod/doküman commit'i bu notun commit'i; `git status` temiz.
-> - SDD ledger'ı: `.superpowers/sdd/2026-12-10-f1-wave2-implementation/progress.md` (otoritatif; silinmedi).
-> - Plan, notlar ve `research-plan.md` aşağıdaki duruma göre güncel.
+> - Dal `feat/wave2-faz3-4`; H3 sıcaklık koşusu sürüyor olabilir (süreç durumunu `ps` ile doğrula, öldürme).
+> - SDD ledger'ı: `.superpowers/sdd/2026-12-10-f1-wave2-implementation/progress.md` (otoritatif).
+> - 11 Ara'da biten: yan işler (T_eq kök kenar durumu `bbe1e71`, Julia cache anahtarı `6fcf4fa`, stil `90fef0b`); keşif $\theta_{33}$ = 1.03e-4 nat/gözlem (`outputs/contrasts/discovery_theta33.json`, Kilit 1'e `eeedf9e`); tam softmax kararı; ertelenen minor bulgular `project-status` §9'da (`0ee1eb7`); Görev 12 kutuları (`5148857`).
 >
 > **Biten görevler:**
 >
@@ -20,13 +19,11 @@
 > | 15 Modal çıkarımı | ✅ | 28 Parquet + 4 `val_logits.npz` (`outputs/replication/`); manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi |
 > | 18 Keşifsel ekler | ✅ | `outputs/extras/` (4 CSV); GECO oranı 0.48/0.59; meta-tahmin $k=3$ anlamsız |
 >
-> **Yarıda kalan: sıcaklık koşusu (Görev 10 Adım 3'ün girdisi).**
-> - 42 run dizini var. Son dizin `nested_t1__olmo3_7b__base__geco`; beş dosyası da mevcut. Durdurma Julia işi sırasında olmuş olabilir; ilk dakikada logdan dizinin atlanıp atlanmadığını doğrula. Yarım görünürse yalnız o dizini sil.
-> - Kalan iş: OLMo-3'ün geri kalan hücreleri, T_eq / eşit-PPL takımı ve `h3_matrix_report.md`. Tahmini süre ~4–5 saat.
-> - Komut (`--force` verme):
->   `OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 nice -n 10 taskset -c 0-7 ~/code/global_venv/bin/python scripts/run_temperature.py --julia-bin ~/.juliaup/bin/julia >> .superpowers/sdd/2026-12-10-f1-wave2-implementation/logs/temperature.log 2>&1; echo "temperature exit=$?"`
-> - Yanında RAM bekçisini de başlat: MemAvailable < 800 MB olursa `run_temperature.py` ve `fit_lme.jl` süreçlerini durdursun.
-> - Sıcaklık koşusu sürerken yalnız hafif işler yapılır; ağır CPU işleri sırayla koşar.
+> **Sıcaklık koşusu (Görev 10 Adım 3 girdisi), 11 Ara akşam.**
+> - Nested $T^*$ hücreleri: OLMo-2 (4 korpus) ve OLMo-3 Provo/GECO/MECO-EN tamam; OLMo-3 × Natural Stories (4 aşama) hesaplanıyor.
+> - $T_{\text{eq}}$ / eşit-PPL takımı 8 (aile, korpus) çiftinde tamam. Birleştirme ve `h3_matrix_report.md` bekliyor.
+> - Birçok hücrede $T^*$ ızgara üst sınırı 2.5'te (`needs_tail_scan=True`); Modal kuyruk taraması bekleyen karardır (F, maliyet).
+> - Yeniden başlatma gerekirse komut (`--force` verme) ve RAM bekçisi için `.superpowers/sdd/.../logs/temperature.log` ve ledger'a bak; ağır CPU işleri sırayla koşar.
 >
 > **Açık karar ve notlar.**
 > - **Özel token ölçütü.** Ölçülen 8 çıktı kimliği: `<pad>` (128256) + 7 dolgu satırı (128257–128263, `pad_to_multiple_of=8`) (11 Ara düzeltmesi: sohbet işareti değildir). F'nin kararıyla (10 Ara) eşik, token başına **ortalama** < 1e-5 olarak uygulanır.
@@ -38,14 +35,11 @@
 > - **Ertelenen minor bulgular.** Ledger'daki "minor (deferred)" satırları; final review'da ele alınır.
 >
 > **Devam sırası.**
-> 1. Sıcaklık koşusunu ve RAM bekçisini yeniden başlat. Logda `temperature exit=0` görünene kadar yalnız hafif iş yap.
-> 2. Görev 10 Adım 3: dört dosyayı ve `needs_tail_scan` değerini doğrula. `True` ise DUR ve F'ye sor; kuyruk taraması GPU işidir.
-> 3. Dokümanları H3 sonucuyla güncelle: `wave2-findings` §4, `project-status` §1 H3 satırı ve §3 durum bölümü, `research-plan` durum satırları.
-> 4. Görev 12 Adım 6: keşif tahminini ve $\theta_{33}$'ü hesapla (`run_contrasts.py --mode discovery`). Sonucu Kilit 1'e tarihli ek satır olarak yaz.
-> 5. Görev 16: Kilit 2. Metni F'ye göster, onay al, tarihli ayrı commit yap.
-> 6. Görev 17: replikasyon LME/CV (28 hücre, `n_failed_folds == 0`) ve doğrulayıcı test. Sonucu kilitli ölçütle ve 2×2 matrisle tek cümlede yaz. OneStop'ta Julia belleğini izle.
-> 7. Görev 19: kapılar (`pytest`, `pytest -m julia`, `ruff`, `mypy`, `mypy scripts`), çift kör grep, notlar, brifing. Ardından final whole-branch review.
-> 8. PR/merge kararını F'ye sor. Yan işleri de sor: Julia cache anahtarı, T_eq kök kenar durumu.
+> 1. Sıcaklık koşusunu bitir (log: `temperature exit=0`) → birleştir → H3 matris raporu.
+> 2. `needs_tail_scan` için kuyruk taraması kararını F'ye sor (GPU maliyeti); sonra H3'ü dokümanlara yaz (`wave2-findings` §4, `project-status` §1/§3/§5, `research-plan` durum satırları).
+> 3. Görev 16: Kilit 2; metni F'ye göster, onay al, tarihli ayrı commit.
+> 4. Görev 17: replikasyon LME/CV (28 hücre, `n_failed_folds == 0`) ve Tülu sıcaklık replikasyonu; sonra kontrastlar.
+> 5. Görev 19: kapılar, çift kör grep, notlar, final whole-branch review; `main`'e PR (merge kararı F'nin).
 >
 > **Değişmeyen kurallar.**
 > - Çift kör: yazar, kullanıcı adı ve `/home/` hiçbir dosyada yer almaz.
