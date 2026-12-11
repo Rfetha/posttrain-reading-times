@@ -323,6 +323,52 @@ Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız r
 - **CogSci kuralları.** Resmî Submissions/FAQ sayfalarından doğrulandı (bkz. [research-plan.md](../research-plan.md) §7.2): ekler 6 sayfaya dahil, AI beyanı ayrı bölümde ve sayfa dışı, PCS hesabı son tarihten 2 hafta önce.
 - **CMCL 2027.** Çağrı henüz ilan edilmedi; resmî site 10 Aralık 2026 itibarıyla yalnız 2026 bilgisini gösteriyor. Ocak 2027'de yeniden kontrol edilecek.
 
+### Ertelenen minor bulgular (Wave 2 SDD)
+
+Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi açıktır (Görev 4'ün iki maddesi dahil); sonuçları etkilemez, kapanış öncesi toplu değerlendirilir.
+
+| Görev | dosya:satır | Bulgu | Durum |
+|---|---|---|---|
+| 1 | `julia_env/Manifest.toml:3,506,867` | `julia_version = "1.13.4"` ve 1.13.0 stdlib'leri sabitli, oysa `Project.toml` `julia = "1.11"` diyor; son incelemede izlenmeye devam mı, `.gitignore` mı karar verilecek. | ertelendi |
+| 2 | `lme_cv.py:257-272` | `_resolve_word_lexical_features` birleştirme/sıralamadan önce `rt_lex`'i tekilleştirebilir. | ertelendi |
+| 2 | `lme_cv.py:608-611` | Birleştirme anahtarı simetrik nullable `"Int32"`'ye çevrilmeli. | ertelendi |
+| 2 | `test_lme_cv.py:1182-1188` | `target_type="skipped"` altında yüksek-RT satırının korunduğu doğrulanmalı. | ertelendi |
+| 3 | `lme_cv.py:1` | Modül docstring'i Bölüm 2/3 fonksiyonlarını da kapsamalı. | ertelendi |
+| 3 | `lme_cv.py:793` | `_WIN_USER_PATH_RE`'ye `re.IGNORECASE` eklenmeli. | ertelendi |
+| 4 | `lme_cv.py:1297-1298` | `_frame_to_arrow_bytes` nullable pandas tamsayısındaki `pd.NA`'yı işlemeli. | ertelendi |
+| 4 | `test_julia_integration.py:119-123` | `M1_rs` için `subject_id_z_surp_sd` / `aggregate_comparison` de doğrulanmalı. | ertelendi |
+| 5 | `scripts/run_lme_cv.py:738-742` | `--corpora` değerleri tekilleştirilmeli. | ertelendi |
+| 5 | `scripts/run_lme_cv.py:434-571` | Kat geçerliliği süzgeci ortak yardımcıya çıkarılmalı. | ertelendi |
+| 5 | `scripts/run_lme_cv.py:808` | `primary_cells` yalnız `provo` `{base, rlvr}` için önbelleğe alınmalı (GECO'da bellek tasarrufu). | ertelendi |
+| 6 | `modal_runner.py:501-507` | `run_modal_tail_scan`'de `normalized_grid` sonlu/pozitif ve yinelenen hedefler doğrulanmalı. | ertelendi |
+| 6 | `test_colab_runner.py:1568-1771` | Kenar durumlar eklenmeli: `targets=[]`, `force=True`, geçersiz `side`, eksik `t_grid`. | ertelendi |
+| 7 | `temperature.py:804-824` | `mean_nll_bits`, `mean_nll_bits_batch`'e devredilmeli. | ertelendi |
+| 7 | `temperature.py:1074-1075` | `build_val_logits_calibration_rows`'ta `.npz` iki kez yükleniyor. | ertelendi |
+| 7 | `temperature.py:1198-1203,670-675` | Yinelenen `row_uid` ve boş `tstar_by_fold` için koruma eklenmeli. | ertelendi |
+| 8 | `scripts/run_temperature.py:402` | Özel `temp_mod._extract_available_temps` çağrılıyor. | ertelendi |
+| 8 | `scripts/run_temperature.py:73-82` | `_write_text_atomic` kopyası. | ertelendi |
+| 8 | `scripts/run_temperature.py:487-508` | `base` yalnız `teq_*_base` için hedeflense bile iç içe CV yeniden koşuyor. | ertelendi |
+| 9 | `linguistics.py:803-824` | Tam önek sayfa eşleşmesinde `best_prefix_score = 1.0` atanmalı. | ertelendi |
+| 9 | `linguistics.py:674-699` | `.conllu` yedek yolu tek yazım uyuşmazlığında takılıyor. | ertelendi |
+| 9 | `prepare_linguistics.py:263-348` | Alt küme `--corpora` koşusu tam özet/manifest'in üzerine yazıyor (Görev 10 dört korpusu tek çağrıda koşmalı). | ertelendi |
+| 9 | `prepare_linguistics.py` (satır belirtilmemiş) | Yinelenen `_write_text_atomic`. | ertelendi |
+| 12 | `contrasts.py` (satır belirtilmemiş) | `sft_tost` korpus başına birleştirilmiş dize. | ertelendi |
+| 12 | `contrasts.py` (satır belirtilmemiş) | `_pm_tau2` ikiye katlama döngüsünde `max_iter` yok. | ertelendi |
+| 12 | `contrasts.py` (satır belirtilmemiş) | `arm_outcome` içinde `est == 0` kenar durumu. | ertelendi |
+| 12 | `contrasts.py` (satır belirtilmemiş) | `base_ppp` None iken `contrast_stats` `rel_to_base` NaN dönüyor. | ertelendi |
+| 12 | `contrasts.py` (satır belirtilmemiş) | `discovery_estimate` CSV'sinde NaN boşlukları. | ertelendi |
+| 13 | `diagnostics` | `family_styles` içinde `tulu3_8b` yok (yedek stil kullanılıyor). | ertelendi |
+| 13 | `families_from_cli` | `type: ignore`. | ertelendi |
+| 13 | test dosyası | Fazladan boş satırlar. | ertelendi |
+| 14 | `run_temperature` | Yardım metni. | ertelendi |
+| 14 | `prepare_corpora` / `prepare_linguistics` | Korpus demetlerinde `onestop` yok (gerekmiyor: OneStop `prepare_replication_corpus` ile kuruluyor). | ertelendi |
+| 14 | LME fixture | Yalnız-fixture kırmızı faz atlandı. | ertelendi |
+| 18 | fixture `provo` | Eşik kenarında boşluk (0,468e-3). | ertelendi |
+| 18 | `MIN_GAP` yorumu | Gerekçe yorumunun ifadesi gevşek (0,5 ile 0,55e-3). | ertelendi |
+| B | test | Gerçek `_worker_sha256` bağlantısı için test yok (bayt düzenleme / `<missing>` işareti). | ertelendi |
+| B | uyarı sırası | Eski-biçim uyarısı obs/results SHA denetimlerinden önce tetikleniyor. | ertelendi |
+| B | `julia_env/fit_lme.jl` | Yol türetimi kopyalanmış. | ertelendi |
+
 ---
 
 ## 10. Açık Sorular
