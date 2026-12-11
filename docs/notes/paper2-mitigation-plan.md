@@ -72,6 +72,7 @@ Tahmini süre ve Modal maliyeti F'ye ayrıca raporlanır. **F'nin onayı olmadan
 - Bütçe bandı: tek GPU (1×A100 / 1×H100). A100 yavaşlama çarpanı kaynaksız varsayımdır (dpo-rerun-research.md Açık soru 8); 1B'de 100 adımlık ölçümle kalibre edilebilir.
 - Yeniden üretimde open-instruct commit'i sabitlenmeli (dpo-rerun-research.md Açık soru 6); bayrak adları sürüme göre değişiyor.
 - Doğrulanacaklar: §6 ve §7'deki tüm atıflar; 9 ay kilit kuralı (§4); olmes kurulumu ve non-inferiority marjı (henüz tanımlı değil).
+- İki ucuz ön kontrolün (1B GECO PPP; 7B/8B merging + PPP + olmes) süre/maliyet tablosu F'ye henüz sunulmadı.
 
 ## 10. Veri (11 Aralık 2026 sohbeti; veri adları dpo-rerun-research.md'den, oradaki doğrulanmamış işaretler geçerli)
 
@@ -106,4 +107,4 @@ Dört ayrı veri katmanı var.
 Makale 1 (F1, CogSci 2027) sorunu ve mekanizmasını gösterir; Makale 2 onu düzeltir. **H3 sonucu Makale 2'nin kayıp seçimini belirler:**
 - kayıp kalibrasyon kaynaklıysa (global sıcaklık kapatıyorsa; OLMo-2 GECO'da öyle görünüyor) → entropi/sıcaklık tabanlı müdahale (entropi tabanı, Cal-DPO);
 - yapısal kayma ise (sıcaklıkla giderilemeyen artık; OLMo-3 GECO'da öyle görünüyor) → dağılım/sıra koruyucu müdahale (f-DPO ileri-KL/JS, RPO/DPO+NLL, merging).
-Bu ayrım $\Delta_{\text{matched}}$ eşleştirilmiş testi ve token-düzeyi sıra tanısı sonuçlanınca kesinleşir; iki ailenin farklı sonuç vermesi Makale 2 için "tek reçete yetmez" iddiasına da dönüşebilir (açık hipotez).
+Bu ayrım $\Delta_{\text{matched}}$ eşleştirilmiş testi ve token-düzeyi sıra tanısı sonuçlanınca kesinleşir; iki ailenin farklı sonuç vermesi Makale 2 için "tek reçete yetmez" iddiasına da dönüşebilir (açık hipotez). Ön sonuç (12 Ara, kuyruk öncesi): OLMo-3 GECO DPO/RLVR'de Δ_matched ≈ −0,60×10⁻³ nat/gözlem, p = 0,0002 (sıcaklık ızgara içinde; kesin) → OLMo-3 için yapısal/sıra koruyucu müdahale yönü güçlenir; OLMo-2 GECO ≈ 0 (sınırda, kuyruk sonrası kesinleşecek).
