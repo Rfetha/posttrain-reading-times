@@ -897,6 +897,8 @@ def _solve_two_arms(
     f_lo_b = _diff(lo_b)
     f_hi_b = _diff(hi_b)
 
+    left_lo, f_left_lo = lo_b, f_lo_b
+    right_hi, f_right_hi = hi_b, f_hi_b
     if strict_unit_split:
         f_one = _diff(1.00)
         if abs(f_one) <= 1e-12 and abs(t_pivot - 1.00) <= 1e-4:
@@ -905,13 +907,15 @@ def _solve_two_arms(
             left_hi, f_left_hi = 1.00, f_one
             right_lo, f_right_lo = 1.00, f_one
         elif t_pivot < 1.00 and _diff(t_pivot) < 0.0:
-            left_hi = t_pivot
-            f_left_hi = _diff(t_pivot)
+            # Both roots lie below 1.00: report the one nearest 1.00 (bracket pivot..1.00).
+            left_lo, f_left_lo = t_pivot, _diff(t_pivot)
+            left_hi, f_left_hi = 1.00, f_one
             right_lo, f_right_lo = 1.00, f_one
         elif t_pivot > 1.00 and _diff(t_pivot) < 0.0:
+            # Both roots lie above 1.00: report the one nearest 1.00 (bracket 1.00..pivot).
             left_hi, f_left_hi = 1.00, f_one
-            right_lo = t_pivot
-            f_right_lo = _diff(t_pivot)
+            right_lo, f_right_lo = 1.00, f_one
+            right_hi, f_right_hi = t_pivot, _diff(t_pivot)
         else:
             return float("nan"), float("nan"), True, True
     else:
@@ -919,8 +923,8 @@ def _solve_two_arms(
         left_hi, f_left_hi = t_pivot, f_piv
         right_lo, f_right_lo = t_pivot, f_piv
 
-    t_low, oob_low = _solve_root_in_bracket(_diff, lo_b, left_hi, f_lo_b, f_left_hi)
-    t_high, oob_high = _solve_root_in_bracket(_diff, right_lo, hi_b, f_right_lo, f_hi_b)
+    t_low, oob_low = _solve_root_in_bracket(_diff, left_lo, left_hi, f_left_lo, f_left_hi)
+    t_high, oob_high = _solve_root_in_bracket(_diff, right_lo, right_hi, f_right_lo, f_right_hi)
     return t_low, t_high, oob_low, oob_high
 
 

@@ -1260,3 +1260,53 @@ def test_run_temperature_cli_no_targets_skips_tail_scan(
     nested_df = pd.read_csv(outputs_dir / "temperature" / "nested_tstar_results.csv")
     assert not (nested_df["needs_tail_scan"].astype(bool)).any()
     assert not (nested_df["used_tail_scan"].astype(bool)).any()
+
+
+class _ParabolaEvaluator:
+    """Fake PPL curve ``10 + 100 (t - t_min)^2`` with analytic roots ``t_min +/- sqrt((p-10)/100)``."""
+
+    def __init__(self, t_min: float) -> None:
+        self.t_min = t_min
+
+    def ppl(self, t_val: float) -> float:
+        return 10.0 + 100.0 * (t_val - self.t_min) ** 2
+
+
+def _solve_parabola(t_min: float, target: float) -> tuple[float, float, bool, bool]:
+    from posttrain_rt.temperature import _solve_two_arms
+
+    return _solve_two_arms(
+        _ParabolaEvaluator(t_min),  # type: ignore[arg-type]
+        target,
+        t_min,
+        strict_unit_split=True,
+    )
+
+
+def test_solve_two_arms_pivot_below_one_same_side_returns_root_nearest_one() -> None:
+    t_low, t_high, oob_low, oob_high = _solve_parabola(0.6, 20.0)
+    assert t_low == pytest.approx(0.6 + math.sqrt(0.1), abs=1e-5)
+    assert oob_low is False
+    assert math.isnan(t_high)
+    assert oob_high is True
+
+
+def test_solve_two_arms_pivot_above_one_same_side_returns_root_nearest_one() -> None:
+    t_low, t_high, oob_low, oob_high = _solve_parabola(1.6, 20.0)
+    assert math.isnan(t_low)
+    assert oob_low is True
+    assert t_high == pytest.approx(1.6 - math.sqrt(0.1), abs=1e-5)
+    assert oob_high is False
+
+
+def test_solve_two_arms_two_sided_case_unchanged() -> None:
+    t_low, t_high, oob_low, oob_high = _solve_parabola(1.2, 20.0)
+    assert t_low == pytest.approx(1.2 - math.sqrt(0.1), abs=1e-5)
+    assert t_high == pytest.approx(1.2 + math.sqrt(0.1), abs=1e-5)
+    assert (oob_low, oob_high) == (False, False)
+
+
+def test_solve_two_arms_target_below_minimum_is_unreachable() -> None:
+    t_low, t_high, oob_low, oob_high = _solve_parabola(0.6, 5.0)
+    assert math.isnan(t_low) and math.isnan(t_high)
+    assert (oob_low, oob_high) == (True, True)
