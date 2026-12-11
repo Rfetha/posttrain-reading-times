@@ -159,6 +159,11 @@ Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farklar�
 
 <!-- H3: outputs/temperature/ sonuçları geldiğinde doldurulacak: nested T* (Base_T* dahil), eşit-PPL (T_eq) karşılaştırmaları, toplamsal ayrıştırma (toplam kayıp = kalibrasyon + artık yapısal), h3_matrix_report.md ↔ yorum matrisi eşlemesi. Karar (11 Ara 2026, F): birincil H3 ölçütü Δ_matched = PPP(Aşama, T*_Aşama) − PPP(Base, T*_Base) ve Recovery_matched (tanım F onayı bekliyor); eski Recovery (payda Base T=1, `temperature.py:607–621`) yalnız teknik ek / kod yorumunda eski ölçüt. Δ_matched için eşleştirilmiş permütasyon/bootstrap testi `obs_loglik.arrow`'dan (sıfır GPU) eklenecek. Sınırdaki 25 hücre sabit üst sınırlı kuyruk taramasından sonra raporlanır. OLMo-3 için token düzeyi sıra tanısı sonucu da buraya eklenecek. -->
 
+**Ön sonuç (12 Ara, kuyruk taraması öncesi; H3 birleştirmesi sürüyor).** $\Delta_{\text{matched}}$ eşleştirilmiş testi (küme bootstrap %95 GA, B=2000; işaret çevirme permütasyon $p$, B=5000, tohum 42; satırlar `row_uid` ile eşleşir; hücre başına 305.495 gözlem, 0 düşen) kuyruk öncesi tabloyla koşuldu. Birimler ×10⁻³ nat/gözlem.
+- **OLMo-3 GECO (nihai):** SFT −0,247 (GA −0,451…−0,025; $p$ = 0,024); DPO −0,601 (−0,837…−0,358; $p$ = 0,0002); RLVR −0,596 (−0,829…−0,352; $p$ = 0,0002). $T^*$ bu hücrelerde ızgara içinde olduğundan (1,9–2,1) kuyruk taraması sonucu değiştirmez: global sıcaklık ölçeklemesi OLMo-3 GECO kaybını kapatmıyor; sıcaklıkla giderilemeyen artık istatistiksel olarak destekleniyor. Betimleyici sıra tanısı (`c791494`; project-status §10 madde 1) bununla tutarlı ama nedensel değil.
+- **OLMo-2 GECO (geçici):** DPO −0,005 ($p$ = 0,96) ve RLVR −0,003 ($p$ = 0,98) ≈ 0; ancak $T^*$ üst sınırda (alt sınır), kuyruk sonrası değişebilir. SFT +0,185 ($p$ = 0,025): eşleştirilmiş $T^*$'de Aşama, Base'in üstünde.
+- Diğer hücreler kuyruk öncesi çoğunlukla anlamlı değil ve çoğu alt sınır; hüküm kuyruk sonrası nested $T^*$ (şu an 6/25 hücre, park) bitince verilir. $\text{Recovery}_{\text{matched}}$ tanımı F onayı bekliyor.
+
 ### 4.1 Validasyon logitleri üzerinde sürekli kalibrasyon (kesin)
 Kaynak: `outputs/temperature/val_logits_calibration.csv` (~2.000 token'lık validasyon alt kümesi).
 
