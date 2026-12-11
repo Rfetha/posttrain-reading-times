@@ -1,11 +1,10 @@
 # F1 Wave 2 (Faz 3 + Faz 4: WP3.1–WP4.4) Uygulama Planı
 
-> ## ⏸ Park / devam promptu (11 Aralık 2026, akşam)
+> ## ⏸ Park / devam promptu (12 Aralık 2026, ~00:10; PC kapatıldı)
 >
 > **Durum.**
-> - Dal `feat/wave2-faz3-4`; H3 sıcaklık koşusu sürüyor olabilir (süreç durumunu `ps` ile doğrula, öldürme).
-> - SDD ledger'ı: `.superpowers/sdd/2026-12-10-f1-wave2-implementation/progress.md` (otoritatif).
-> - 11 Ara'da biten: yan işler (T_eq kök kenar durumu `bbe1e71`, Julia cache anahtarı `6fcf4fa`, stil `90fef0b`); keşif $\theta_{33}$ = 1.03e-4 nat/gözlem (`outputs/contrasts/discovery_theta33.json`, Kilit 1'e `eeedf9e`); tam softmax kararı; ertelenen minor bulgular `project-status` §9'da (`0ee1eb7`); Görev 12 kutuları (`5148857`).
+> - Dal `feat/wave2-faz3-4`. Otoritatif devam kaynağı: git-dışı iş günlüğü `.superpowers/is-gunlugu.md` ("İLK DEVAM ADIMI" bölümü) ve teknik ledger `.superpowers/sdd/2026-12-10-f1-wave2-implementation/progress.md`.
+> - 11 Ara'da biten: yan işler (T_eq kök kenar durumu `bbe1e71`, Julia cache anahtarı `6fcf4fa`, stil `90fef0b`); keşif $\theta_{33}$ = 1.0297e-4 nat/gözlem (`outputs/contrasts/discovery_theta33.json`, Kilit 1'e `eeedf9e`); tam softmax kararı; ertelenen minor bulgular `project-status` §9'da (`0ee1eb7`); Görev 12 kutuları (`5148857`).
 >
 > **Biten görevler:**
 >
@@ -13,17 +12,17 @@
 > |---|---|---|
 > | 10 Adım 1, 2, 4 | ✅ | önceki oturum |
 > | 11 Kilit 1 | ✅ | `a7fce07`; Açıklama notu 1 (OneStop makale anahtarı, 123 dışlanan okuma) `53059e0` |
-> | 12 (Adım 6 hariç) | ✅ | `contrasts.py`: Paule–Mandel + HK ($q^*$), üç sonuç (*small telescopes*), mutlak TOST Δ = 0.13e-3 |
+> | 12 | ✅ | `contrasts.py`: Paule–Mandel + HK ($q^*$), üç sonuç (*small telescopes*), mutlak TOST Δ = 0.13e-3; Adım 6: $\theta_{33}$ = 1.0297e-4 |
 > | 13 Tülu 3 kaydı | ✅ | BOS 128000, tek-BOS testi, Colab/Modal işçi CLI'si |
 > | 14 OneStop | ✅ | 180 okur, 30 makale (`b<batch>a<article_id>`), 324 metin, 396.343 `first_pass` gözlemi |
 > | 15 Modal çıkarımı | ✅ | 28 Parquet + 4 `val_logits.npz` (`outputs/replication/`); manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi |
 > | 18 Keşifsel ekler | ✅ | `outputs/extras/` (4 CSV); GECO oranı 0.48/0.59; meta-tahmin $k=3$ anlamsız |
 >
-> **Sıcaklık koşusu (Görev 10 Adım 3 girdisi), 11 Ara akşam.**
-> - Nested $T^*$ hücreleri: OLMo-2 (4 korpus) ve OLMo-3 Provo/GECO/MECO-EN tamam; OLMo-3 × Natural Stories (4 aşama) hesaplanıyor.
-> - $T_{\text{eq}}$ / eşit-PPL takımı 8 (aile, korpus) çiftinde tamam. Birleştirme ve `h3_matrix_report.md` bekliyor.
-> - Birçok hücrede $T^*$ ızgara üst sınırı 2.5'te (`needs_tail_scan=True`); Modal kuyruk taraması bekleyen karardır (F, maliyet).
-> - Yeniden başlatma gerekirse komut (`--force` verme) ve RAM bekçisi için `.superpowers/sdd/.../logs/temperature.log` ve ledger'a bak; ağır CPU işleri sırayla koşar.
+> **Görev 10 Adım 3 durumu (12 Ara).**
+> - Modal kuyruk taraması bitti: 25 hücre, $T$ 2.6–4.0, ~$0.5.
+> - Birleştirilmiş ızgarada nested $T^*$ yeniden hesabı 6/25 hücrede park edildi. Sürücü: `.superpowers/sdd/2026-12-10-f1-wave2-implementation/scripts/tail_nested.py`; çıktılar `outputs/temperature_parts/tailscan_rows/`; günlükler `.superpowers/sdd/2026-12-10-f1-wave2-implementation/logs/tailnested_*.log`.
+> - Sonra: yeniden birleştir (aynı `scripts/` klasöründeki `assemble_temperature.py`) ve `scripts/run_matched_delta.py` çalıştır (`53a2d22`, `324457e`).
+> - Natural Stories Julia fazları çakıştırılmaz (~6,4 GB tepe); WSL 24 GB.
 >
 > **Açık karar ve notlar.**
 > - **Özel token ölçütü.** Ölçülen 8 çıktı kimliği: `<pad>` (128256) + 7 dolgu satırı (128257–128263, `pad_to_multiple_of=8`) (11 Ara düzeltmesi: sohbet işareti değildir). F'nin kararıyla (10 Ara) eşik, token başına **ortalama** < 1e-5 olarak uygulanır.
@@ -514,6 +513,8 @@ Doğrula: `outputs/lme_cv/summary_primary.csv` (32 satır: 8 checkpoint × 4 kor
 `outputs/temperature/nested_tstar_results.csv` ve `val_logits_calibration.csv` dosyalarını kontrol et; `needs_tail_scan == True` olan hedef varsa Modal üzerinde `<global_venv>/bin/python scripts/run_temperature.py --run-tail-scan` çalıştır.
 Doğrula: `outputs/temperature/teq_equal_ppl_results.csv` ve `outputs/temperature/h3_matrix_report.md` eksiksiz üretildi.
 
+Not: H3 birincil ölçütü artık $\Delta_{\text{matched}}$ (F kararı, 11 Ara; bkz. research-plan §1.5); eşleştirilmiş test mevcut (`53a2d22`, `324457e`).
+
 - [x] **Adım 4: WP4.4 CMCL 2027 kontrolü yap ve `docs/research-plan.md` dosyasını güncelle**
 
 CMCL 2027 OpenReview / COLING 2027 çalıştay takvimini ve formatını doğrula; `docs/research-plan.md` Bölüm 4, 6.2 ve 7.1–7.2'yi güncelleyip tamamlanan Wave 2 maddelerini işaretle.
@@ -674,7 +675,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 - [x] **Adım 3: Yapısal commit.** `_extract_valid_m1_m0_obs` taşınır; `pytest tests/test_lme_cv.py` yeşil kalır. Mesaj: `refactor(lme_cv): expose extract_valid_m1_m0_obs for reuse`.
 - [x] **Adım 4: Uygula.** Bootstrap ve permütasyon mevcut `lme_cv` fonksiyonlarıyla yapılır. Holm, DL ve HK birkaç satırlık yerel uygulamalardır; yeni bağımlılık eklenmez.
 - [x] **Adım 5: Kapıları çalıştır.** `pytest tests/test_contrasts.py -m ""`, `ruff check . scripts`, `mypy`, `mypy scripts` → hepsi yeşil.
-- [ ] **Adım 6: Keşif tahminini koştur** (sıcaklık koşusu bittikten sonra).
+- [x] **Adım 6: Keşif tahminini koştur** (sıcaklık koşusu bittikten sonra).
   - Komut: `nice -n 10 taskset -c 0-7 <global_venv>/bin/python scripts/run_contrasts.py --mode discovery --runs-root outputs/lme_cv/runs --out-dir outputs/contrasts`
   - Doğrula: GECO `dpo-sft` nokta tahmini `wave2-findings.md` §3 ile tutarlı (olmo2 ≈ −0.23, olmo3 ≈ −0.37 ×10⁻³).
 - [x] **Adım 7: Davranışsal commit.** Mesaj: `feat(contrasts): add confirmatory test, meta-estimate and stage contrasts`.
