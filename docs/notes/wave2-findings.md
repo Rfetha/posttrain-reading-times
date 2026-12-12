@@ -138,7 +138,7 @@ Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farklar�
 
 ### 3.2 Aileler arası karşılaştırma
 - **Kaymanın büyüklüğü PPP kaybını belirlemiyor.**
-  - Wave 1'de OLMo-3'ün SFT adımı, doğal metin surprisal'ını OLMo-2'nin SFT adımının 2–3 katı artırmıştı. Buna rağmen OLMo-3 SFT, PPP açısından nötr.
+  - Wave 1'de OLMo-3'ün SFT adımı, doğal metin surprisal'ını OLMo-2'nin SFT adımının 2–3 katı artırmıştı. Buna rağmen OLMo-3 SFT'de PPP açısından saptanabilir kayıp yok.
   - Yani en büyük surprisal kayması PPP kaybı üretmiyor; PPP kaybı DPO ile başlıyor.
   - Wave 1'de önerilen "dağılım kaymasının şiddeti PPP kaybını belirler" açıklaması bu veride desteklenmiyor.
   - Belirleyici olanın kaymanın **büyüklüğü değil türü**, yani göreli surprisal profilini bozup bozmadığı olduğu düşünülüyor (bkz. §1.3).
@@ -378,7 +378,7 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
   - Kısmi sonuçlar önceden tanımlı 2×2 karar matrisiyle yorumlanır.
   - Tasarım bir genelleme replikasyonudur. Veri sabittir, durdurma kuralı yoktur, tüm kollar raporlanır.
   - Bu nottaki keşif verisi doğrulayıcı teste katılmaz; aynı kontrast "keşif tahmini" olarak raporlanır ve $\theta_{33}$ bu tahminden hesaplanır. 24 hücre testi keşifsel olarak BH-FDR ile raporlanacak.
-- **Sohbet şablonu itirazı.** Post-trained modeller düz metinle (`raw`) sorgulanıyor; "biçim kayması" itirazına verinin kendisi cevap veriyor: SFT de sohbet şablonuyla eğitildi ama PPP'si nötr; kayıp SFT → DPO/RLVR'de başlıyor.
+- **Sohbet şablonu itirazı.** Post-trained modeller düz metinle (`raw`) sorgulanıyor; "biçim kayması" itirazına verinin kendisi cevap veriyor: SFT de sohbet şablonuyla eğitildi ama PPP'sinde saptanabilir kayıp yok; kayıp SFT → DPO/RLVR'de başlıyor.
 - **Uygulama notu.** Birincil test Wave 2'nin kayıtlı gözlem log-olabilirliklerinden (`outputs/lme_cv/runs/*/obs_loglik.arrow`) hesaplanır; yeni LME fit'i gerekmez (Görev 12). Replikasyon çıktıları ayrı kökte (`outputs/replication/`) tutulur; bu nottaki sayılar değişmez.
 - **Wave 2 genişletmesinde mevcut veriyle yapılan analizler** (Görev 18, `outputs/extras/`; makalede "sonradan eklenmiş, keşifsel" etiketiyle):
   - birleşik göz takibi meta-tahmini;
