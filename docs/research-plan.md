@@ -394,8 +394,8 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
   - özet tablo(lar); çift kör.
   - Doğrulayıcı test kodu (Görev 12) ve §4.3 madde 5 analizleri (Görev 18) Wave 2 genişletmesine çekildi; burada yalnız figürleştirilir.
 - **P6 [F] Makale sayı kaynağı:** tek dosya; makaledeki her sayı buradan gelir.
-- **P7 [F] LaTeX altyapısı:** CogSci şablonu (resmi stil dosyasını F koyar), derleme yolu (yerelde `pdflatex` yok: texlive kurulumu mu Overleaf mı: F kararı), `refs.bib` doğrulanmış kaynaklarla (§5), figürlerle derlenen iskelet (metin yok).
-- **P8 [F] Açık kararların kapanması:** özel token maskeleme + yeniden koşu (~1 GPU-saati) evet/hayır (F); Tülu H3 sınır hücreleri (gerekirse).
+- **P7 [F] LaTeX altyapısı:** CogSci şablonu (resmi stil dosyasını F koyar), derleme yolu: yerel texlive + latexmk (F kararı, 12 Ara 2026; kurulumu F yapar), `refs.bib` doğrulanmış kaynaklarla (§5), figürlerle derlenen iskelet (metin yok).
+- **P8 [F] Açık kararların kapanması:** özel token maskeleme + yeniden koşu → **yapılmaz** (F, 12 Ara 2026; sınırlılık notu, hakem isterse v1.x); Tülu H3 sınır hücreleri (gerekirse).
 - **P9 Wave pre-3 kapanışı:** kapılar, çift kör, PR.
 - **Kapı 2 (eski tarih 12 Ocak; erkene çekildi):** tüm deneyler, istatistikler, figürler, tablolar, sayı kaynağı ve LaTeX iskeleti dondu.
 

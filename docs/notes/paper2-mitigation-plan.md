@@ -112,4 +112,5 @@ Bu ayrım $\Delta_{\text{matched}}$ eşleştirilmiş testi ve token-düzeyi sır
 **Açık karar (F): Makale 2 kapsamı.**
 - **3A:** tek kayıp + bileşen ablasyonu (tek yöntem, bileşenleri ablasyonla ayrıştırılır).
 - **3B:** teşhis → iki reçete (kalibrasyon ailesi için bir reçete, yapısal ailesi için başka).
-- **Eğilim: 3A.** 1B pilotuyla netleşir; GPU/Modal işi F onayı olmadan başlamaz.
+- **Karar (F, 12 Ara 2026): 3A.** 1B pilotuyla doğrulanır (tek bileşen her iki aileyi kurtarıyorsa sadeleştirilir); GPU/Modal işi F onayı olmadan başlamaz.
+- **Saklanan alternatif: 3B** (F isteği: fikir değişirse kaybolmasın). Ne zaman dönülür: 1B pilotunda birleşik kayıp bir aileyi kurtarırken diğerinde bileşenler çatışıyorsa (ör. yapısal koruma kalibrasyonu bozuyorsa) ya da λ taraması bütçeyi aşıyorsa. Bilinen risk: "yeni algoritma değil, karar ağacı" itirazı; analiz/ampirik makale çerçevesine kayar.

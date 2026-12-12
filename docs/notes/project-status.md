@@ -288,7 +288,7 @@ Birim ×10⁻³ nat/gözlem; $C = \overline{\text{PPP}}(\text{DPO},\text{RLVR}) 
 
 - **Başlık — KARAR (F, 12 Ara 2026):** *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*. Eski aday (*"…Not Instruction Tuning…"*) bırakıldı. Gerekçe: SFT nötrlüğü TOST'ta gösterilemedi ve OLMo-3 GECO'da SFT $\Delta_{\text{matched}}$ = −0,247 ($p$ = 0,024; Bonferroni geçmez). SFT karşılaştırması metinde yalnız birincil $T=1$ testi için "saptanabilir kayıp yok" olarak; hakem riskleri aşağıda.
 - **Tülu kolu sunumu (karar, F, 12 Ara):** ana metinde kilitli HK hükmü ("belirsiz") + 4 korpus forest plot + aynı cümlede FE ("Kilit 1'de önceden belirtilmiş duyarlılık, hükmü değiştirmez").
-- **Biçim:** LaTeX, CogSci şablonu (resmi stil dosyasını F koyar; derleme yolu açık karar, §10).
+- **Biçim:** LaTeX, CogSci şablonu (resmi stil dosyasını F koyar); derleme yerel texlive (F kararı, 12 Ara 2026).
 - **Çerçeve:**
   - Ana iddia göz takibine sınırlı.
   - Bilişsel mekanizma önde: surprisal kuramı, beklenti temelli erken öngörü. "LLM benchmark" dili yok.
@@ -450,9 +450,9 @@ Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi 
 8. Kilit 2 metni: $\Delta_{\text{matched}}$ testine dayanır; H3 kesinleşti; F onayladı, `b4e3dab` ile commit'lendi (12 Ara).
 9. ~~Recovery paydası Base($T{=}1$) kalsın mı?~~ **Karara bağlandı (11 Ara, F):** birincil ölçüt $\Delta_{\text{matched}}$ ve $\text{Recovery}_{\text{matched}}$ (§8). $\text{Recovery}_{\text{matched}}$ tanımı F tarafından onaylandı (12 Ara). Eşleştirilmiş testin kuyruk sonrası kesin sonucu §5.2.5'te. Eski Recovery formülü (`temperature.py:607–621`, payda Base $T{=}1$) yalnız teknik ekte / kod yorumunda eski ölçüt olarak kalır.
 10. Gelecek iş: DPO adımını SFT checkpoint'inden kayıp-koruyucu terimle yeniden koşma. Birincil kaynak taraması: [dpo-rerun-research.md](dpo-rerun-research.md); ikinci makale planı: [paper2-mitigation-plan.md](paper2-mitigation-plan.md) (tek GPU'lu düşük bütçe, 8×H100 iptal). CogSci 2027 kapsamı dışı (gönderimden sonra / TACL hattı); pilot H3 sonucunu bekler; GPU/Modal işi F onayı olmadan başlamaz.
-11. **Açık karar (F), Wave pre-3 P7:** LaTeX derleme yolu: yerelde `pdflatex` yok; texlive kurulumu mu Overleaf mı.
-12. **Açık karar (F), Wave pre-3 P8:** özel token maskeleme + yeniden koşu (~1 GPU-saati) evet/hayır ([special-token-mass-research.md](special-token-mass-research.md)); Tülu H3 sınır hücreleri (gerekirse).
-13. **Açık karar (F):** Makale 2 kapsamı 3A (tek kayıp + bileşen ablasyonu) mı 3B (teşhis → iki reçete) mi; eğilim 3A, 1B pilotuyla netleşir ([paper2-mitigation-plan.md](paper2-mitigation-plan.md)).
+11. ~~LaTeX derleme yolu~~ **Karar (F, 12 Ara 2026):** yerel texlive (latexmk); derleme ve sayfa sınırı yerelde doğrulanır. Kurulumu F yapar (Wave pre-3 P7).
+12. ~~Özel token maskeleme + yeniden koşu~~ **Karar (F, 12 Ara 2026):** yapılmaz; etki ihmal edilebilir (ortalama kütle eşiğin altında, surprisal etkisi ≤ 3,6e-4 nat) → makalede sınırlılık notu; hakem isterse v1.x'te ([special-token-mass-research.md](special-token-mass-research.md)). Açık kalan (P8): Tülu H3 sınır hücreleri (gerekirse).
+13. ~~Makale 2 kapsamı 3A/3B~~ **Karar (F, 12 Ara 2026):** 3A (tek kayıp + bileşen ablasyonu), 1B pilotuyla doğrulanır; 3B alternatif olarak korunur (karar değişebilir) ([paper2-mitigation-plan.md](paper2-mitigation-plan.md)).
 
 ---
 
