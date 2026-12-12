@@ -35,8 +35,10 @@
 > 1. ~~Sıcaklık koşusu, kuyruk taraması, H3 dokümanları~~ ✅ (12 Ara).
 > 2. ~~Görev 16: Kilit 2~~ ✅ (`b4e3dab`).
 > 3. ~~Görev 17 Adım 1–2~~ ✅ (12 Ara). Adım 3: Tülu sıcaklık koşusu ⏳ sürüyor; sonuçlar yalnız betimleyici raporlanır (H3-R tanımsız).
-> 4. F'nin makale kararları (başlık yumuşatma önerisi; hakem riskleri: `project-status.md` §7).
-> 5. Görev 19: kapılar, çift kör grep, notlar, final whole-branch review; `main`'e PR (merge kararı F'nin).
+> 4. ~~F'nin makale kararları~~ ✅ (12 Ara): başlık *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; Tülu kolu sunumu; faz yapısı (aşağıda). Hakem riskleri: `project-status.md` §7.
+> 5. **Wave 2 kapanışı (F kararı, 12 Ara faz yapısı):** Tülu H3 (Görev 17 Adım 3, şu an koşuyor) → Görev 19 (kapılar, çift kör, temizlik, notlar) → final whole-branch review → `main`'e PR (merge kararı F'nin).
+> 6. **Wave pre-3** (eski adı "Wave 3 (Faz 5)"; yazım öncesi her şey %100; çıkış kriteri "yalnız yazmak kaldı"): P1 BH-FDR + Holm · P2 yapı analizi (WP5.1) · P3 Tanı A · P4 Tanı B · P5 nihai figür/tablo (WP5.3) · P6 sayı kaynağı · P7 LaTeX altyapısı · P8 açık kararlar · P9 kapanış. Ayrıntı: `research-plan.md` §4.2.
+> 7. **Wave 3** (yazım, WP6–WP8): CogSci 6 sayfa v1.0, sonunda makale complete. Sonra v1.x (hakem ekleri, TACL, Makale 2).
 >
 > **Değişmeyen kurallar.**
 > - Çift kör: yazar, kullanıcı adı ve `/home/` hiçbir dosyada yer almaz.
