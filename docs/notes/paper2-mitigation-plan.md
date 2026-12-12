@@ -30,7 +30,7 @@ Hedef 7B–8B modellerin **üç ailesi birlikte**: OLMo-2 7B, OLMo-3 7B, Tülü 
 Sonra, ön test sonuçlarına bakılarak seçilir: ayrı bir yöntem makalesi (ACL / EMNLP / COLM) ya da TACL Köprü A.
 
 - research-plan.md'nin arşivlenmiş sürümündeki CogSci kapsam kuralı: yöntem/benchmark makaleleri CogSci kapsamı dışıdır (arşiv §7.2, kapsam/triage maddesi).
-- 9 aylık ARR/ACL-kilit kuralı (TACL ↔ ARR/ACL/EMNLP) research-plan.md'nin arşivlenmiş sürümünde (§6.1) ve güncel §2.4'te TACL duyurusuna dayanarak anılıyor; **bu notun yazıldığı oturumda kaynaktan yeniden doğrulanmadı ve ayrı mekan kararından önce doğrulanmalı.**
+- 9 aylık ARR/ACL-kilit kuralı (TACL ↔ ARR/ACL/EMNLP) research-plan.md'nin arşivlenmiş sürümünde (§6.1) ve güncel §2.4'te TACL duyurusuna dayanarak anılıyor; **12 Ara'da kaynaktan doğrulandı: [tacl-venue-rules.md](tacl-venue-rules.md)** (yön ARR/ACL → TACL; ARR'ye eşzamanlı gönderim yasak).
 
 ## 5. Deney kombinasyonları (F tercih sırası B > C > A)
 
@@ -71,7 +71,7 @@ Tahmini süre ve Modal maliyeti F'ye ayrıca raporlanır. **F'nin onayı olmadan
 
 - Bütçe bandı: tek GPU (1×A100 / 1×H100). A100 yavaşlama çarpanı kaynaksız varsayımdır (dpo-rerun-research.md Açık soru 8); 1B'de 100 adımlık ölçümle kalibre edilebilir.
 - Yeniden üretimde open-instruct commit'i sabitlenmeli (dpo-rerun-research.md Açık soru 6); bayrak adları sürüme göre değişiyor.
-- Doğrulanacaklar: §6 ve §7'deki tüm atıflar; 9 ay kilit kuralı (§4); olmes kurulumu ve non-inferiority marjı (henüz tanımlı değil).
+- Doğrulanacaklar: §6 ve §7'deki tüm atıflar; olmes kurulumu ve non-inferiority marjı (henüz tanımlı değil).
 - İki ucuz ön kontrolün (1B GECO PPP; 7B/8B merging + PPP + olmes) süre/maliyet tablosu F'ye henüz sunulmadı.
 
 ## 10. Veri (11 Aralık 2026 sohbeti; veri adları dpo-rerun-research.md'den, oradaki doğrulanmamış işaretler geçerli)
