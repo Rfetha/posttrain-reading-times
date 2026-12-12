@@ -813,7 +813,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 - [~] **Adım 3 (Kilit 2'ye bağlı): H3 replikasyonu.** Koşu sürüyor; H3-R tanımsız olduğundan sonuçlar yalnız betimleyici raporlanır.
   - Komut: `run_temperature.py --family tulu3_8b --corpora provo geco meco_en onestop --outputs-dir outputs/replication`
   - `needs_tail_scan == True` ise Modal için **sor**.
-- [ ] **Adım 4 (keşifsel, opsiyonel): OneStop `go_past`.** Erken ve geç ölçütün ayrışmasını sınar.
+- [x] **Adım 4 (keşifsel, opsiyonel): OneStop `go_past`.** Erken ve geç ölçütün ayrışmasını sınar. **Atlandı (varyant filtresi yok; açık soru).**
   - `run_lme_cv.py` varyant filtresi olmadan tüm duyarlılık takımını koşuyorsa bu adımı atla ve "açık soru" olarak not et.
 
 ### Görev 18: Keşifsel Ek Analizler (Mevcut Veriyle)
