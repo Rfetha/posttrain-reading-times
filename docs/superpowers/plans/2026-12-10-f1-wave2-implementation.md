@@ -37,7 +37,7 @@
 > 3. ~~Görev 17 Adım 1–2~~ ✅ (12 Ara). Adım 3: Tülu sıcaklık koşusu ⏳ sürüyor; sonuçlar yalnız betimleyici raporlanır (H3-R tanımsız).
 > 4. ~~F'nin makale kararları~~ ✅ (12 Ara): başlık *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; Tülu kolu sunumu; faz yapısı (aşağıda). Hakem riskleri: `project-status.md` §7.
 > 5. **Wave 2 kapanışı (F kararı, 12 Ara faz yapısı):** Tülu H3 (Görev 17 Adım 3, şu an koşuyor) → Görev 19 (kapılar, çift kör, temizlik, notlar; 12 Ara durumu: `ruff`/`mypy`/`mypy scripts`/`pytest -m julia` yeşil, eski kırık test `d054605`, çift kör `d9af495`; kalan: tam `pytest`, temizlik, Tülu H3 dokümanı) → final whole-branch review (başladı) → `main`'e PR (merge kararı F'nin).
-> 6. **Wave pre-3** (eski adı "Wave 3 (Faz 5)"; yazım öncesi her şey %100; çıkış kriteri "yalnız yazmak kaldı"): P1 BH-FDR + Holm · P2 yapı analizi (WP5.1) · P3 Tanı A · P4 Tanı B · P5 nihai figür/tablo (WP5.3) · P6 sayı kaynağı · P7 LaTeX altyapısı · P8 açık kararlar · P9 kapanış. Ayrıntı: `research-plan.md` §4.2.
+> 6. **Wave pre-3** (eski adı "Wave 3 (Faz 5)"; yazım öncesi her şey %100; çıkış kriteri "yalnız yazmak kaldı"): P1 BH-FDR + Holm · P2 yapı analizi (WP5.1) · P3 Tanı A · P4 Tanı B · P5 nihai figür/tablo (WP5.3) · P6 sayı kaynağı · P7 LaTeX altyapısı · P8 açık kararlar · P9 kapanış. Ayrıntı: `research-plan.md` §2.2.
 > 7. **Wave 3** (yazım, WP6–WP8): CogSci 6 sayfa v1.0, sonunda makale complete. Sonra v1.x (hakem ekleri, TACL, Makale 2).
 >
 > **Değişmeyen kurallar.**
@@ -513,11 +513,11 @@ Doğrula: `outputs/lme_cv/summary_primary.csv` (32 satır: 8 checkpoint × 4 kor
 `outputs/temperature/nested_tstar_results.csv` ve `val_logits_calibration.csv` dosyalarını kontrol et; `needs_tail_scan == True` olan hedef varsa Modal üzerinde `<global_venv>/bin/python scripts/run_temperature.py --run-tail-scan` çalıştır.
 Doğrula: `outputs/temperature/teq_equal_ppl_results.csv` ve `outputs/temperature/h3_matrix_report.md` eksiksiz üretildi.
 
-Not: H3 birincil ölçütü artık $\Delta_{\text{matched}}$ (F kararı, 11 Ara; bkz. research-plan §1.5); eşleştirilmiş test mevcut (`53a2d22`, `324457e`).
+Not: H3 birincil ölçütü artık $\Delta_{\text{matched}}$ (F kararı, 11 Ara; bkz. research-plan §3); eşleştirilmiş test mevcut (`53a2d22`, `324457e`).
 
 - [x] **Adım 4: WP4.4 CMCL 2027 kontrolü yap ve `docs/research-plan.md` dosyasını güncelle**
 
-CMCL 2027 OpenReview / COLING 2027 çalıştay takvimini ve formatını doğrula; `docs/research-plan.md` Bölüm 4, 6.2 ve 7.1–7.2'yi güncelleyip tamamlanan Wave 2 maddelerini işaretle.
+CMCL 2027 OpenReview / COLING 2027 çalıştay takvimini ve formatını doğrula; `docs/research-plan.md` Bölüm 4, 6.2 ve 7.1–7.2'yi (12 Ara öncesi numaralama; arşivlenmiş sürümde) güncelleyip tamamlanan Wave 2 maddelerini işaretle.
 
 - [ ] **Adım 5: Tüm kalite ve çift kör hijyen kapılarını çalıştır ve doküman güncellemesini commit et**
 
@@ -538,7 +538,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 
 ## Wave 2 Genişletmesi (10 Ara 2026 kararları): Replikasyon Kilitleri, Doğrulayıcı Test, Önceden Belirlenmiş Replikasyon ve Kapanış (Görev 11–19)
 
-**Amaç:** 10 Aralık 2026 F kararlarını uygulamak, test etmek ve çalıştırmak. Kararların gerekçesi: `docs/research-plan.md` §1.1, §1.3, §1.4, §4.3; `docs/notes/project-status.md` §8. Gemini değerlendirmesi sonrası güncellendi.
+**Amaç:** 10 Aralık 2026 F kararlarını uygulamak, test etmek ve çalıştırmak. Kararların gerekçesi: `docs/research-plan.md` arşivlenmiş sürümün §1.1, §1.3, §1.4, §4.3'ü (güncel: §3, §4); `docs/notes/project-status.md` §8. Gemini değerlendirmesi sonrası güncellendi.
 - **Hipotez kilitleri:** iki aşamalı.
 - **Doğrulayıcı test:** yalnız görülmemiş hücrelerde.
 - **Replikasyon:** Tülu 3 8B (Llama-3.1) ve OneStop.
@@ -611,7 +611,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 
 | Dosya | Sorumluluk | Görev |
 |---|---|---|
-| `docs/research-plan.md` §4.3 | Kilit 1 ve Kilit 2 metinleri | 11, 16 |
+| `docs/research-plan.md` §4 | Kilit 1 ve Kilit 2 metinleri | 11, 16 |
 | `src/posttrain_rt/contrasts.py`, `scripts/run_contrasts.py`, `tests/test_contrasts.py` | Hücre ΔLL yükleme, aşama kontrastları, meta-tahmin, Holm, TOST, doğrulayıcı test | 12, 17 |
 | `src/posttrain_rt/config.py`, `scripts/run_{inference,lme_cv,temperature}.py`, `CLAUDE.md`, `tests/test_config.py` | `tulu3_8b` ailesi, Llama BOS, CLI aile seçenekleri | 13 |
 | `src/posttrain_rt/corpora.py`, `src/posttrain_rt/lme_cv.py`, `scripts/prepare_corpora.py`, `scripts/run_lme_cv.py`, `tests/test_corpora_onestop.py` | `load_onestop`, `prepare_replication_corpus`, OneStop makale gruplaması ve zorluk kovaryatı | 14 |
@@ -621,7 +621,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 
 ### Görev 11: Replikasyon Kilit 1 (Birincil Hipotez, Şimdi)
 
-**Dosyalar:** `docs/research-plan.md` §4.3 madde 1'e "Kilit 1 (YYYY-MM-DD)" alt başlığı eklenir.
+**Dosyalar:** `docs/research-plan.md` §4 madde 1'e "Kilit 1 (YYYY-MM-DD)" alt başlığı eklenir.
 
 - [x] **Adım 1: Kilit metnini yaz.** Üç bölüm içerir:
   - **Hipotez.**
@@ -791,7 +791,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 
 **Ön koşul:** Görev 10 Adım 3 (H3) tamam ve `outputs/replication/lme_cv/` yok.
 
-- [x] **Adım 1: Kilit 2 metnini yaz.** `docs/research-plan.md` §4.3'e "Kilit 2 (YYYY-MM-DD)" eklenir. İçerik: H3 bulgusundan türeyen yönlü tahmin, yani kalibrasyonla geri kazanılan pay ile artık yapısal payın beklenen yönü/eşiği. Bu tahmin Tülu 3 için ikincil doğrulama hipotezidir. Test: Görev 17 Adım 3.
+- [x] **Adım 1: Kilit 2 metnini yaz.** `docs/research-plan.md` §4'e "Kilit 2 (YYYY-MM-DD)" eklenir. İçerik: H3 bulgusundan türeyen yönlü tahmin, yani kalibrasyonla geri kazanılan pay ile artık yapısal payın beklenen yönü/eşiği. Bu tahmin Tülu 3 için ikincil doğrulama hipotezidir. Test: Görev 17 Adım 3.
 - [x] **Adım 2: F'ye göster, onay al, commit et.** (`b4e3dab`, 12 Ara) Commit mesajı: `docs(research-plan): lock replication hypothesis 2 (mechanism) before replication analysis (YYYY-MM-DD)`.
 
 ### Görev 17: Replikasyon LME/CV ve Doğrulayıcı Test
@@ -845,7 +845,7 @@ Makalede "sonradan eklenmiş, keşifsel" etiketiyle raporlanır.
 - [x] **Adım 3: Uygula.**
 - [x] **Adım 4: Kapıları çalıştır, sonra koş.** Komut: `run_extras.py --out-dir outputs/extras`. Doğrula:
   - 4 CSV var.
-  - GECO oranı `research-plan.md` §4.3 ile tutarlı: 0.94'e karşı 0.45–0.55.
+  - GECO oranı `research-plan.md` §1 (Keşifsel ekler satırı) ile tutarlı: 0.94'e karşı 0.45–0.55.
   - Çift kör tarama temiz.
 - [x] **Adım 5: Commit.** Mesaj: `feat(extras): add exploratory meta-estimate, base-signal, generation calibration and profile correlation`.
 

@@ -195,7 +195,7 @@ Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farklar�
 - **Matris tanıları** (`h3_matrix_report.md` §3; mekanik sınıflama): 5 hücre "H1+H3 tam geri kazanım", 0 "kısmi", 6 "yapısal kayma", 21 "bozulma yok" (8'i Base satırı). "Tam geri kazanım" etiketlerinden yalnız ikisi (OLMo-2 GECO DPO/RLVR) anlamlı bir okumaya karşılık geliyor; diğer üçü (OLMo-2 MECO-EN SFT; OLMo-3 Natural Stories DPO/RLVR) küçük $L_1$'in patlattığı Recovery değerleri. "Yapısal kayma" altı hücre: OLMo-3 GECO ×3 (anlamlı) ve OLMo-2 Provo ×3 (anlamlı değil). Birincil hüküm Recovery değil, $\Delta_{\text{matched}}$ testidir.
 - **Çoklu karşılaştırma (betimleyici not).** 24 test için Bonferroni eşiği 0,05/24 ≈ 0,0021; yalnız OLMo-3 GECO DPO ve RLVR ($p$ = 0,0002) geçiyor. OLMo-3 GECO SFT ve OLMo-2 GECO SFT ($p$ ≈ 0,025) geçmiyor. Bu bir düzeltme kararı değil; BH-FDR / Holm raporlaması Wave pre-3 P1'de (§8.1 madde 4).
 - **Karar (F, 12 Ara 2026).** Kuyruk 5.0'a uzatılmayacak: 4.0'da kalan sekiz hücre "alt sınır (ızgara üst ucu 4.0)" olarak raporlanır. Bu hücrelerde H1 kaybı yok, H3/Kilit 2 hükmü değişmez; katkı yalnız betimleyici olurdu. Hakem isterse sonra yapılabilir. Taban etkili MECO-EN'de sınır sonsuza uzatılmaz.
-- **Kilit 2 (mekanizma öngörüsü):** F onayladı ve kilitlendi (12 Ara 2026, `b4e3dab`; metin [research-plan.md](../research-plan.md) §4.3); bu nota yazılmadı.
+- **Kilit 2 (mekanizma öngörüsü):** F onayladı ve kilitlendi (12 Ara 2026, `b4e3dab`; metin [research-plan.md](../research-plan.md) §4); bu nota yazılmadı.
 
 > **Yorum (H3).** H3 **aileye bağlı, kısmen doğrulandı**. OLMo-2 GECO'da kayıp eşleştirilmiş sıcaklık ölçeklemesiyle kapanıyor (kalibrasyon okuması); OLMo-3 GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor (yapısal artık; birincil hipotez yeniden sıralama, alternatif bağlama bağlı kalibrasyon). Diğer korpuslarda ham kayıp zaten anlamlı değil ya da $T^*$ ızgara sınırında; hüküm yok.
 
@@ -353,7 +353,7 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 4. Çoklu karşılaştırma düzeltmesi (BH-FDR / Holm) henüz uygulanmadı; Wave pre-3 P1'de (24 hücre Base kontrastı, keşifsel BH-FDR + Holm) yapılacak. `olmo2_7b` GECO kaybının ($p$ = .011–.027) düzeltme sonrası durumu belirsiz.
 
 ### 8.2 Bu sınırlılıklar için alınan kararlar (10 Aralık 2026)
-Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
+Ayrıntı: [research-plan.md](../research-plan.md) §4. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
 - **Önceden belirlenmiş replikasyon.** Hipotez iki aşamada kilitlenir, ikisi de replikasyon PPP'si hesaplanmadan önce:
   - **Kilit 1** (birincil hipotez): 10 Aralık 2026'da commit'lendi (`a7fce07`). Kilitlenmeden önce yöntem literatürüne karşı denetlendi (*small telescopes*, TOST/SESOI, az çalışmalı meta-analiz).
   - **Kilit 2** (H3'ten türeyen mekanizma maddesi): H3 kesinleşti (§4); Kilit 2 F onayıyla kilitlendi (12 Ara 2026, `b4e3dab`).
@@ -393,7 +393,7 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
 - **Makale çerçevesi.** Ana iddia göz takibine sınırlı tutulacak.
   - **Başlık — KARAR (F, 12 Ara 2026):** *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*. Eski adaylar bırakıldı: "…Not Instruction Tuning…" (SFT nötrlüğü TOST'ta gösterilemedi; OLMo-3 GECO SFT $\Delta_{\text{matched}}$ −0,247, $p$ = 0,024) ve "Less Humanlike Readers" (fazla genel). SFT karşılaştırması metinde "saptanabilir kayıp yok" (yalnız birincil $T=1$ testi; §8.4).
   - **Tülu kolu sunumu (karar, F, 12 Ara):** ana metinde kilitli HK hükmü ("belirsiz") + 4 korpus forest plot + aynı cümlede FE ("Kilit 1'de önceden belirtilmiş duyarlılık, hükmü değiştirmez").
-  - **Faz yapısı (F, 12 Ara):** Wave 2 kapanışı → Wave pre-3 (yazım öncesi her şey %100; ek analizler, tanılar, figürler, LaTeX iskeleti) → Wave 3 (yazım, v1.0 complete) → v1.x ([research-plan.md](../research-plan.md) §4).
+  - **Faz yapısı (F, 12 Ara):** Wave 2 kapanışı → Wave pre-3 (yazım öncesi her şey %100; ek analizler, tanılar, figürler, LaTeX iskeleti) → Wave 3 (yazım, v1.0 complete) → v1.x ([research-plan.md](../research-plan.md) §2).
 
 ### 8.3 Açık sorular
 1. Provo/`olmo3_7b`'deki ters yön gerçek bir aile × korpus etkileşimi mi? Sınamak için fold kaldıraç analizi ve farkların farkı ($\Delta^{\text{olmo3}} - \Delta^{\text{olmo2}}$) için bootstrap GA gerekiyor.
@@ -401,7 +401,7 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
 3. SPR null'ı modaliteye mi, metin türüne mi bağlı?
 4. Kaybın büyüklüğü ile Wave 1 aşırı güven açığı arasında bir ilişki var mı? Ön ipucu: Provo'da `olmo3_7b` SFT (+1.61 bit) ile `olmo2_7b` DPO (+1.71 bit) benzer açıkta zıt PPP farkı veriyor (+0.46'ya karşı −0.52).
 5. Natural Stories `random_slopes` kararsızlığının kök nedeni ne?
-6. Sonraki makale adayı: bu kaybı düzelten bir müdahale. H3 yönü aileye bağlı gösterdi (§4): OLMo-2 GECO kalibrasyon, OLMo-3 GECO yapısal artık. Kayıp kalibrasyondan geliyorsa sıcaklık ya da dağılım yumuşatma; yapısalsa KL veya distilasyon tabanlı düzeltme (bkz. [research-plan.md](../research-plan.md) §8.3).
+6. Sonraki makale adayı: bu kaybı düzelten bir müdahale. H3 yönü aileye bağlı gösterdi (§4): OLMo-2 GECO kalibrasyon, OLMo-3 GECO yapısal artık. Kayıp kalibrasyondan geliyorsa sıcaklık ya da dağılım yumuşatma; yapısalsa KL veya distilasyon tabanlı düzeltme (bkz. [research-plan.md](../research-plan.md) §2.4; ayrıntı: [arşivlenmiş sürüm](../archive/2026-12-12-research-plan-pre-restructure.md) §8.3).
 
 ### 8.4 Makale yazımında ele alınacak hakem riskleri (F kararı, 12 Ara 2026)
 Bu beş risk makalede açıkça ele alınacak (karar F'nin). Sayılar §9'dan.
@@ -415,7 +415,7 @@ Bu beş risk makalede açıkça ele alınacak (karar F'nin). Sayılar §9'dan.
 
 ## 9. Başlık: Önceden Belirlenmiş Replikasyon (Görev 17)
 
-Kilit metinleri [research-plan.md](../research-plan.md) §4.3'te (Kilit 1 `a7fce07`, $\theta_{33}$ ek satırı `eeedf9e`, Kilit 2 `b4e3dab`); bu bölüm yalnız sonuçları raporlar, kilitleri değiştirmez. Kaynak: `outputs/replication/lme_cv/summary_primary.csv` (Tülu 3 8B × Provo, GECO, MECO-EN, Natural Stories, OneStop; 20 hücre), `outputs/replication/lme_cv/olmo_onestop/summary_primary.csv` (OLMo-2/3 × OneStop; 8 hücre), `outputs/replication/contrasts/confirmatory_test.csv`, `outputs/contrasts/discovery_theta33.json` ($\theta_{33} = 1{,}03\times10^{-4}$).
+Kilit metinleri [research-plan.md](../research-plan.md) §4'te (Kilit 1 `a7fce07`, $\theta_{33}$ ek satırı `eeedf9e`, Kilit 2 `b4e3dab`); bu bölüm yalnız sonuçları raporlar, kilitleri değiştirmez. Kaynak: `outputs/replication/lme_cv/summary_primary.csv` (Tülu 3 8B × Provo, GECO, MECO-EN, Natural Stories, OneStop; 20 hücre), `outputs/replication/lme_cv/olmo_onestop/summary_primary.csv` (OLMo-2/3 × OneStop; 8 hücre), `outputs/replication/contrasts/confirmatory_test.csv`, `outputs/contrasts/discovery_theta33.json` ($\theta_{33} = 1{,}03\times10^{-4}$).
 
 **Yöntem notu.** 28 hücrenin tümünde `n_failed_folds = 0` ve `n_singular_folds = 0`; doğrulayıcı testin üç kolunda `n_dropped_rows = 0`. `run_lme_cv.py` özet CSV'yi koşu başına baştan yazdığı için iki koşu ayrı `--out-dir`'e yazıldı (`lme_cv/` ve `lme_cv/olmo_onestop/`); Julia `runs` dizini ortaktır (`lme_cv/runs`). Birimler: ×10⁻³ nat/gözlem; $C = \overline{\text{PPP}}(\text{DPO},\text{RLVR}) - \text{PPP}(\text{SFT})$, $C<0$ kayıp.
 
@@ -443,4 +443,4 @@ Kilit metinleri [research-plan.md](../research-plan.md) §4.3'te (Kilit 1 `a7fce
 
 ---
 
-*Projenin sıfırdan bugüne durumu için [project-status.md](project-status.md), Wave pre-3 (WP5.1–WP5.3), Wave 3 (yazım) ve replikasyon takvimi için [research-plan.md](../research-plan.md) §4, görev ayrıntısı için [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*
+*Projenin sıfırdan bugüne durumu için [project-status.md](project-status.md), Wave pre-3 (WP5.1–WP5.3), Wave 3 (yazım) ve replikasyon takvimi için [research-plan.md](../research-plan.md) §2 (kalan işler) ve §4 (replikasyon kilitleri), görev ayrıntısı için [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*

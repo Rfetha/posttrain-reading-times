@@ -4,7 +4,7 @@ Tarih: 11 Aralık 2026 (F kararları). Durum: **plan; hiçbir GPU/Modal işi ba�
 
 > **Sert kural (en üstte).** F'nin açık onayı olmadan hiçbir GPU/Modal işi başlatılmaz. Önce kod/doküman değişiklikleri, sıfır-GPU analizleri ve tahmini Modal maliyeti F'ye raporlanır; onay sonrası koşulur. Bu kural aşağıdaki ön kontroller için de geçerlidir.
 
-İlgili dokümanlar: [research-plan.md](../research-plan.md) §8.2 Köprü A ve §8.3; [project-status.md](project-status.md); reçete, veri ve maliyet gerçekleri için [dpo-rerun-research.md](dpo-rerun-research.md) (bu nottaki reçete/veri/maliyet bilgisi oradan alınır; orada "doğrulanamadı", "kaynakta yok" ve "varsayım" diye işaretli maddeler burada da doğrulanmamış sayılır).
+İlgili dokümanlar: [research-plan.md](../research-plan.md) §2.4 (Makale 2) ve [arşivlenmiş sürüm](../archive/2026-12-12-research-plan-pre-restructure.md) §8.2 Köprü A, §8.3; [project-status.md](project-status.md); reçete, veri ve maliyet gerçekleri için [dpo-rerun-research.md](dpo-rerun-research.md) (bu nottaki reçete/veri/maliyet bilgisi oradan alınır; orada "doğrulanamadı", "kaynakta yok" ve "varsayım" diye işaretli maddeler burada da doğrulanmamış sayılır).
 
 ## 1. Amaç
 
@@ -29,8 +29,8 @@ Hedef 7B–8B modellerin **üç ailesi birlikte**: OLMo-2 7B, OLMo-3 7B, Tülü 
 
 Sonra, ön test sonuçlarına bakılarak seçilir: ayrı bir yöntem makalesi (ACL / EMNLP / COLM) ya da TACL Köprü A.
 
-- research-plan.md'deki CogSci kapsam kuralı: yöntem/benchmark makaleleri CogSci kapsamı dışıdır (§7.2, kapsam/triage maddesi).
-- 9 aylık ARR/ACL-kilit kuralı (TACL ↔ ARR/ACL/EMNLP) research-plan.md §6.1'de TACL duyurusuna dayanarak anılıyor; **bu notun yazıldığı oturumda kaynaktan yeniden doğrulanmadı ve ayrı mekan kararından önce doğrulanmalı.**
+- research-plan.md'nin arşivlenmiş sürümündeki CogSci kapsam kuralı: yöntem/benchmark makaleleri CogSci kapsamı dışıdır (arşiv §7.2, kapsam/triage maddesi).
+- 9 aylık ARR/ACL-kilit kuralı (TACL ↔ ARR/ACL/EMNLP) research-plan.md'nin arşivlenmiş sürümünde (§6.1) ve güncel §2.4'te TACL duyurusuna dayanarak anılıyor; **bu notun yazıldığı oturumda kaynaktan yeniden doğrulanmadı ve ayrı mekan kararından önce doğrulanmalı.**
 
 ## 5. Deney kombinasyonları (F tercih sırası B > C > A)
 
