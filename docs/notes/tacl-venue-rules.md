@@ -55,7 +55,7 @@ Anonimlik notu: TACL arXiv'i yasaklamıyor, ama gönderimin içinde gizliliği b
 2. **TACL önce, ARR sonra.** TACL değerlendirmesi sürerken ARR'ye gönderme.
 3. **Yazılı doğrulama.** TACL editörlerinden (gönderim öncesi) CogSci bildirisinin arşivsel olmadığının onayını isteyin; bildiri "not archival" beyanı CogSci kaynağında açık, TACL listesinde yok.
 4. **Bildirim.** CogSci bildirisini ve varsa arXiv sürümünü TACL "Comments to the Editor" alanında bildirin; gönderim metni onlara atıf yapmasın, anonim kalsın. İsteğe bağlı: CogSci camera-ready'de "abstract-only" seçmek örtüşme riskini daha da azaltır.
-5. **Genişleme.** TACL minimum 7 sayfa; A1+A2+A3 kapsamı (research-plan) yeterli yenilik taşır. CogSci'nin kendi "≥%30 ek materyal" beklentisi iyi bir iç ölçüt olarak kullanılabilir, ama TACL'de bağlayıcı değildir.
+5. **Genişleme.** TACL minimum 7 sayfa; F1-T1+F1-T2+F1-T3 kapsamı (research-plan) yeterli yenilik taşır. CogSci'nin kendi "≥%30 ek materyal" beklentisi iyi bir iç ölçüt olarak kullanılabilir, ama TACL'de bağlayıcı değildir.
 6. **Üç ay kuralı.** Birinci yazar olarak 3 ay içinde başka bir yeni TACL gönderimi yapılmamalı.
 
 **F'ye ait kararlar:** (a) arXiv'e koyma ve zamanı; (b) CogSci camera-ready'de tam metin mi abstract-only mi; (c) TACL gönderim ayı (1 Mart 2027 vs sonrası; Kapı 3 ile bağlı); (d) TACL editörlerine onay sorusunun gönderilmesi; (e) TACL sonrası ARR/EMNLP'ye gidip gitmeme.
