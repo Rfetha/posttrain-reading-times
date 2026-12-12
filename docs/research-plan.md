@@ -286,7 +286,7 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
   - Bilişsel mekanizma önde: surprisal kuramı, beklenti temelli erken sözcüksel öngörü. "LLM hizalama benchmark'ı" dili kullanılmaz.
   - Ayrıntı tablolar (248 hücrelik duyarlılık matrisi) anonim OSF ekinde; ana iddiayı taşıyan sayılar 6 sayfanın içinde. CogSci kuralı: kâğıda eklenen ekler 6 sayfaya dahil; dış ek yalnız anonim bağlantı, hakemin bakma zorunluluğu yok (§7.2).
   - Giriş, LLM ile değil **insan dil işlemede beklenti temelli öngörü ve surprisal kuramı** ile açılır. Post-training aşamaları, "dağılımsal öngörü hedefinden görev/ödül optimizasyonuna geçiş" üzerine kontrollü bir doğal deney olarak sunulur.
-  - Sohbet şablonu itirazına cevap verinin kendisinde: **SFT de sohbet şablonuyla eğitildi ama nötr**; biçim kayması SFT'de zaten gerçekleşti, psikometrik kayıp SFT → DPO/RLVR'de başlıyor.
+  - Sohbet şablonu itirazına cevap verinin kendisinde: **SFT de sohbet şablonuyla eğitildi ama PPP'de saptanabilir kayıp yok**; biçim kayması SFT'de zaten gerçekleşti, psikometrik kayıp SFT → DPO/RLVR'de başlıyor.
 - **Figür ve tablo planı:**
   - **Figür 1 (ana sonuç):** 3 aile için Base → SFT → DPO → RLVR yörüngeleri ve ort(DPO, RLVR) − SFT (%95 GA). Keşif ve replikasyon ayrı panellerde.
   - **Figür 2 (mekanizma):** toplam kaybın kalibrasyon ($T^*$) + artık yapısal yığılmış ayrıştırması; PPL–PPP ayrışması için küçük ek panel.
@@ -301,7 +301,7 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
   - LME baseline ve metin-gruplu $\Delta\text{LogLik}$ protokolü.
   - Birincil doğrulayıcı test ort(DPO, RLVR) − SFT (aileler arası Holm); 24 hücre keşifsel BH-FDR.
 - **Sayfa 3: keşif sonuçları.**
-  - Aşama × korpus PPP: SFT nötr; kayıp DPO/RLVR'de, en net GECO'da, iki ailede.
+  - Aşama × korpus PPP: SFT'de saptanabilir kayıp yok; kayıp DPO/RLVR'de, en net GECO'da, iki ailede.
   - PPL–PPP ayrışması (afin değişmezlik).
   - Nesil kalibrasyonu ve birleşik göz takibi meta-tahmini.
   - Base sinyali–kayıp figürü: MECO-EN taban etkisi; SPR null'ı "modaliteye bağlı olabilir".
@@ -401,7 +401,7 @@ Ortam: projenin ortak `global_venv` Python ortamı (yeni `.venv` oluşturulmaz) 
 ### 4.3 Kabul İhtimalini Artırma Planı: Keşif + Önceden Belirlenmiş Replikasyon (10 Ara 2026 kararları, F)
 
 Wave 2 LME/CV bulgusu ([wave2-findings.md](notes/wave2-findings.md)) keşifsel. Özeti:
-- DPO/RLVR göz takibi PPP'sini düşürüyor; SFT nötr.
+- DPO/RLVR göz takibi PPP'sini düşürüyor; SFT'de saptanabilir kayıp yok.
 - Birincil testte anlamlılık yalnız GECO'da.
 
 Aşağıdaki kararlar bu bulgunun beş zayıf noktasını kapatmak için alındı: tek korpus, küçük etki, istisnalar, FDR ve iki OLMo ailesi. Tüm çerçeve CogSci 2027 uyumlu: bilişsel mekanizma (surprisal kuramı, beklenti temelli okuma) önde; ayrıntı tablolar anonim ek materyalde.
