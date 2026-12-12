@@ -194,8 +194,8 @@ Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farklar�
 - **OLMo-3 Provo, MECO-EN, Natural Stories.** Hiçbirinde $\Delta_{\text{matched}}$ anlamlı değil ($p$ ≥ 0,26) ve $T^*$ ızgara içinde; ham PPP kaybı da yok ($L_1 \leq 0$ ya da ≈ 0), dolayısıyla sıcaklığın geri alacağı kayıp yok. Natural Stories DPO/RLVR Recovery değerleri (9,04; 1,59) $L_1 \approx 0$ olduğundan tanımsız/kararsız.
 - **Matris tanıları** (`h3_matrix_report.md` §3; mekanik sınıflama): 5 hücre "H1+H3 tam geri kazanım", 0 "kısmi", 6 "yapısal kayma", 21 "bozulma yok" (8'i Base satırı). "Tam geri kazanım" etiketlerinden yalnız ikisi (OLMo-2 GECO DPO/RLVR) anlamlı bir okumaya karşılık geliyor; diğer üçü (OLMo-2 MECO-EN SFT; OLMo-3 Natural Stories DPO/RLVR) küçük $L_1$'in patlattığı Recovery değerleri. "Yapısal kayma" altı hücre: OLMo-3 GECO ×3 (anlamlı) ve OLMo-2 Provo ×3 (anlamlı değil). Birincil hüküm Recovery değil, $\Delta_{\text{matched}}$ testidir.
 - **Çoklu karşılaştırma (betimleyici not).** 24 test için Bonferroni eşiği 0,05/24 ≈ 0,0021; yalnız OLMo-3 GECO DPO ve RLVR ($p$ = 0,0002) geçiyor. OLMo-3 GECO SFT ve OLMo-2 GECO SFT ($p$ ≈ 0,025) geçmiyor. Bu bir düzeltme kararı değil; BH-FDR / Holm raporlaması §8.1 madde 4'te açık.
-- **Açık karar (F).** 4.0'da kalan sekiz hücre için kuyruğun 5.0'a uzatılması yeni Modal maliyeti gerektirir; karar verilmedi. Taban etkili MECO-EN'de sınır sonsuza uzatılmaz.
-- **Kilit 2 (mekanizma öngörüsü):** taslak F onayı bekliyor; bu nota yazılmadı.
+- **Karar (F, 12 Ara 2026).** Kuyruk 5.0'a uzatılmayacak: 4.0'da kalan sekiz hücre "alt sınır (ızgara üst ucu 4.0)" olarak raporlanır. Bu hücrelerde H1 kaybı yok, H3/Kilit 2 hükmü değişmez; katkı yalnız betimleyici olurdu. Hakem isterse sonra yapılabilir. Taban etkili MECO-EN'de sınır sonsuza uzatılmaz.
+- **Kilit 2 (mekanizma öngörüsü):** F onayladı ve kilitlendi (12 Ara 2026, `b4e3dab`; metin [research-plan.md](../research-plan.md) §4.3); bu nota yazılmadı.
 
 > **Yorum (H3).** H3 **aileye bağlı, kısmen doğrulandı**. OLMo-2 GECO'da kayıp eşleştirilmiş sıcaklık ölçeklemesiyle kapanıyor (kalibrasyon okuması); OLMo-3 GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor (yapısal artık; birincil hipotez yeniden sıralama, alternatif bağlama bağlı kalibrasyon). Diğer korpuslarda ham kayıp zaten anlamlı değil ya da $T^*$ ızgara sınırında; hüküm yok.
 
@@ -354,7 +354,7 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
 - **Önceden belirlenmiş replikasyon.** Hipotez iki aşamada kilitlenir, ikisi de replikasyon PPP'si hesaplanmadan önce:
   - **Kilit 1** (birincil hipotez): 10 Aralık 2026'da commit'lendi (`a7fce07`). Kilitlenmeden önce yöntem literatürüne karşı denetlendi (*small telescopes*, TOST/SESOI, az çalışmalı meta-analiz).
-  - **Kilit 2** (H3'ten türeyen mekanizma maddesi): H3 kesinleşti (§4); taslak F onayı bekliyor.
+  - **Kilit 2** (H3'ten türeyen mekanizma maddesi): H3 kesinleşti (§4); Kilit 2 F onayıyla kilitlendi (12 Ara 2026, `b4e3dab`).
   - Yeni aile: Tülu 3 8B (Llama-3.1 tabanı; BOS 128000). Kontrollü tasarım: post-training tarifi yaklaşık sabit; ön eğitim, mimari ve tokenizer değişiyor. Tarif bağımsızlığı iddia edilmez.
   - Yeni korpus: OneStop Eye Movements (CC BY 4.0). Ordinary Reading alt korpusu kullanılır: 180 L1 okur, 30 makale, 324 paragraf metni. `first_pass` temizliğinden sonra 396.343 gözlem kalır. CV ve küme birimi makaledir.
     - Makale anahtarı `b<batch>a<article_id>` olarak kurulur, çünkü `article_id` yalnız kendi grubu (batch) içinde tekildir; tek başına kullanılırsa 30 yerine 10 küme çıkar.
