@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pandas as pd
 import pytest
 from transformers import AutoTokenizer, BatchEncoding
 
-from posttrain_rt.config import MAX_LEN, STRIDE, CheckpointSpec, get_checkpoint
+from posttrain_rt.config import MAX_LEN, STRIDE, CheckpointSpec, get_checkpoint, iter_checkpoints
 from posttrain_rt.corpora import reconstruct_passage_offsets
 from posttrain_rt.token_align import (
     MINIMAL_CHAT_SYSTEM_PROMPT,
@@ -340,3 +342,29 @@ def test_real_olmo2_and_olmo3_tokenizers_bos_and_chat_templates() -> None:
             prefix = build_prompt_prefix(tok, spec, "minimal_chat")
             combined_decoded = tok.decode(prefix + alignment.passage_token_ids)
             assert combined_decoded == tok.decode(prefix) + passage_text
+
+
+def _provo_passages(n: int = 3) -> list[str]:
+    path = Path(__file__).resolve().parents[1] / "data" / "processed" / "provo_passages.parquet"
+    return [str(t) for t in pd.read_parquet(path)["text_full"].head(n)]
+
+
+@pytest.mark.slow
+def test_raw_prefix_single_bos_llama() -> None:
+    spec = get_checkpoint("tulu3_8b", "base")
+    tokenizer = AutoTokenizer.from_pretrained(spec.repo_id)
+    prefix = build_prompt_prefix(tokenizer, spec, "raw")
+    for text in _provo_passages():
+        ids = prefix + tokenizer(text, add_special_tokens=False)["input_ids"]
+        assert ids.count(128000) == 1
+        assert ids[0] == 128000
+
+
+@pytest.mark.slow
+def test_tulu_tokenization_matches_base_on_plain_text() -> None:
+    tokenizers = [
+        AutoTokenizer.from_pretrained(spec.repo_id) for spec in iter_checkpoints("tulu3_8b")
+    ]
+    for text in _provo_passages():
+        ids = [tok(text, add_special_tokens=False)["input_ids"] for tok in tokenizers]
+        assert all(i == ids[0] for i in ids[1:])

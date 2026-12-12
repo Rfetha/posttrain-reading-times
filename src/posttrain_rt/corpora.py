@@ -9,6 +9,7 @@ import os
 import random
 import re
 import unicodedata
+import zipfile
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -24,12 +25,20 @@ import rdata
 import requests
 from wordfreq import zipf_frequency
 
-from posttrain_rt.config import OPEN_CORPORA, CleaningConfig, CorpusName, relpath_clean
+from posttrain_rt.config import (
+    OPEN_CORPORA,
+    REPLICATION_CORPORA,
+    CleaningConfig,
+    CorpusName,
+    relpath_clean,
+)
 
 logger = logging.getLogger(__name__)
 
 _OSF_PROVO_URL = "https://api.osf.io/v2/nodes/sjefs/files/osfstorage/"
 _OSF_MECO_URL = "https://api.osf.io/v2/nodes/3527a/files/osfstorage/"
+_OSF_ONESTOP_URL = "https://api.osf.io/v2/nodes/zn9sq/files/osfstorage/"
+_ONESTOP_IA_ZIP = "ia_Paragraph_ordinary.csv.zip"
 _GECO_BASE_URL = "https://expsy.ugent.be/downloads/geco/"
 _NATURAL_STORIES_BASE_URL = (
     "https://raw.githubusercontent.com/languageMIT/naturalstories/master/naturalstories_RTS/"
@@ -1264,6 +1273,114 @@ def load_dundee(
     )
 
 
+_ONESTOP_TEXT_COLS: tuple[str, ...] = (
+    "participant_id",
+    "article_batch",
+    "article_id",
+    "paragraph_id",
+    "difficulty_level",
+    "practice_trial",
+    "repeated_reading_trial",
+    "question_preview",
+    "IA_ID",
+    "IA_LABEL",
+    "IA_TOP",
+    "IA_SKIP",
+    "IA_FIRST_RUN_DWELL_TIME",
+    "IA_REGRESSION_PATH_DURATION",
+    "IA_DWELL_TIME",
+)
+_ONESTOP_NUMERIC_COLS: tuple[str, ...] = (
+    "IA_ID",
+    "IA_TOP",
+    "IA_FIRST_RUN_DWELL_TIME",
+    "IA_REGRESSION_PATH_DURATION",
+    "IA_DWELL_TIME",
+)
+
+
+def _read_onestop_ia(raw_dir: Path) -> pd.DataFrame:
+    """Read the needed OneStop IA-report columns from the extracted CSV or the OSF zip."""
+    csv_path = raw_dir / "ia_Paragraph_ordinary.csv"
+    zip_path = raw_dir / _ONESTOP_IA_ZIP
+    kwargs: dict[str, object] = {
+        "usecols": list(_ONESTOP_TEXT_COLS),
+        "keep_default_na": False,
+        "na_values": {c: ["."] for c in _ONESTOP_NUMERIC_COLS},
+        "low_memory": False,
+    }
+    if csv_path.exists():
+        return pd.read_csv(csv_path, **kwargs)
+    if not zip_path.exists():
+        raise FileNotFoundError(f"No OneStop IA report ({_ONESTOP_IA_ZIP}) found in {raw_dir}")
+    with zipfile.ZipFile(zip_path) as zf:
+        member = next(n for n in zf.namelist() if n.endswith(".csv") and "__MACOSX" not in n)
+        with zf.open(member) as fh:
+            return pd.read_csv(fh, **kwargs)
+
+
+def load_onestop(
+    raw_dir: Path, cfg: CleaningConfig = _DEFAULT_CLEANING_CFG
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Load OneStop Ordinary Reading (first reading only) into the unified table schema.
+
+    ``article_id`` is only unique within ``article_batch``, so the article key is
+    ``b<batch>a<article_id>`` (30 articles). ``text_id = <article>__<paragraph>__<level>``.
+    Trials whose word sequence deviates from the modal one of their text are dropped.
+    """
+    raw = _read_onestop_ia(raw_dir)
+
+    def _flag(col: str) -> pd.Series:
+        return raw[col].astype(str).str.strip().str.lower().eq("true")
+
+    keep = ~_flag("practice_trial") & ~_flag("repeated_reading_trial") & ~_flag("question_preview")
+    work = raw.loc[keep].copy()
+    if work.empty:
+        raise ValueError("OneStop Ordinary Reading first-reading filter produced zero rows.")
+
+    article = "b" + work["article_batch"].astype(str) + "a" + work["article_id"].astype(str)
+    level = work["difficulty_level"].astype(str).str.strip().str.lower()
+    if not level.isin({"adv", "ele"}).all():
+        raise ValueError("OneStop difficulty_level must be Adv or Ele.")
+    work["_subj"] = work["participant_id"].astype(str)
+    work["_text"] = article + "__" + work["paragraph_id"].astype(str) + "__" + level
+    work["_wnum"] = work["IA_ID"]
+    work["_word"] = work["IA_LABEL"].astype(str).str.strip()
+    work = work[(work["_word"] != "") & work["_wnum"].notna()].copy()
+
+    # Why: a few readers saw a differently tokenized version of a paragraph; word ids are
+    # only comparable inside one canonical word sequence per text.
+    work = work.sort_values(["_text", "_subj", "_wnum"], kind="mergesort")
+    seq = work.groupby(["_text", "_subj"], sort=False)["_word"].agg("\x1f".join)
+    modal = seq.groupby(level=0, sort=False).agg(lambda s: s.value_counts().sort_index().idxmax())
+    ok = seq.eq(modal.reindex(seq.index.get_level_values(0)).to_numpy())
+    n_dropped = int((~ok).sum())
+    if n_dropped:
+        logger.warning("OneStop: dropped %d trials with non-modal word sequence.", n_dropped)
+    ok_idx = seq.index[ok.to_numpy()]
+    work = work[pd.MultiIndex.from_frame(work[["_text", "_subj"]]).isin(ok_idx)].copy()
+    work = _normalize_word_ids(work, "_text", ["_wnum"])
+
+    staged = _build_eye_tracking_staged(
+        work,
+        fp_series=work["IA_FIRST_RUN_DWELL_TIME"],
+        gp_series=work["IA_REGRESSION_PATH_DURATION"],
+        tot_series=work["IA_DWELL_TIME"],
+        skip_series=work["IA_SKIP"],
+    )
+    pos_l, init_l, final_l = _compute_line_flags(
+        work.assign(subject_id=work["_subj"], text_id=work["_text"]),
+        ["subject_id", "text_id"],
+        "IA_TOP",
+    )
+    staged["position_in_line"] = pos_l
+    staged["is_line_initial"] = init_l
+    staged["is_line_final"] = final_l
+    tables = finalize_corpus_tables(staged, "onestop", "eye_tracking", cfg=cfg)
+    tables[0].attrs["n_dropped_nonmodal_trials"] = n_dropped
+    return tables
+
+
 def build_validation_subset(
     texts_by_corpus: Mapping[str, pd.DataFrame],
     passages_by_corpus: Mapping[str, pd.DataFrame],
@@ -1517,4 +1634,77 @@ def prepare_all_corpora(
 
     manifest_path = processed_root / "corpora_manifest.json"
     _write_text_atomic(json.dumps(manifest, indent=2, sort_keys=False) + "\n", manifest_path)
+    return manifest
+
+
+def prepare_replication_corpus(
+    corpus: CorpusName,
+    project_root: Path,
+    raw_dir: Path,
+    processed_dir: Path,
+    cfg: CleaningConfig = _DEFAULT_CLEANING_CFG,
+    force: bool = False,
+) -> dict[str, object]:
+    """Build ``<corpus>_{rt,texts,passages}.parquet`` and merge into ``replication_manifest.json``.
+
+    Never touches the discovery-corpus files (``corpora_manifest.json``, ``validation_*``).
+    """
+    if corpus not in REPLICATION_CORPORA:
+        raise ValueError(f"Unsupported replication corpus: {corpus!r}")
+    c_raw_dir = raw_dir / corpus
+    c_raw_dir.mkdir(parents=True, exist_ok=True)
+    zip_path = c_raw_dir / _ONESTOP_IA_ZIP
+    if not (c_raw_dir / "ia_Paragraph_ordinary.csv").exists():
+        matches = [f for f in _iter_osf_files(_OSF_ONESTOP_URL) if f[1] == _ONESTOP_IA_ZIP]
+        if not matches and not zip_path.exists():
+            raise FileNotFoundError(f"{_ONESTOP_IA_ZIP} not found on OSF zn9sq")
+        if matches:
+            _download_file_atomic(matches[0][2], zip_path, force=force)
+
+    rt_df, texts_df, passages_df = load_onestop(c_raw_dir, cfg=cfg)
+    processed_dir.mkdir(parents=True, exist_ok=True)
+    rt_path = processed_dir / f"{corpus}_rt.parquet"
+    texts_path = processed_dir / f"{corpus}_texts.parquet"
+    passages_path = processed_dir / f"{corpus}_passages.parquet"
+    shas = {
+        "rt": _write_parquet_atomic(rt_df, rt_path),
+        "texts": _write_parquet_atomic(texts_df, texts_path),
+        "passages": _write_parquet_atomic(passages_df, passages_path),
+    }
+    clean_df = apply_cleaning_filters(rt_df, cfg)
+    article_ids = rt_df["text_id"].astype(str).str.split("__").str[0]
+    entry: dict[str, object] = {
+        "modality": "eye_tracking",
+        "source": "OSF zn9sq",
+        "source_file": _ONESTOP_IA_ZIP,
+        "source_sha256": _sha256_file(zip_path) if zip_path.exists() else None,
+        "raw_dir": relpath_clean(c_raw_dir, project_root),
+        "files": {
+            "rt": relpath_clean(rt_path, project_root),
+            "texts": relpath_clean(texts_path, project_root),
+            "passages": relpath_clean(passages_path, project_root),
+        },
+        "sha256": shas,
+        "n_dropped_nonmodal_trials": int(rt_df.attrs.get("n_dropped_nonmodal_trials", 0)),
+        "dropped_trials_reason": (
+            "reader-trials whose word sequence differs from the modal sequence of their text"
+        ),
+        "n_subjects": int(rt_df["subject_id"].nunique()),
+        "n_articles": int(article_ids.nunique()),
+        "n_passages": int(len(passages_df)),
+        "n_words_unique": int(len(texts_df)),
+        "n_rt_rows": int(len(rt_df)),
+        "n_clean_rows": int(len(clean_df)),
+        "skip_rate": round(float(rt_df["skipped"].mean()), 6),
+    }
+    manifest_path = processed_dir / "replication_manifest.json"
+    manifest: dict[str, object] = {"corpora": {}}
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    corpora_entries = dict(manifest.get("corpora", {}))  # type: ignore[call-overload]
+    corpora_entries[corpus] = entry
+    manifest["corpora"] = corpora_entries
+    manifest["cleaning_config"] = asdict(cfg)
+    manifest["created_utc"] = datetime.now(UTC).isoformat()
+    _write_text_atomic(json.dumps(manifest, indent=2) + "\n", manifest_path)
     return manifest

@@ -7,26 +7,21 @@ import json
 import logging
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, cast, get_args
 
 from posttrain_rt.colab_runner import DEFAULT_COLAB_BIN, run_remote_inference
 from posttrain_rt.config import (
+    FAMILY_CLI_CHOICES,
     OPEN_CORPORA,
     CorpusName,
-    FamilyName,
     PromptMode,
     StageName,
+    families_from_cli,
     iter_checkpoints,
     relpath_clean,
 )
 
-_ALL_CORPUS_CHOICES: tuple[CorpusName, ...] = (
-    "provo",
-    "geco",
-    "meco_en",
-    "natural_stories",
-    "dundee",
-)
+_ALL_CORPUS_CHOICES: tuple[CorpusName, ...] = get_args(CorpusName)
 
 
 def _resolve_default_corpora(processed_root: Path) -> list[CorpusName]:
@@ -56,7 +51,7 @@ def _build_parser(default_root: Path) -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--family",
-        choices=["olmo2_7b", "olmo3_7b", "all"],
+        choices=list(FAMILY_CLI_CHOICES),
         default="all",
         help="Model family filter (default: all).",
     )
@@ -135,11 +130,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     processed_root: Path = (args.processed_dir or (project_root / "data" / "processed")).resolve()
     outputs_root: Path = (args.outputs_dir or (project_root / "outputs")).resolve()
 
-    family_filter: FamilyName | None = (
-        None if args.family == "all" else cast(FamilyName, args.family)
-    )
     stage_filter: StageName | None = None if args.stage == "all" else cast(StageName, args.stage)
-    specs = iter_checkpoints(family=family_filter, stage=stage_filter)
+    specs = [
+        cp
+        for family in families_from_cli(args.family)
+        for cp in iter_checkpoints(family=family, stage=stage_filter)
+    ]
     corpora: list[CorpusName] = (
         cast(list[CorpusName], list(args.corpora))
         if args.corpora is not None

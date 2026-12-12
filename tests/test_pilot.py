@@ -198,7 +198,7 @@ def test_render_chat_pilot_markdown_double_blind_table() -> None:
         assert key in md
     assert "--prompt-mode" in md
     assert "/home/" not in md
-    assert "ersoy" not in md.lower()
+    assert Path.home().name.lower() not in md.lower()
 
 
 def test_run_pilot_cli_skip_chat_pilot(
@@ -295,7 +295,7 @@ def test_run_pilot_cli_skip_chat_pilot(
     tp_path = outputs_root / "pilot" / "throughput_pilot.json"
     assert tp_path.is_file()
     tp_text = tp_path.read_text(encoding="utf-8")
-    assert "ersoy" not in tp_text.lower()
+    assert Path.home().name.lower() not in tp_text.lower()
     assert str(tmp_path) not in tp_text
     tp_data = json.loads(tp_text)
     assert tp_data["n_runs"] == 1
@@ -441,7 +441,7 @@ def test_run_pilot_cli_full_chat_pilot(
 
     md_text = chat_md_path.read_text(encoding="utf-8")
     assert "olmo2_7b/rlvr" in md_text
-    assert "ersoy" not in md_text.lower()
+    assert Path.home().name.lower() not in md_text.lower()
     assert str(tmp_path) not in md_text
 
 
@@ -694,8 +694,7 @@ def test_run_pilot_cli_modal_backend(
     assert full_summary["gpu"] == "auto"
 
     md_text = (outputs_root / "pilot" / "chat_template_pilot.md").read_text(encoding="utf-8")
-    assert "rfetha" not in md_text.lower()
-    assert "ersoy" not in md_text.lower()
+    assert Path.home().name.lower() not in md_text.lower()
     assert str(tmp_path) not in md_text
 
     outputs_skip = tmp_path / "outputs_skip"

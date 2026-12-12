@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import cast
+from typing import cast, get_args
 
 import numpy as np
 import pandas as pd
@@ -54,15 +54,9 @@ def resolve_default_hf_cache_dir() -> Path:
 
 DEFAULT_HF_CACHE_DIR: Path = resolve_default_hf_cache_dir()
 
-_FAMILY_CHOICES: tuple[FamilyName, ...] = ("olmo2_7b", "olmo3_7b")
+_FAMILY_CHOICES: tuple[FamilyName, ...] = get_args(FamilyName)
 _STAGE_CHOICES: tuple[StageName, ...] = ("base", "sft", "dpo", "rlvr")
-_CORPUS_CHOICES: tuple[CorpusName, ...] = (
-    "provo",
-    "geco",
-    "meco_en",
-    "natural_stories",
-    "dundee",
-)
+_CORPUS_CHOICES: tuple[CorpusName, ...] = get_args(CorpusName)
 _PROMPT_MODE_CHOICES: tuple[PromptMode, ...] = ("raw", "minimal_chat")
 
 _MODEL_CACHE: dict[str, tuple[PreTrainedModel, PreTrainedTokenizerBase]] = {}
@@ -153,6 +147,7 @@ def _score_and_write_corpus(
     prompt_mode: PromptMode,
     input_dir: Path,
     output_dir: Path,
+    t_grid: Sequence[float] = T_GRID,
 ) -> Path:
     texts_df = pd.read_parquet(input_dir / f"{corpus}_texts.parquet")
     passages_df = pd.read_parquet(input_dir / f"{corpus}_passages.parquet")
@@ -168,7 +163,7 @@ def _score_and_write_corpus(
         texts_df=texts_df,
         passages_df=passages_df,
         prompt_mode=prompt_mode,
-        t_grid=T_GRID,
+        t_grid=t_grid,
         max_len=MAX_LEN,
         stride=STRIDE,
     )
@@ -188,7 +183,7 @@ def _score_and_write_corpus(
         "bos_token_id": spec.bos_token_id,
         "max_len": MAX_LEN,
         "stride": STRIDE,
-        "t_grid": list(T_GRID),
+        "t_grid": [float(x) for x in t_grid],
         "n_rows": int(len(scored_df)),
         "sha256": artifact_sha,
         **_collect_runtime_metadata(elapsed),
@@ -286,6 +281,7 @@ def run_worker(
     corpus: CorpusName | None = None,
     input_dir: Path | None = None,
     output_dir: Path | None = None,
+    t_grid: Sequence[float] = T_GRID,
     extract_val_logits: bool = False,
     val_texts_path: Path | None = None,
     val_passages_path: Path | None = None,
@@ -314,6 +310,7 @@ def run_worker(
                     prompt_mode=prompt_mode,
                     input_dir=input_dir,
                     output_dir=output_dir,
+                    t_grid=t_grid,
                 )
             )
 

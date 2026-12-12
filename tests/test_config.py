@@ -6,12 +6,15 @@ import pytest
 from posttrain_rt.config import (
     BOS_TOKEN_ID,
     CHECKPOINTS,
+    DISCOVERY_FAMILIES,
+    LLAMA_BOS_TOKEN_ID,
     MAX_LEN,
     OPEN_CORPORA,
     STRIDE,
     T_GRID,
     CheckpointSpec,
     CleaningConfig,
+    families_from_cli,
     get_checkpoint,
     iter_checkpoints,
     relpath_clean,
@@ -20,7 +23,7 @@ from posttrain_rt.config import (
 
 
 def test_checkpoints_registry_matches_verified_hf_ids() -> None:
-    assert len(CHECKPOINTS) == 8
+    assert len(CHECKPOINTS) == 12
     assert BOS_TOKEN_ID == 100257
     assert MAX_LEN == 2048
     assert STRIDE == 512
@@ -33,7 +36,7 @@ def test_checkpoints_registry_matches_verified_hf_ids() -> None:
     assert get_checkpoint("olmo3_7b", "sft").repo_id == "allenai/Olmo-3-7B-Instruct-SFT"
     assert get_checkpoint("olmo3_7b", "dpo").repo_id == "allenai/Olmo-3-7B-Instruct-DPO"
     assert get_checkpoint("olmo3_7b", "rlvr").repo_id == "allenai/Olmo-3-7B-Instruct"
-    assert all(cp.bos_token_id == 100257 for cp in CHECKPOINTS)
+    assert all(cp.bos_token_id == 100257 for cp in CHECKPOINTS if cp.family != "tulu3_8b")
     assert [cp.stage for cp in iter_checkpoints(family="olmo3_7b")] == [
         "base",
         "sft",
@@ -65,8 +68,12 @@ def test_checkpoint_metadata_and_iter_filters() -> None:
     assert olmo3_rlvr.has_chat_template is True
     assert olmo3_rlvr.chat_family == "chatml"
 
-    assert len(iter_checkpoints()) == 8
-    assert [cp.family for cp in iter_checkpoints(stage="dpo")] == ["olmo2_7b", "olmo3_7b"]
+    assert len(iter_checkpoints()) == 12
+    assert [cp.family for cp in iter_checkpoints(stage="dpo")] == [
+        "olmo2_7b",
+        "olmo3_7b",
+        "tulu3_8b",
+    ]
     assert iter_checkpoints(family="olmo2_7b", stage="rlvr") == [get_checkpoint("olmo2_7b", "rlvr")]
 
     with pytest.raises(KeyError):
@@ -106,3 +113,18 @@ def test_cleaning_config_defaults_and_relpath_clean(tmp_path: Path) -> None:
     assert relpath_clean(tmp_path, tmp_path) == "."
     with pytest.raises(ValueError):
         relpath_clean(Path("/etc/hosts"), tmp_path)
+
+
+def test_tulu3_registry_four_stages() -> None:
+    specs = iter_checkpoints("tulu3_8b")
+    assert [cp.stage for cp in specs] == ["base", "sft", "dpo", "rlvr"]
+    assert LLAMA_BOS_TOKEN_ID == 128000
+    assert all(cp.bos_token_id == 128000 for cp in specs)
+    assert all(cp.model_type == "llama" for cp in specs)
+    assert all(cp.max_position_embeddings == 131072 for cp in specs)
+    assert [cp.vocab_size for cp in specs] == [128256, 128264, 128264, 128264]
+
+
+def test_cli_all_family_is_discovery_only() -> None:
+    assert families_from_cli("all") == DISCOVERY_FAMILIES == ("olmo2_7b", "olmo3_7b")
+    assert families_from_cli("tulu3_8b") == ("tulu3_8b",)

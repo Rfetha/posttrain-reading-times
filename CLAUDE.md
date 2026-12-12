@@ -6,8 +6,9 @@
 
 ## Dokümanlar
 
-- Araştırma sorusu, H1–H3 hipotezleri, yöntem kalkanı, haftalık iş paketleri (WP1.1–WP8.3), karar kapıları, literatür taraması ve gönderim sırası → [docs/research-plan.md](docs/research-plan.md)
+- Hedef ↔ makalenin güncel hali, kalan işler (Wave 2 kapanışı → Wave pre-3 → Wave 3 → v1.x), H1–H3 ve yöntem kalkanı, önceden kilitli replikasyon (Kilit 1/2), kararlar ve literatür (biten haftalık plan arşivde: `docs/archive/2026-12-12-research-plan-pre-restructure.md`) → [docs/research-plan.md](docs/research-plan.md)
 - Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` & gold UD) tasarım dokümanı → [docs/superpowers/specs/2026-12-10-f1-wave2-design.md](docs/superpowers/specs/2026-12-10-f1-wave2-design.md)
+- Projenin sıfırdan bugüne durumu, bulgular, kilitli kararlar ve açık sorular → [docs/notes/project-status.md](docs/notes/project-status.md)
 - Wave 2 (Faz 3–4) uygulama planı → [docs/superpowers/plans/2026-12-10-f1-wave2-implementation.md](docs/superpowers/plans/2026-12-10-f1-wave2-implementation.md)
 - Faz 1–2 veri şeması, token hizalama ve çıkarım sözleşmesi (Wave 1 arşivlenmiş referans) → [docs/archive/2026-12-09-f1-faz1-2-design.md](docs/archive/2026-12-09-f1-faz1-2-design.md)
 - Faz 1–2 görev kontrol listesi (Wave 1 arşivlenmiş referans) → [docs/archive/2026-12-09-f1-faz1-2-implementation.md](docs/archive/2026-12-09-f1-faz1-2-implementation.md)
@@ -39,10 +40,10 @@
 - Kayan pencere: `max_len=2048, stride=512`; yalnız örtüşmeyen token olasılıkları alınır.
 - Alt-kelime → kelime birleştirmede boşluk ön eki tüm modellerde aynı kuralla toplanır; noktalama kelime surprisal'ına katılmaz (Kiegeland vd., ACL 2026).
 - Sonraki-token entropisi $H(P)$: ana ölçüt kelimenin ilk alt-token'ı, duyarlılık kontrolü alt-token ortalamasıdır.
-- Kilitli WP1.4 protokolü: **`--prompt-mode raw`** tüm 8 checkpoint'te tek tip `BOS_TOKEN_ID = 100257` ile kilitlidir (`minimal_chat` yalnızca Provo duyarlılık kontrolü olarak tutulur).
+- Kilitli WP1.4 protokolü: **`--prompt-mode raw`** tüm ailelerde tek tiptir (OLMo: `BOS_TOKEN_ID = 100257`; Tülu/Llama replikasyonu: `128000`) (`minimal_chat` yalnızca Provo duyarlılık kontrolü olarak tutulur).
 - Çift kör hijyen: çıktı, figür, manifest ve makale taslaklarını anonim tut; yazar adı, kurum, GitHub/HF/Modal kullanıcı adı veya kişisel yol (home dizini) yer almaz.
 
 ## Veri, Çıktı ve Süreç
 
-- Aktif 4 açık korpus: `provo`, `geco`, `meco_en` (`eye_tracking`) ve `natural_stories` (`spr`, özetlerde ayrı raporlanır); `dundee` 72s kuralıyla opsiyonel adaptör olarak `data/raw/dundee/` altında hazırdır. `data/` ve `outputs/` git-dışıdır.
+- Aktif 4 açık korpus: `provo`, `geco`, `meco_en` (`eye_tracking`) ve `natural_stories` (`spr`, özetlerde ayrı raporlanır); `dundee` 72s kuralıyla opsiyonel adaptör olarak `data/raw/dundee/` altında hazırdır. Replikasyon korpusu `onestop` (Ordinary Reading, 180 okur; makale anahtarı `b<batch>a<article_id>`) yalnız `data/processed/onestop_*` + `replication_manifest.json` yazar; replikasyon çıktıları `outputs/replication/` altındadır. `data/` ve `outputs/` git-dışıdır.
 - Evrensel kodlama metodolojisi ve skill akışı `dev-home` üzerinden gelir; ORKIKS Board, kart ve dal kuralları bu repoda geçmez.

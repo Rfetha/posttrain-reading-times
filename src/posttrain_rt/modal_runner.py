@@ -14,7 +14,14 @@ import modal
 
 from posttrain_rt.colab_runner import _resolve_local_hf_token, is_valid_manifest_output
 from posttrain_rt.colab_worker import run_worker
-from posttrain_rt.config import CheckpointSpec, CorpusName, FamilyName, PromptMode, StageName
+from posttrain_rt.config import (
+    T_GRID,
+    CheckpointSpec,
+    CorpusName,
+    FamilyName,
+    PromptMode,
+    StageName,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +67,7 @@ class _ModalPlannedStep:
     local_artifact: Path
     local_manifest: Path
     expected_corpus: str | None
+    t_grid: tuple[float, ...] | None = None
 
 
 def _execute_checkpoint_steps_on_volume(
@@ -89,6 +97,10 @@ def _execute_checkpoint_steps_on_volume(
         rel_val_dir = (
             str(step["remote_rel_val_dir"]) if step.get("remote_rel_val_dir") else None
         )
+        raw_t_grid = step.get("t_grid")
+        step_t_grid: tuple[float, ...] = (
+            tuple(float(x) for x in raw_t_grid) if raw_t_grid is not None else T_GRID
+        )
         is_final = idx == total - 1
 
         run_worker(
@@ -98,6 +110,7 @@ def _execute_checkpoint_steps_on_volume(
             corpus=corpus,
             input_dir=input_dir if corpus is not None else None,
             output_dir=(vol_root / rel_out_dir) if corpus is not None else None,
+            t_grid=step_t_grid,
             extract_val_logits=do_val,
             val_texts_path=val_texts_path if do_val else None,
             val_passages_path=val_passages_path if do_val else None,
@@ -209,7 +222,9 @@ def _run_modal_plan(
     produced_paths: list[Path] = []
 
     with modal.enable_output():
-        with app.run():
+        # Why: detach keeps the Modal app (and remote jobs) alive if this client process dies;
+        # artifacts stay on WORK_VOLUME until a later run downloads them.
+        with app.run(detach=True):
             try:
                 with WORK_VOLUME.batch_upload(force=True) as batch:
                     for input_path in required_inputs:
@@ -223,6 +238,7 @@ def _run_modal_plan(
                             "extract_val_logits": s.extract_val_logits,
                             "remote_rel_output_dir": s.remote_rel_output_dir,
                             "remote_rel_val_dir": s.remote_rel_val_dir,
+                            **({"t_grid": list(s.t_grid)} if s.t_grid is not None else {}),
                         }
                         for s in planned_steps
                     ]
@@ -254,6 +270,7 @@ def _run_modal_plan(
                             expected_family=spec.family,
                             expected_stage=spec.stage,
                             expected_corpus=s.expected_corpus,
+                            expected_t_grid=s.t_grid,
                         ):
                             raise RuntimeError(
                                 "Downloaded Modal artifact failed integrity check: "
@@ -464,3 +481,93 @@ def run_modal_inference(
         required_inputs.append(processed_root / "validation_passages.parquet")
 
     return _run_modal_plan(work_plan, required_inputs, run_id=run_id, gpu=gpu)
+
+
+def run_modal_tail_scan(
+    targets: Sequence[tuple[CheckpointSpec, CorpusName, Literal["low", "high"], tuple[float, ...]]],
+    processed_root: Path,
+    outputs_root: Path,
+    gpu: ModalGpu = "auto",
+    force: bool = False,
+) -> list[Path]:
+    """Run targeted tail-temperature scoring on Modal for boundary-hitting targets."""
+    if not targets:
+        return []
+
+    run_id = f"tail_{uuid.uuid4().hex[:12]}"
+    prompt_mode: PromptMode = "raw"
+    grouped: dict[tuple[FamilyName, StageName], tuple[CheckpointSpec, list[_ModalPlannedStep]]] = {}
+    needed_corpora: list[CorpusName] = []
+
+    for spec, corpus, side, t_grid in targets:
+        if side not in ("low", "high"):
+            raise ValueError(f"Unsupported tail scan side: {side!r}")
+        normalized_grid = tuple(float(x) for x in t_grid)
+        if not normalized_grid:
+            raise ValueError(
+                f"Tail scan target ({spec.family}/{spec.stage}/{corpus}/{side}) has empty t_grid."
+            )
+
+        tail_dir = outputs_root / "temperature" / "tail_scans" / spec.family / spec.stage
+        local_pq = tail_dir / f"{corpus}_{side}.parquet"
+        local_mf = tail_dir / f"{corpus}_{side}.manifest.json"
+
+        if not force and is_valid_manifest_output(
+            local_pq,
+            local_mf,
+            prompt_mode,
+            expected_family=spec.family,
+            expected_stage=spec.stage,
+            expected_corpus=corpus,
+            expected_t_grid=normalized_grid,
+        ):
+            logger.info(
+                "Skipping valid cached tail scan: %s/%s/%s (%s)",
+                spec.family,
+                spec.stage,
+                corpus,
+                side,
+            )
+            continue
+        if local_pq.exists() or local_mf.exists():
+            logger.warning(
+                "Re-running invalid/corrupt or mismatched tail scan: %s/%s/%s (%s)",
+                spec.family,
+                spec.stage,
+                corpus,
+                side,
+            )
+
+        rel_out_dir = f"{run_id}/tail_scans/{spec.family}/{spec.stage}/{side}"
+        step = _ModalPlannedStep(
+            prompt_mode=prompt_mode,
+            corpus=corpus,
+            extract_val_logits=False,
+            remote_rel_output_dir=rel_out_dir,
+            remote_rel_val_dir=None,
+            local_artifact=local_pq,
+            local_manifest=local_mf,
+            expected_corpus=corpus,
+            t_grid=normalized_grid,
+        )
+        key = (spec.family, spec.stage)
+        if key not in grouped:
+            grouped[key] = (spec, [])
+        grouped[key][1].append(step)
+        if corpus not in needed_corpora:
+            needed_corpora.append(corpus)
+
+    work_plan = list(grouped.values())
+    if not work_plan:
+        logger.info(
+            "All requested tail scan artifacts are already valid locally; skipping Modal run."
+        )
+        return []
+
+    required_inputs: list[Path] = []
+    for corpus in needed_corpora:
+        required_inputs.append(processed_root / f"{corpus}_texts.parquet")
+        required_inputs.append(processed_root / f"{corpus}_passages.parquet")
+
+    return _run_modal_plan(work_plan, required_inputs, run_id=run_id, gpu=gpu)
+

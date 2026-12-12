@@ -30,10 +30,11 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-m 'not slow and not gpu'"
+addopts = "-m 'not slow and not gpu and not julia'"
 markers = [
     "slow: uzun suren deney veya buyuk korpus testi",
     "gpu: CUDA ve 7B checkpoint gerektiren test",
+    "julia: Julia MixedModels.jl entegrasyon testi",
 ]
 
 [tool.ruff]

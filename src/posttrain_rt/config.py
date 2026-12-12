@@ -4,19 +4,24 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
-FamilyName = Literal["olmo2_7b", "olmo3_7b"]
+FamilyName = Literal["olmo2_7b", "olmo3_7b", "tulu3_8b"]
 StageName = Literal["base", "sft", "dpo", "rlvr"]
-CorpusName = Literal["provo", "geco", "meco_en", "natural_stories", "dundee"]
+CorpusName = Literal["provo", "geco", "meco_en", "natural_stories", "dundee", "onestop"]
 PromptMode = Literal["raw", "minimal_chat"]
 RtMetricName = Literal["first_pass", "go_past", "total"]
 
 BOS_TOKEN_ID: int = 100257
+LLAMA_BOS_TOKEN_ID: int = 128000
+DISCOVERY_FAMILIES: tuple[FamilyName, ...] = ("olmo2_7b", "olmo3_7b")
+REPLICATION_FAMILIES: tuple[FamilyName, ...] = ("tulu3_8b",)
+FAMILY_CLI_CHOICES: tuple[str, ...] = (*get_args(FamilyName), "all")
 MAX_LEN: int = 2048
 STRIDE: int = 512
 T_GRID: tuple[float, ...] = tuple(round(0.5 + 0.1 * k, 2) for k in range(21))
 OPEN_CORPORA: tuple[CorpusName, ...] = ("provo", "geco", "meco_en", "natural_stories")
+REPLICATION_CORPORA: tuple[CorpusName, ...] = ("onestop",)
 
 
 @dataclass(frozen=True)
@@ -26,7 +31,7 @@ class CheckpointSpec:
     family: FamilyName
     stage: StageName
     repo_id: str
-    model_type: Literal["olmo2", "olmo3"]
+    model_type: Literal["olmo2", "olmo3", "llama"]
     max_position_embeddings: int
     vocab_size: int
     bos_token_id: int
@@ -137,6 +142,50 @@ CHECKPOINTS: tuple[CheckpointSpec, ...] = (
         has_chat_template=True,
         chat_family="chatml",
     ),
+    CheckpointSpec(
+        family="tulu3_8b",
+        stage="base",
+        repo_id="meta-llama/Llama-3.1-8B",
+        model_type="llama",
+        max_position_embeddings=131072,
+        vocab_size=128256,
+        bos_token_id=LLAMA_BOS_TOKEN_ID,
+        has_chat_template=False,
+        chat_family="none",
+    ),
+    CheckpointSpec(
+        family="tulu3_8b",
+        stage="sft",
+        repo_id="allenai/Llama-3.1-Tulu-3-8B-SFT",
+        model_type="llama",
+        max_position_embeddings=131072,
+        vocab_size=128264,
+        bos_token_id=LLAMA_BOS_TOKEN_ID,
+        has_chat_template=True,
+        chat_family="tulu3",
+    ),
+    CheckpointSpec(
+        family="tulu3_8b",
+        stage="dpo",
+        repo_id="allenai/Llama-3.1-Tulu-3-8B-DPO",
+        model_type="llama",
+        max_position_embeddings=131072,
+        vocab_size=128264,
+        bos_token_id=LLAMA_BOS_TOKEN_ID,
+        has_chat_template=True,
+        chat_family="tulu3",
+    ),
+    CheckpointSpec(
+        family="tulu3_8b",
+        stage="rlvr",
+        repo_id="allenai/Llama-3.1-Tulu-3-8B",
+        model_type="llama",
+        max_position_embeddings=131072,
+        vocab_size=128264,
+        bos_token_id=LLAMA_BOS_TOKEN_ID,
+        has_chat_template=True,
+        chat_family="tulu3",
+    ),
 )
 
 _CHECKPOINT_INDEX: dict[tuple[FamilyName, StageName], CheckpointSpec] = {
@@ -162,6 +211,11 @@ def iter_checkpoints(
         for cp in CHECKPOINTS
         if (family is None or cp.family == family) and (stage is None or cp.stage == stage)
     ]
+
+
+def families_from_cli(arg: str) -> tuple[FamilyName, ...]:
+    """Resolve a ``--family`` value; ``all`` means the OLMo discovery families only."""
+    return DISCOVERY_FAMILIES if arg == "all" else (arg,)  # type: ignore[return-value]
 
 
 def temp_col_suffix(temp: float) -> str:
