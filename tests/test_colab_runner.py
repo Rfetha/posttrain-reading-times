@@ -1617,7 +1617,8 @@ def test_run_modal_tail_scan_routes_sides_separately_and_skips_inference_dir(
             self.runs = 0
 
         @contextmanager
-        def run(self) -> Any:
+        def run(self, *, detach: bool = False) -> Any:
+            del detach
             self.runs += 1
             yield self
 
