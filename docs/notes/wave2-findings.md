@@ -338,16 +338,18 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 
 **Erken ve geç ölçütler.** Kayıp `first_pass`, `total` ve atlamada var, `go_past`'te yok. Bu ayrışma, beklenti temelli okuma kuramında surprisal'ın erken sözcüksel işleme etkisine bağlanabilir. Bu yorum henüz sınanmadı (**açık soru**).
 
-**Mekanizma.** Sıcaklık ölçekleme kaybı aileye göre farklı geri alıyor (H3, §4): `olmo2_7b` GECO'da eşleştirilmiş $T^*$'de kayıp kapanıyor (kalibrasyon okuması); `olmo3_7b` GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor ($\Delta_{\text{matched}}$ −0,601 / −0,596 ×10⁻³, $p$ = 0,0002; yapısal artık). Diğer korpuslarda hüküm yok.
+**Mekanizma.** Sıcaklık ölçekleme kaybı aileye göre farklı geri alıyor (H3, §4): `olmo2_7b` GECO'da eşleştirilmiş $T^*$'de kayıp kapanıyor (kalibrasyon okuması); `olmo3_7b` GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor ($\Delta_{\text{matched}}$ −0,601 / −0,596 ×10⁻³, $p$ = 0,0002; yapısal artık). Diğer korpuslarda hüküm yok. Replikasyonda Kilit 2 ön koşulu sağlanmadığından (Tülu meta kaybının GA alt sınırı ≤ 0) H3-R tanımsız; mekanizma bulgusu tek korpusa (GECO) dayanıyor ve keşifsel kalıyor (§8.4, §9.3).
+
+**Replikasyon.** Ön kayıtlı genelleme replikasyonunda iki OneStop kolu (OLMo-2, Olmo-3) kaybı replike etti; Tülu 3 kolu aynı yönde ama belirsiz (§9). Etki yeni bir göz takibi korpusuna genelleniyor; farklı ön eğitime genellenmesi açık. SFT'de saptanabilir kayıp yok, ancak SFT nötrlüğü TOST'ta gösterilemedi.
 
 ---
 
 ## 8. Başlık: Sınırlılıklar, Açık Sorular ve Wave 3
 
 ### 8.1 Sınırlılıklar
-1. Birincil testte anlamlılık tek korpusta (GECO). Provo'da güç yetersiz, MECO-EN'de taban etkisi var.
+1. Birincil testte anlamlılık tek korpusta (GECO). Provo'da güç yetersiz, MECO-EN'de taban etkisi var. Replikasyonda (§9) etki OneStop'ta iki OLMo kolunda da görüldü.
 2. Etki küçük: Base PPP'nin %7–18'i.
-3. Yalnız iki model ailesi var, ikisi de 7B OLMo. Veri yalnız İngilizce.
+3. Yalnız iki model ailesi var, ikisi de 7B OLMo. Veri yalnız İngilizce. Replikasyonda Tülu 3 (Llama-3.1) kolu belirsiz kaldı (§9); ön eğitim genellemesi açık.
 4. Çoklu karşılaştırma düzeltmesi (BH-FDR / Holm) henüz uygulanmadı. `olmo2_7b` GECO kaybının ($p$ = .011–.027) düzeltme sonrası durumu belirsiz.
 
 ### 8.2 Bu sınırlılıklar için alınan kararlar (10 Aralık 2026)
@@ -389,7 +391,7 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
     - Birleşik göz takibi meta-tahmini (Provo, GECO, MECO-EN; $k=3$; Hartung–Knapp): hiçbir aşama kontrastı anlamlı değil. Örnek: OLMo-2 DPO −0.151 ×10⁻³ ($p$ = .28), OLMo-3 RLVR −0.152 ×10⁻³ ($p$ = .62). $k=3$ ile HK aralığı çok geniş; korpuslar havuzlanınca kayıp tek başına anlamlı değil. Bu, doğrulayıcı replikasyonun gerekçesini güçlendirir.
     - Base–aşama kelime surprisal korelasyonu GECO'da Pearson $r$ = 0.89–0.95.
 - **Makale çerçevesi.** Ana iddia göz takibine sınırlı tutulacak.
-  - Başlık adayı: *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3 sonucu (§4) artık kesin; başlık kararı F'de; eski "Less Humanlike Readers" iddiası fazla genel.
+  - Başlık adayı: *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3 sonucu (§4) artık kesin; başlık kararı F'de; eski "Less Humanlike Readers" iddiası fazla genel. Replikasyon sonrası öneri (açık karar, F): SFT nötrlüğü TOST'ta gösterilemediği için "Not Instruction Tuning" fazla güçlü; yumuşatılmış aday *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; SFT karşılaştırması metinde "saptanabilir kayıp yok" (§8.4).
 
 ### 8.3 Açık sorular
 1. Provo/`olmo3_7b`'deki ters yön gerçek bir aile × korpus etkileşimi mi? Sınamak için fold kaldıraç analizi ve farkların farkı ($\Delta^{\text{olmo3}} - \Delta^{\text{olmo2}}$) için bootstrap GA gerekiyor.
@@ -398,6 +400,44 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
 4. Kaybın büyüklüğü ile Wave 1 aşırı güven açığı arasında bir ilişki var mı? Ön ipucu: Provo'da `olmo3_7b` SFT (+1.61 bit) ile `olmo2_7b` DPO (+1.71 bit) benzer açıkta zıt PPP farkı veriyor (+0.46'ya karşı −0.52).
 5. Natural Stories `random_slopes` kararsızlığının kök nedeni ne?
 6. Sonraki makale adayı: bu kaybı düzelten bir müdahale. H3 yönü aileye bağlı gösterdi (§4): OLMo-2 GECO kalibrasyon, OLMo-3 GECO yapısal artık. Kayıp kalibrasyondan geliyorsa sıcaklık ya da dağılım yumuşatma; yapısalsa KL veya distilasyon tabanlı düzeltme (bkz. [research-plan.md](../research-plan.md) §8.3).
+
+### 8.4 Makale yazımında ele alınacak hakem riskleri (F kararı, 12 Ara 2026)
+Bu beş risk makalede açıkça ele alınacak (karar F'nin). Sayılar §9'dan.
+1. **"Not Instruction Tuning" iddiası fazla güçlü.** SFT nötrlüğü TOST'ta hiçbir yerde gösterilemedi (hep belirsiz, güç yetersiz); söylenebilecek: "SFT'de saptanabilir kayıp yok". Öneri: başlık *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; SFT karşılaştırması metinde. Başlık değişikliği hâlâ F'nin açık kararı.
+2. **Etki küçük.** Replikasyonda $C$ = −0,137 … −0,331 ×10⁻³ nat/gözlem (OneStop: göreli kayıp %5,4 ve %8,8); keşifte GECO'da Base'e göre −0,16 … −0,55. Göreli yüzde (% Base PPP) ve ön kayıtla birlikte savunulur.
+3. **Ön eğitim genellemesi açık.** Tülu 3 (Llama-3.1) kolu belirsiz olduğundan iddia "OLMo ailelerinde ve yeni bir korpusta" diye sınırlanır.
+4. **Göz takibiyle sınırlı.** SPR'de (Natural Stories) etki yok; sınırlılık olarak değil, modalite bulgusu olarak sunulur.
+5. **Mekanizma (H3) tek korpusa (GECO) dayanıyor.** Kısa paragraf, "keşifsel" etiketiyle; Tülu 3'te H3-R tanımsız (§9.3).
+
+---
+
+## 9. Başlık: Önceden Belirlenmiş Replikasyon (Görev 17)
+
+Kilit metinleri [research-plan.md](../research-plan.md) §4.3'te (Kilit 1 `a7fce07`, $\theta_{33}$ ek satırı `eeedf9e`, Kilit 2 `b4e3dab`); bu bölüm yalnız sonuçları raporlar, kilitleri değiştirmez. Kaynak: `outputs/replication/lme_cv/summary_primary.csv` (Tülu 3 8B × Provo, GECO, MECO-EN, Natural Stories, OneStop; 20 hücre), `outputs/replication/lme_cv/olmo_onestop/summary_primary.csv` (OLMo-2/3 × OneStop; 8 hücre), `outputs/replication/contrasts/confirmatory_test.csv`, `outputs/contrasts/discovery_theta33.json` ($\theta_{33} = 1{,}03\times10^{-4}$).
+
+**Yöntem notu.** 28 hücrenin tümünde `n_failed_folds = 0` ve `n_singular_folds = 0`; doğrulayıcı testin üç kolunda `n_dropped_rows = 0`. `run_lme_cv.py` özet CSV'yi koşu başına baştan yazdığı için iki koşu ayrı `--out-dir`'e yazıldı (`lme_cv/` ve `lme_cv/olmo_onestop/`); Julia `runs` dizini ortaktır (`lme_cv/runs`). Birimler: ×10⁻³ nat/gözlem; $C = \overline{\text{PPP}}(\text{DPO},\text{RLVR}) - \text{PPP}(\text{SFT})$, $C<0$ kayıp.
+
+### 9.1 Birincil doğrulayıcı test
+
+| Kol | $C$ | %95 GA | $p_{\text{Holm}}$ | Göreli kayıp (% Base PPP) | Sonuç |
+|---|---:|---|---:|---:|---|
+| (a) OLMo-2 × OneStop | −0,228 | [−0,331; −0,123] | 0,0008 | %8,8 | **replike etti** |
+| (b) Olmo-3 × OneStop | −0,137 | [−0,199; −0,075] | 0,0006 | %5,4 | **replike etti** |
+| (c) Tülu 3 × {Provo, GECO, MECO-EN, OneStop} meta | −0,331 | [−0,717; +0,055] | 0,072 | yorumlanmaz | **belirsiz** |
+
+- **Kol (c).** Rastgele etkili meta ($k = 4$; Paule–Mandel $\hat\tau^2 = 4{,}9\times10^{-8}$ nat²; Hartung–Knapp, $df = 3$). Sabit etki duyarlılık: −0,319 [−0,391; −0,247]. *Small telescopes* "replike etmedi" ölçütü de sağlanmadı: kayıp GA'sının üst sınırı $\theta_{33} = 0{,}103$'ün altında değil. $\text{MDE}_{80} = 0{,}34$ (kol a: 0,149; kol b: 0,088). Belirsizlik, düşük güçten (az korpus, geniş HK aralığı) geliyor; "etki yok" okunamaz.
+- **Tülu 3 korpus başına (betimleyici; özet CSV'deki PPP'lerden hesaplanan $C$).** Provo −0,272, GECO −0,668, MECO-EN −0,099, OneStop −0,241; dört korpusta da yön negatif. MECO-EN'de Tülu Base PPP ≈ 0 (−0,007) olduğundan göreli kayıp (CSV'de −280 %) yorumlanmaz.
+- **Natural Stories (SPR), Tülu 3, keşifsel** (doğrulayıcı teste girmez): PPP Base 0,985 / SFT 0,889 / DPO 0,898 / RLVR 0,889; $C \approx +0{,}004$ (kayıp yok). Keşifteki SPR null'ıyla tutarlı.
+
+### 9.2 Eş koşullar ve 2×2 karar
+
+- **H-R2 (ort(DPO, RLVR) − Base).** Tülu 3: −0,303 [−0,498; −0,108] (Base'e göre de kayıp). OLMo-2 × OneStop −0,162 [−0,405; +0,108]; Olmo-3 × OneStop +0,068 [−0,243; +0,469]. Bu iki kolda SFT'ye göre kayıp var, Base'e göre belirsiz (Kilit 1 H-R2 kuralı).
+- **H-R3 (SFT − Base, TOST).** Her kolda ve Tülu 3'ün dört korpusunda "belirsiz" (güç yetersiz). SFT − Base: Tülu 3 −0,025; OLMo-2 +0,067; Olmo-3 +0,205. "SFT nötr" denemez; "SFT'de saptanabilir kayıp yok" denir.
+- **2×2 karar.** OneStop kolları Var, Tülu 3 kolu Belirsiz (belirsiz "Yok" sayılmaz, ayrıca raporlanır). Önceden tanımlı yorum: etki yeni bir göz takibi korpusuna genelleniyor; farklı ön eğitime (Llama-3.1) genellenmesi belirsiz ($k = 4$, HKSJ, düşük güç).
+
+### 9.3 Kilit 2 (H3-R): tanımsız
+
+Ön koşul sağlanmadı: Tülu meta kaybı $\bar L = -C$ için %95 GA alt sınırı $-0{,}055 \le 0$. Kilit kuralı gereği H3-R test edilmez ve yorumlanmaz. Tülu 3 sıcaklık koşusu (Görev 17 Adım 3) sürüyor; sonuçları yalnız betimleyici raporlanacak.
 
 ---
 
