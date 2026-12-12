@@ -4,9 +4,9 @@
 
 **Goal:** Build and verify the end-to-end Faz 1 + Faz 2 (WP1.1–WP2.3) data normalization, token alignment, stateless Google Colab L4/A100 `bf16` inference (8 checkpoints × 4 corpora, 21-$T$ grid, $H(P)$, ~2,000-token validation logits), pilot reporting, and PPL/entropy diagnostics pipeline.
 
-**Architecture:** All corpus loaders, Kiegeland (ACL 2026) token alignment, unit tests, and diagnostics run locally under `/home/ersoy/code/global_venv` over Parquet files in `data/` and `outputs/`. GPU inference runs statelessly on Google Colab L4/A100 VMs via `/home/ersoy/code/global_venv/bin/colab`, uploading only compact unique-text Parquets, executing `bf16` forward passes with `float32` `log_softmax` in bits, downloading each `(checkpoint, corpus)` Parquet immediately with SHA-256 atomic manifests, purging VM HF cache between checkpoints, and guaranteeing `colab stop` on exit or signal.
+**Architecture:** All corpus loaders, Kiegeland (ACL 2026) token alignment, unit tests, and diagnostics run locally under `<global_venv>` over Parquet files in `data/` and `outputs/`. GPU inference runs statelessly on Google Colab L4/A100 VMs via `<global_venv>/bin/colab`, uploading only compact unique-text Parquets, executing `bf16` forward passes with `float32` `log_softmax` in bits, downloading each `(checkpoint, corpus)` Parquet immediately with SHA-256 atomic manifests, purging VM HF cache between checkpoints, and guaranteeing `colab stop` on exit or signal.
 
-**Tech Stack:** Python 3.12 (`/home/ersoy/code/global_venv`), PyTorch `2.10.0+cu130`, Transformers `5.10.2` (`olmo2` + `olmo3`), Pandas, PyArrow, NumPy, `wordfreq`, `openpyxl`, `rdata`, `matplotlib`, `google-colab-cli` (`0.8.1`), `pytest`, `ruff`, `mypy`.
+**Tech Stack:** Python 3.12 (`<global_venv>`), PyTorch `2.10.0+cu130`, Transformers `5.10.2` (`olmo2` + `olmo3`), Pandas, PyArrow, NumPy, `wordfreq`, `openpyxl`, `rdata`, `matplotlib`, `google-colab-cli` (`0.8.1`), `pytest`, `ruff`, `mypy`.
 
 **Spec:** [docs/archive/2026-12-09-f1-faz1-2-design.md](2026-12-09-f1-faz1-2-design.md)
 
@@ -14,14 +14,14 @@
 
 ## Global Constraints
 
-- Python environment: `/home/ersoy/code/global_venv` (do NOT create a new `.venv`). Approved additions for this phase: `matplotlib`, `openpyxl`, `rdata` only.
-- Quality gates on every task: `/home/ersoy/code/global_venv/bin/pytest`, `/home/ersoy/code/global_venv/bin/ruff check .`, `/home/ersoy/code/global_venv/bin/mypy`.
-- Primary GPU: Google Colab via `/home/ersoy/code/global_venv/bin/colab` (L4 24 GB primary, A100 40–80 GB optional). Always `colab stop` on completion or error.
+- Python environment: `<global_venv>` (do NOT create a new `.venv`). Approved additions for this phase: `matplotlib`, `openpyxl`, `rdata` only.
+- Quality gates on every task: `<global_venv>/bin/pytest`, `<global_venv>/bin/ruff check .`, `<global_venv>/bin/mypy`.
+- Primary GPU: Google Colab via `<global_venv>/bin/colab` (L4 24 GB primary, A100 40–80 GB optional). Always `colab stop` on completion or error.
 - Unquantized `torch.bfloat16` weights only (4-bit/8-bit quantization forbidden). `log_softmax` and entropy $H(P) = -\sum_v p_v \log_2 p_v$ always computed in `float32` in **bits** ($\log_2$).
 - Uniform BOS token ID `100257` (`<|endoftext|>`) explicitly prepended in `raw` mode across all 8 checkpoints (including `allenai/Olmo-3-1025-7B` where `bos_token_id=None`).
 - Sliding window: `max_len=2048, stride=512`, reset at each `text_id`, scoring non-overlapping tokens strictly once.
 - Temperature grid: 21 values `T_GRID = (0.50, 0.60, ..., 2.50)`.
-- Double-blind hygiene: no absolute user paths (`/home/ersoy/...`), author names, institutions, or usernames in any output JSON/CSV/Markdown/PNG.
+- Double-blind hygiene: no absolute user paths (`<home>/...`), author names, institutions, or usernames in any output JSON/CSV/Markdown/PNG.
 - Git discipline: never commit `data/`, `outputs/`, or unrelated dirty working-tree docs; stage only task files per commit.
 
 ## Review Focus
@@ -49,13 +49,13 @@
   - Dataclasses: `CheckpointSpec` (frozen), `CleaningConfig` (frozen)
   - Functions: `get_checkpoint(family: FamilyName, stage: StageName) -> CheckpointSpec`, `iter_checkpoints(family: FamilyName | None = None, stage: StageName | None = None) -> list[CheckpointSpec]`, `temp_col_suffix(temp: float) -> str` (e.g. `1.0 -> "t1_00"`, `0.5 -> "t0_50"`), `relpath_clean(path: Path, root: Path) -> str` (guarantees relative POSIX path for double-blind manifests).
 
-- [x] **Step 1: Install approved packages into `/home/ersoy/code/global_venv` and update `pyproject.toml`**
+- [x] **Step 1: Install approved packages into `<global_venv>` and update `pyproject.toml`**
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/pip install matplotlib openpyxl rdata
+<global_venv>/bin/pip install matplotlib openpyxl rdata
 ```
-Expected: exit 0; `/home/ersoy/code/global_venv/bin/python -c "import matplotlib, openpyxl, rdata"` exits 0.
+Expected: exit 0; `<global_venv>/bin/python -c "import matplotlib, openpyxl, rdata"` exits 0.
 Add `"wordfreq"`, `"matplotlib"`, `"openpyxl"`, `"rdata"`, `"requests"` to `dependencies` in `pyproject.toml`.
 
 - [x] **Step 2: Write the failing test in `tests/test_config.py`**
@@ -114,7 +114,7 @@ def test_cleaning_config_defaults_and_relpath_clean(tmp_path: Path) -> None:
 
 - [x] **Step 3: Run test to verify it fails**
 
-Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_config.py -v`
+Run: `<global_venv>/bin/pytest tests/test_config.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.config'`.
 
 - [x] **Step 4: Implement `src/posttrain_rt/config.py`**
@@ -125,9 +125,9 @@ Implement all types, frozen dataclasses, the 8 verified `CheckpointSpec` records
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/pytest tests/test_config.py -v
-/home/ersoy/code/global_venv/bin/ruff check src/posttrain_rt/config.py tests/test_config.py
-/home/ersoy/code/global_venv/bin/mypy
+<global_venv>/bin/pytest tests/test_config.py -v
+<global_venv>/bin/ruff check src/posttrain_rt/config.py tests/test_config.py
+<global_venv>/bin/mypy
 ```
 Expected: all PASS, 0 errors.
 
@@ -175,7 +175,7 @@ Include tests verifying:
 
 - [x] **Step 2: Run test to verify it fails**
 
-Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_corpora.py -v`
+Run: `<global_venv>/bin/pytest tests/test_corpora.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.corpora'`.
 
 - [x] **Step 3: Implement `src/posttrain_rt/corpora.py` and `scripts/prepare_corpora.py`**
@@ -186,9 +186,9 @@ Implement the exact schemas from Spec Section 4.2, clean Unicode `P*` stripping 
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/pytest tests/test_corpora.py -v
-/home/ersoy/code/global_venv/bin/ruff check src/posttrain_rt/corpora.py scripts/prepare_corpora.py tests/test_corpora.py
-/home/ersoy/code/global_venv/bin/mypy
+<global_venv>/bin/pytest tests/test_corpora.py -v
+<global_venv>/bin/ruff check src/posttrain_rt/corpora.py scripts/prepare_corpora.py tests/test_corpora.py
+<global_venv>/bin/mypy
 ```
 Expected: all PASS, 0 errors.
 
@@ -232,7 +232,7 @@ Include tests verifying:
 
 - [x] **Step 2: Run test to verify it fails**
 
-Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_token_align.py -v`
+Run: `<global_venv>/bin/pytest tests/test_token_align.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.token_align'`.
 
 - [x] **Step 3: Implement `src/posttrain_rt/token_align.py`**
@@ -243,9 +243,9 @@ Implement `build_prompt_prefix`, `plan_sliding_windows`, and `align_passage_word
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/pytest tests/test_token_align.py -v
-/home/ersoy/code/global_venv/bin/ruff check src/posttrain_rt/token_align.py tests/test_token_align.py
-/home/ersoy/code/global_venv/bin/mypy
+<global_venv>/bin/pytest tests/test_token_align.py -v
+<global_venv>/bin/ruff check src/posttrain_rt/token_align.py tests/test_token_align.py
+<global_venv>/bin/mypy
 ```
 Expected: all PASS, 0 errors.
 
@@ -282,7 +282,7 @@ Include tests using a tiny random `Olmo2Config(vocab_size=256, hidden_size=32, i
 
 - [x] **Step 2: Run test to verify it fails**
 
-Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_inference.py -v`
+Run: `<global_venv>/bin/pytest tests/test_inference.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.inference'`.
 
 - [x] **Step 3: Implement `src/posttrain_rt/inference.py`**
@@ -293,9 +293,9 @@ Implement `load_model_and_tokenizer`, `compute_t_grid_metrics_from_logits`, `sco
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/pytest tests/test_inference.py -v
-/home/ersoy/code/global_venv/bin/ruff check src/posttrain_rt/inference.py tests/test_inference.py
-/home/ersoy/code/global_venv/bin/mypy
+<global_venv>/bin/pytest tests/test_inference.py -v
+<global_venv>/bin/ruff check src/posttrain_rt/inference.py tests/test_inference.py
+<global_venv>/bin/mypy
 ```
 Expected: all PASS, 0 errors.
 
@@ -323,8 +323,8 @@ git commit -m "feat: add single-pass bf16/float32 T-grid inference and validatio
   - `src/posttrain_rt/colab_runner.py`:
     - `sha256_file(path: Path) -> str`
     - `is_valid_manifest_output(artifact_path: Path, manifest_path: Path, expected_prompt_mode: PromptMode) -> bool`
-    - `class ColabSession`: context manager wrapping `/home/ersoy/code/global_venv/bin/colab` (`sessions`, `new -s <name> --gpu L4|A100`, `ensure_olmo3_support()`, `upload`, `exec_code`, `download`, `stop`), installing temporary `SIGINT`/`SIGTERM` handlers that stop the VM before re-raising.
-    - `run_remote_inference(specs: Sequence[CheckpointSpec], corpora: Sequence[CorpusName], prompt_mode: PromptMode, processed_root: Path, outputs_root: Path, project_root: Path, gpu: Literal["L4", "A100"] = "L4", force: bool = False, extract_val_logits: bool = True, colab_bin: str = "/home/ersoy/code/global_venv/bin/colab") -> list[Path]` — skips only pairs passing `is_valid_manifest_output`; downloads each `(checkpoint, corpus)` Parquet + manifest immediately after it completes; purges VM HF cache after each checkpoint finishes all corpora + val logits.
+    - `class ColabSession`: context manager wrapping `<global_venv>/bin/colab` (`sessions`, `new -s <name> --gpu L4|A100`, `ensure_olmo3_support()`, `upload`, `exec_code`, `download`, `stop`), installing temporary `SIGINT`/`SIGTERM` handlers that stop the VM before re-raising.
+    - `run_remote_inference(specs: Sequence[CheckpointSpec], corpora: Sequence[CorpusName], prompt_mode: PromptMode, processed_root: Path, outputs_root: Path, project_root: Path, gpu: Literal["L4", "A100"] = "L4", force: bool = False, extract_val_logits: bool = True, colab_bin: str = "<global_venv>/bin/colab") -> list[Path]` — skips only pairs passing `is_valid_manifest_output`; downloads each `(checkpoint, corpus)` Parquet + manifest immediately after it completes; purges VM HF cache after each checkpoint finishes all corpora + val logits.
   - `scripts/run_inference.py`: CLI `--prompt-mode raw|minimal_chat [--family olmo2_7b|olmo3_7b|all] [--stage base|sft|dpo|rlvr|all] [--corpora ...] [--gpu L4|A100] [--force]`.
 
 - [x] **Step 1: Write the failing tests in `tests/test_colab_runner.py`**
@@ -337,7 +337,7 @@ Include tests verifying:
 
 - [x] **Step 2: Run test to verify it fails**
 
-Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_colab_runner.py -v`
+Run: `<global_venv>/bin/pytest tests/test_colab_runner.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.colab_runner'`.
 
 - [x] **Step 3: Implement `colab_worker.py`, `colab_runner.py`, and `scripts/run_inference.py`**
@@ -348,9 +348,9 @@ Ensure `ColabSession.upload` packages `src/posttrain_rt` cleanly (e.g., tar.gz e
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/pytest tests/test_colab_runner.py -v
-/home/ersoy/code/global_venv/bin/ruff check src/posttrain_rt/colab_worker.py src/posttrain_rt/colab_runner.py scripts/run_inference.py tests/test_colab_runner.py
-/home/ersoy/code/global_venv/bin/mypy
+<global_venv>/bin/pytest tests/test_colab_runner.py -v
+<global_venv>/bin/ruff check src/posttrain_rt/colab_worker.py src/posttrain_rt/colab_runner.py scripts/run_inference.py tests/test_colab_runner.py
+<global_venv>/bin/mypy
 ```
 Expected: all PASS, 0 errors.
 
@@ -383,7 +383,7 @@ Test `compare_prompt_modes` on synthetic `raw_df` and `chat_df` (verifying exact
 
 - [x] **Step 2: Run test to verify it fails**
 
-Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_pilot.py -v`
+Run: `<global_venv>/bin/pytest tests/test_pilot.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.pilot'`.
 
 - [x] **Step 3: Implement `src/posttrain_rt/pilot.py` and `scripts/run_pilot.py`**
@@ -394,9 +394,9 @@ Use `scipy.stats.pearsonr` and `scipy.stats.spearmanr` on aligned non-NaN rows (
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/pytest tests/test_pilot.py -v
-/home/ersoy/code/global_venv/bin/ruff check src/posttrain_rt/pilot.py scripts/run_pilot.py tests/test_pilot.py
-/home/ersoy/code/global_venv/bin/mypy
+<global_venv>/bin/pytest tests/test_pilot.py -v
+<global_venv>/bin/ruff check src/posttrain_rt/pilot.py scripts/run_pilot.py tests/test_pilot.py
+<global_venv>/bin/mypy
 ```
 Expected: all PASS, 0 errors.
 
@@ -436,7 +436,7 @@ Create synthetic `outputs/inference/{family}/{stage}/{corpus}.parquet` and `rt_d
 
 - [x] **Step 2: Run test to verify it fails**
 
-Run: `/home/ersoy/code/global_venv/bin/pytest tests/test_diagnostics.py -v`
+Run: `<global_venv>/bin/pytest tests/test_diagnostics.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'posttrain_rt.diagnostics'`.
 
 - [x] **Step 3: Implement `src/posttrain_rt/diagnostics.py` and `scripts/run_diagnostics.py`**
@@ -447,9 +447,9 @@ Force `matplotlib.use("Agg")` before importing `pyplot` so headless WSL2 runs cl
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/pytest -v
-/home/ersoy/code/global_venv/bin/ruff check .
-/home/ersoy/code/global_venv/bin/mypy
+<global_venv>/bin/pytest -v
+<global_venv>/bin/ruff check .
+<global_venv>/bin/mypy
 ```
 Expected: ALL tests PASS, 0 lint errors, 0 mypy errors.
 
@@ -475,7 +475,7 @@ git commit -m "feat: add WP2.2 PPL/entropy diagnostics plots and WP2.3 cleaning 
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/python scripts/prepare_corpora.py
+<global_venv>/bin/python scripts/prepare_corpora.py
 ```
 Expected: exit 0; `data/processed/corpora_manifest.json`, `validation_subset.parquet`, `validation_passages.parquet`, `{provo,geco,meco_en,natural_stories}_{rt,texts,passages}.parquet`, and `outputs/diagnostics/corpora_summary.csv` created with non-zero rows and zero offset-alignment mismatches.
 
@@ -483,8 +483,8 @@ Expected: exit 0; `data/processed/corpora_manifest.json`, `validation_subset.par
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/python scripts/run_pilot.py --gpu L4
-/home/ersoy/code/global_venv/bin/colab sessions
+<global_venv>/bin/python scripts/run_pilot.py --gpu L4
+<global_venv>/bin/colab sessions
 ```
 Expected: exit 0; `outputs/pilot/throughput_pilot.json` shows peak VRAM `< 20 GB` on L4, `outputs/pilot/chat_template_pilot.md` generated, and `colab sessions` reports **0 active sessions** (VM cleanly stopped).
 
@@ -496,9 +496,9 @@ Present `outputs/pilot/chat_template_pilot.md` and `outputs/pilot/throughput_pil
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/python scripts/run_inference.py --prompt-mode <LOCKED_MODE> --family all --stage all --gpu L4
-/home/ersoy/code/global_venv/bin/colab sessions
-/home/ersoy/code/global_venv/bin/colab usage
+<global_venv>/bin/python scripts/run_inference.py --prompt-mode <LOCKED_MODE> --family all --stage all --gpu L4
+<global_venv>/bin/colab sessions
+<global_venv>/bin/colab usage
 ```
 Expected: 32 `(checkpoint, corpus)` Parquets + manifests and 8 `val_logits.npz` + manifests (all `max_abs_err_bits < 2e-2`), `colab sessions` shows **0 active sessions**.
 
@@ -506,6 +506,6 @@ Expected: 32 `(checkpoint, corpus)` Parquets + manifests and 8 `val_logits.npz` 
 
 Run:
 ```bash
-/home/ersoy/code/global_venv/bin/python scripts/run_diagnostics.py
+<global_venv>/bin/python scripts/run_diagnostics.py
 ```
 Expected: `outputs/diagnostics/ppl_by_stage.png`, `outputs/diagnostics/entropy_by_stage.png`, `outputs/diagnostics/spike_audit.csv`, and `outputs/diagnostics/cleaning_audit_{corpus}.csv` generated cleanly and ready for [E] WP2.3 review and Faz 3 planning.
