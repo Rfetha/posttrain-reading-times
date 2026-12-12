@@ -312,12 +312,18 @@ def test_select_nested_tstar_leak_free(
     pert_rt = rt_df.copy()
     pert_inf = inf_df.copy()
     mask_rt0 = pert_rt["text_id"].isin(fold0_passages)
-    pert_rt.loc[mask_rt0, "rt_first_pass"] = 250.0 + 30.0 * pert_inf.set_index(
-        ["text_id", "word_id"]
-    ).loc[
-        list(zip(pert_rt.loc[mask_rt0, "text_id"], pert_rt.loc[mask_rt0, "word_id"], strict=True)),
-        "surprisal_t0_50",
-    ].to_numpy()
+    pert_rt.loc[mask_rt0, "rt_first_pass"] = (
+        250.0
+        + 30.0
+        * pert_inf.set_index(["text_id", "word_id"])
+        .loc[
+            list(
+                zip(pert_rt.loc[mask_rt0, "text_id"], pert_rt.loc[mask_rt0, "word_id"], strict=True)
+            ),
+            "surprisal_t0_50",
+        ]
+        .to_numpy()
+    )
     pert_rt.loc[mask_rt0, "RT"] = pert_rt.loc[mask_rt0, "rt_first_pass"]
 
     folds_pert, _ = select_nested_tstar(
@@ -860,6 +866,7 @@ def test_build_h3_matrix_report_classifications(tmp_path: Path) -> None:
     )
 
     out_path = tmp_path / "outputs" / "temperature" / "h3_matrix_report.md"
+
     def _m(fam: str, cor: str, stg: str, rec: float, hi: float, p: float) -> dict[str, object]:
         return {
             "family": fam,
@@ -900,6 +907,17 @@ def test_build_h3_matrix_report_classifications(tmp_path: Path) -> None:
     assert "M1_pmean" in report_text
     assert "/home/" not in report_text
     assert "/Users/" not in report_text
+
+
+def _persist_fake_batch(
+    work_dir: Path, frame_df: pd.DataFrame, res_df: pd.DataFrame, obs_df: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Write the artifacts the real run_julia_batch leaves in work_dir (read by Delta_matched)."""
+    work_dir.mkdir(parents=True, exist_ok=True)
+    frame_df.reset_index(drop=True).to_feather(work_dir / "frame.arrow")
+    obs_df.reset_index(drop=True).to_feather(work_dir / "obs_loglik.arrow")
+    (work_dir / "job_results.json").write_text(res_df.to_json(orient="records"))
+    return res_df, obs_df
 
 
 def test_run_temperature_cli_boundary_without_and_with_tail_scan(
@@ -1037,7 +1055,12 @@ def test_run_temperature_cli_boundary_without_and_with_tail_scan(
                     "error_msg": "",
                 }
             )
-        return pd.DataFrame(res_rows), pd.concat(obs_chunks, ignore_index=True)
+        return _persist_fake_batch(
+            batch_work_dir,
+            frame_df,
+            pd.DataFrame(res_rows),
+            pd.concat(obs_chunks, ignore_index=True),
+        )
 
     tail_calls: list[list[tuple[str, str, str, str, tuple[float, ...]]]] = []
 
@@ -1167,6 +1190,11 @@ def test_run_temperature_cli_boundary_without_and_with_tail_scan(
     report_text = report_path.read_text(encoding="utf-8")
     assert "/home/" not in report_text
     assert "/Users/" not in report_text
+    # The pipeline itself must produce the primary matched-delta table and feed it to the report.
+    matched_out = pd.read_csv(temp_out / "matched_delta_results.csv")
+    assert tuple(matched_out.columns) == MATCHED_DELTA_COLUMNS
+    assert set(matched_out["stage"]) == {"sft", "dpo", "rlvr"}
+    assert "matched sonucu yok" not in report_text
 
 
 def test_run_temperature_cli_no_targets_skips_tail_scan(
@@ -1213,7 +1241,7 @@ def test_run_temperature_cli_no_targets_skips_tail_scan(
         julia_bin: str = "julia",
         force: bool = False,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
-        del batch_work_dir, julia_bin, force
+        del julia_bin, force
         res_rows: list[dict[str, object]] = []
         obs_chunks: list[pd.DataFrame] = []
         for job in jobs:
@@ -1252,7 +1280,12 @@ def test_run_temperature_cli_no_targets_skips_tail_scan(
                     "error_msg": "",
                 }
             )
-        return pd.DataFrame(res_rows), pd.concat(obs_chunks, ignore_index=True)
+        return _persist_fake_batch(
+            batch_work_dir,
+            frame_df,
+            pd.DataFrame(res_rows),
+            pd.concat(obs_chunks, ignore_index=True),
+        )
 
     tail_called = 0
 

@@ -539,9 +539,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     teq_csv = out_dir / "teq_equal_ppl_results.csv"
     _write_text_atomic(teq_csv, teq_df.to_csv(index=False))
 
-    # 5. H3 matrix report
+    # 5. Primary H3 metric (Delta_matched, paired test) and the H3 matrix report built on it
+    matched_df = temp_mod.compute_matched_delta_table(work_root, nested_df)
+    matched_csv = out_dir / "matched_delta_results.csv"
+    _write_text_atomic(matched_csv, matched_df.to_csv(index=False))
     report_path = out_dir / "h3_matrix_report.md"
-    temp_mod.build_h3_matrix_report(nested_df, teq_df, report_path)
+    temp_mod.build_h3_matrix_report(nested_df, teq_df, report_path, matched_df=matched_df)
 
     summary_payload = {
         "families": families,
@@ -555,6 +558,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             calib_csv.name,
             nested_csv.name,
             teq_csv.name,
+            matched_csv.name,
             report_path.name,
         ],
     }
