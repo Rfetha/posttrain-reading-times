@@ -2,7 +2,7 @@
 
 **Tarih:** 2026-12-10  
 **Kapsam:** Hafta 3 (`lme_cv.py`, Julia `MixedModels.jl` batch worker, `WP3.3` `spaCy` bağımlılık mesafesi ön etiketleme + Kapı 1) + Hafta 4 (`temperature.py`: sızıntısız nested-CV $T^*$, sürekli validasyon $T$ ve çift-yönlü $T_{\text{eq}}$ + `WP4.3` sözdizimsel zorluk / *garden-path* alt kümeleri + `WP4.4` CMCL 2027 kontrolü) + Wave 1 denetim pürüz kalkanı.  
-**Ana Referanslar:** [docs/research-plan.md](../../research-plan.md), [docs/notes/wave1-findings.md](../../notes/wave1-findings.md), [docs/archive/2026-12-09-f1-faz1-2-design.md](../../archive/2026-12-09-f1-faz1-2-design.md)
+**Ana Referanslar:** [docs/research-plan.md](../research-plan.md), [docs/notes/wave1-findings.md](../notes/wave1-findings.md), [docs/archive/2026-12-09-f1-faz1-2-design.md](2026-12-09-f1-faz1-2-design.md)
 
 ---
 
@@ -331,7 +331,7 @@ Her `(family, stage, corpus)` çifti için ana `group_id` dış CV fold'ları ($
      - `nested_tstar_results.csv`: `family, stage, corpus, median_tstar, mode_tstar, boundary_hit, needs_tail_scan, used_tail_scan, mean_delta_ll_t1, mean_delta_ll_tstar, delta_tstar_vs_t1, ci_low, ci_high, p_perm, recovery, base_delta_ll`
      - `val_logits_calibration.csv`: `family, stage, t_nll_cont, ppl_at_t_nll_cont, t_nll_grid, delta_nll_bits, teq_low_base, teq_high_base, t_common_low, t_common_high, ppl_common, out_of_bounds, interp_max_diff_bits`
      - `teq_equal_ppl_results.csv`: `family, corpus, comparison_type ("pairwise_teq"|"common_ppl"), arm ("low"|"high"), target_stage, model_code ("M1"|"M1_pmean"), temp_used, mean_delta_ll, boot_ci_low, boot_ci_high, diff_vs_target_or_base, diff_ci_low, diff_ci_high, p_perm`
-   - `build_h3_matrix_report` sonuçları `outputs/temperature/h3_matrix_report.md` içinde ham `Recovery`, %95 GA ve `p_perm` değerleriyle birlikte şu şeffaf tanı eşikleriyle [docs/research-plan.md](../../research-plan.md) 4'lü Matrisi'ne eşler: H1 bozulması (`delta_vs_base < 0` ve `p_perm < 0.05`); H3 tam geri kazanım (`Recovery >= 0.75` ve $T^*$ %95 GA Base ile örtüşür), kısmi geri kazanım (`0.20 <= Recovery < 0.75` ve $T^* > T=1.0$, `p_perm < 0.05`), yapısal kayma (`Recovery < 0.20` veya $T^*$ kazanımı anlamsız).
+   - `build_h3_matrix_report` sonuçları `outputs/temperature/h3_matrix_report.md` içinde ham `Recovery`, %95 GA ve `p_perm` değerleriyle birlikte şu şeffaf tanı eşikleriyle [docs/research-plan.md](../research-plan.md) 4'lü Matrisi'ne eşler: H1 bozulması (`delta_vs_base < 0` ve `p_perm < 0.05`); H3 tam geri kazanım (`Recovery >= 0.75` ve $T^*$ %95 GA Base ile örtüşür), kısmi geri kazanım (`0.20 <= Recovery < 0.75` ve $T^* > T=1.0$, `p_perm < 0.05`), yapısal kayma (`Recovery < 0.20` veya $T^*$ kazanımı anlamsız).
 
 ---
 
@@ -406,7 +406,7 @@ Wave 3'teki (WP5.1) alt-grup analizleri için her korpus başına bir tane **kel
 - **`en_core_web_trf` bellek koruması:** `prepare_linguistics.py --device auto` önce CUDA'yı dener, bellek/hata durumunda deterministik biçimde CPU'ya düşer ve hız/cihaz bilgisini manifeste yazar.
 - **Çift kör hijyen koruması:** Tüm Julia hata logları, `julia_env` proje yolları ve manifestler yazılmadan önce mutlak ev dizini/kullanıcı adı içermeyecek biçimde temizlenir.
 - **Kapı 1 (Hafta 3 sonu):** `run_lme_cv.py` çıktısı olan `outputs/lme_cv/gate1_diagnostics.md` ana PPP eğrilerini, CV katman varyansını, yakınsama oranını ve Provo `raw` vs `minimal_chat` sapmasını özetler; Wave 3 alt-grup analizine geçmeden önce geliştirici tarafından gözden geçirilir.
-- **WP4.4 (CMCL 2027 kontrolü):** Wave 2 sonunda OpenReview / COLING 2027 çalıştay takvimi doğrulanıp [docs/research-plan.md](../../research-plan.md) Bölüm 6.2 & 7.2 güncellenir.
+- **WP4.4 (CMCL 2027 kontrolü):** Wave 2 sonunda OpenReview / COLING 2027 çalıştay takvimi doğrulanıp [docs/research-plan.md](../research-plan.md) Bölüm 6.2 & 7.2 güncellenir.
 - **Test Stratejisi:**
   - `tests/test_lme_cv.py`: GECO 500-kelime bloklama + tail-merge, MECO `go_past <= 0` → `NaN`, stimulus sıralı spillover (`zero_subtokens` atlama + `prev1_skipped` + `exclude_prev_non_alpha`), sızıntısız fold-içi standardizasyon, Python panel OLS logLik doğruluğu, mock Julia subprocess + bootstrap/permütasyon testleri.
   - `tests/test_temperature.py`: sızıntısız nested-CV $T^*$, `boundary_hit` tespiti, `val_logits.npz` sentetik logitler üzerinde `brentq` çift-yönlü $T_{\text{eq}}$ ve ortak PPL tabanı doğruluğu.

@@ -6,7 +6,7 @@
 > - sıcaklık ölçekleme ($T^*$ / $T_{\text{eq}}$) mekanizma testleri;
 > - dilbilimsel anotasyon denetimi.
 >
-> Bulgular, makale yazımına doğrudan aktarılabilecek akademik bir düzende sunuluyor. Tüm sayılar `outputs/lme_cv/`, `outputs/temperature/` ve `outputs/diagnostics/` altındaki çıktı dosyalarından alınmıştır. Belirsiz yorumlar **açık soru** olarak işaretlidir. *(Wave 1 bulguları → [wave1-findings.md](wave1-findings.md); projenin sıfırdan bugüne durumu → [project-status.md](project-status.md); tasarım sözleşmesi → [2026-12-10-f1-wave2-design.md](../superpowers/specs/2026-12-10-f1-wave2-design.md).)*
+> Bulgular, makale yazımına doğrudan aktarılabilecek akademik bir düzende sunuluyor. Tüm sayılar `outputs/lme_cv/`, `outputs/temperature/` ve `outputs/diagnostics/` altındaki çıktı dosyalarından alınmıştır. Belirsiz yorumlar **açık soru** olarak işaretlidir. *(Wave 1 bulguları → [wave1-findings.md](wave1-findings.md); projenin sıfırdan bugüne durumu → [project-status.md](project-status.md); tasarım sözleşmesi → [2026-12-10-f1-wave2-design.md](../archive/2026-12-10-f1-wave2-design.md).)*
 
 ---
 
@@ -353,7 +353,7 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 4. Çoklu karşılaştırma düzeltmesi (BH-FDR / Holm) henüz uygulanmadı; Wave pre-3 P1'de (24 hücre Base kontrastı, keşifsel BH-FDR + Holm) yapılacak. `olmo2_7b` GECO kaybının ($p$ = .011–.027) düzeltme sonrası durumu belirsiz. Aile tanımı (F, 12 Ara): keşif 24 hücre ve Tülu 12 hücre **ayrı aile** olarak düzeltilir (36'lık tek havuz yok).
 
 ### 8.2 Bu sınırlılıklar için alınan kararlar (10 Aralık 2026)
-Ayrıntı: [research-plan.md](../research-plan.md) §4. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
+Ayrıntı: [research-plan.md](../research-plan.md) §4. Uygulama: [uygulama planı](../archive/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
 - **Önceden belirlenmiş replikasyon.** Hipotez iki aşamada kilitlenir, ikisi de replikasyon PPP'si hesaplanmadan önce:
   - **Kilit 1** (birincil hipotez): 10 Aralık 2026'da commit'lendi (`a7fce07`). Kilitlenmeden önce yöntem literatürüne karşı denetlendi (*small telescopes*, TOST/SESOI, az çalışmalı meta-analiz).
   - **Kilit 2** (H3'ten türeyen mekanizma maddesi): H3 kesinleşti (§4); Kilit 2 F onayıyla kilitlendi (12 Ara 2026, `b4e3dab`).
@@ -481,4 +481,4 @@ Kilit 2 ön koşulu sağlanmadığından (§9.3) aşağıdaki sonuçlar **betiml
 
 ---
 
-*Projenin sıfırdan bugüne durumu için [project-status.md](project-status.md), Wave pre-3 (WP5.1–WP5.3), Wave 3 (yazım) ve replikasyon takvimi için [research-plan.md](../research-plan.md) §2 (kalan işler) ve §4 (replikasyon kilitleri), görev ayrıntısı için [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*
+*Projenin sıfırdan bugüne durumu için [project-status.md](project-status.md), Wave pre-3 (WP5.1–WP5.3), Wave 3 (yazım) ve replikasyon takvimi için [research-plan.md](../research-plan.md) §2 (kalan işler) ve §4 (replikasyon kilitleri), görev ayrıntısı için [uygulama planı](../archive/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*

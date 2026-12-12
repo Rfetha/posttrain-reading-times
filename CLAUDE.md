@@ -7,9 +7,9 @@
 ## Dokümanlar
 
 - Hedef ↔ makalenin güncel hali, kalan işler (Wave 2 kapanışı → Wave pre-3 → Wave 3 → v1.x), H1–H3 ve yöntem kalkanı, önceden kilitli replikasyon (Kilit 1/2), kararlar ve literatür (biten haftalık plan arşivde: `docs/archive/2026-12-12-research-plan-pre-restructure.md`) → [docs/research-plan.md](docs/research-plan.md)
-- Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` & gold UD) tasarım dokümanı → [docs/superpowers/specs/2026-12-10-f1-wave2-design.md](docs/superpowers/specs/2026-12-10-f1-wave2-design.md)
+- Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` & gold UD) tasarım dokümanı (arşiv) → [docs/archive/2026-12-10-f1-wave2-design.md](docs/archive/2026-12-10-f1-wave2-design.md)
 - Projenin sıfırdan bugüne durumu, bulgular, kilitli kararlar ve açık sorular → [docs/notes/project-status.md](docs/notes/project-status.md)
-- Wave 2 (Faz 3–4) uygulama planı → [docs/superpowers/plans/2026-12-10-f1-wave2-implementation.md](docs/superpowers/plans/2026-12-10-f1-wave2-implementation.md)
+- Wave 2 (Faz 3–4) uygulama planı (arşiv) → [docs/archive/2026-12-10-f1-wave2-implementation.md](docs/archive/2026-12-10-f1-wave2-implementation.md)
 - Faz 1–2 veri şeması, token hizalama ve çıkarım sözleşmesi (Wave 1 arşivlenmiş referans) → [docs/archive/2026-12-09-f1-faz1-2-design.md](docs/archive/2026-12-09-f1-faz1-2-design.md)
 - Faz 1–2 görev kontrol listesi (Wave 1 arşivlenmiş referans) → [docs/archive/2026-12-09-f1-faz1-2-implementation.md](docs/archive/2026-12-09-f1-faz1-2-implementation.md)
 - Wave bazlı bilimsel analiz ve çıkarım notları (`docs/notes/`) → [docs/notes/wave1-findings.md](docs/notes/wave1-findings.md)

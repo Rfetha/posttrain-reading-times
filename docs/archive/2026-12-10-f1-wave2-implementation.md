@@ -44,7 +44,7 @@
 
 **Teknoloji Yığını:** Python 3.12 (`<global_venv>`), Pandas, PyArrow (IPC + Parquet), NumPy, SciPy (`minimize_scalar`, `brentq`), scikit-learn (`GroupKFold`), spaCy `3.8.18` + `spacy-transformers` + `en_core_web_trf`, Julia 1.11+ LTS (`MixedModels`, `Arrow`, `DataFrames`, `JSON3`, `StatsModels`, `GLM`, `Distributions`), Modal (`modal_runner.py`), `pytest`, `ruff`, `mypy`.
 
-**Tasarım Dokümanı:** [docs/superpowers/specs/2026-12-10-f1-wave2-design.md](../specs/2026-12-10-f1-wave2-design.md)
+**Tasarım Dokümanı:** [docs/archive/2026-12-10-f1-wave2-design.md](2026-12-10-f1-wave2-design.md)
 
 ---
 

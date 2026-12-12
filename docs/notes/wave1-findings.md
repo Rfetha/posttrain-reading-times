@@ -1,6 +1,6 @@
 # Wave 1'den Çıkarılanlar — Bilimsel Bulgular ve Çıkarım Notları
 
-> **Bu doküman nedir?** Wave 1 (Faz 1–2) çıkarımlarının tamamlanmasının ardından elde edilen 8 checkpoint × 4 korpus verisinin sade bilimsel özetini, psikodilbilimsel yorumunu ve Wave 1 veri denetimlerinden öğrenilen dersleri kaydeden kalıcı analiz notudur. *(Wave 2'nin kilitlenen tasarım ve uygulama ayrıntıları için → [docs/superpowers/specs/2026-12-10-f1-wave2-design.md](../superpowers/specs/2026-12-10-f1-wave2-design.md).)*
+> **Bu doküman nedir?** Wave 1 (Faz 1–2) çıkarımlarının tamamlanmasının ardından elde edilen 8 checkpoint × 4 korpus verisinin sade bilimsel özetini, psikodilbilimsel yorumunu ve Wave 1 veri denetimlerinden öğrenilen dersleri kaydeden kalıcı analiz notudur. *(Wave 2'nin kilitlenen tasarım ve uygulama ayrıntıları için → [docs/archive/2026-12-10-f1-wave2-design.md](../archive/2026-12-10-f1-wave2-design.md).)*
 
 ---
 
@@ -203,4 +203,4 @@ Görüldüğü gibi `olmo2_7b` ve `olmo3_7b` Base modelleri $[0.50, 2.50]$ aral�
 
 ---
 
-*Bu bulgular üzerine inşa edilen Wave 2 tasarım sözleşmesi için [2026-12-10-f1-wave2-design.md](../superpowers/specs/2026-12-10-f1-wave2-design.md), görev planı için [2026-12-10-f1-wave2-implementation.md](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*
+*Bu bulgular üzerine inşa edilen Wave 2 tasarım sözleşmesi için [2026-12-10-f1-wave2-design.md](../archive/2026-12-10-f1-wave2-design.md), görev planı için [2026-12-10-f1-wave2-implementation.md](../archive/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*
