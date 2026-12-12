@@ -187,13 +187,13 @@ Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farklar�
 | `olmo3_7b` | Natural Stories (SPR) | RLVR | 3.2 | 2.9 | 0,051 | −0,321…0,378 | 0,802 | (1,59) | $L_1 \approx 0$; Recovery tanımsız/kararsız |
 
 **Yorum.**
-- **OLMo-3 GECO: sıcaklıkla giderilemeyen artık.** DPO −0,601 ve RLVR −0,596 ($p$ = 0,0002; GA sıfırı dışlıyor); SFT −0,247 ($p$ = 0,024). $T^*$ bu hücrelerde ızgara içinde (1,9–2,1), kuyruk taraması sonucu etkilemez. Her aşama kendi $T^*$'sinde, Base de kendi $T^*$'sinde değerlendirilince fark kapanmıyor: global sıcaklık ölçeklemesi OLMo-3 GECO kaybını geri almıyor. Birincil hipotez yapısal yeniden sıralama; bağlama bağlı (heterojen) kalibrasyon açık alternatif olarak duruyor. Betimleyici sıra tanısı (`c791494`; project-status §10 madde 1) tutarlı, ama nedensel değil. DPO/RLVR'de $L_1$ yeterince büyük (0,45–0,55), $\text{Recovery}_{\text{matched}}$ −0,347 ve −0,085: eşleştirilmiş $T^*$'de fark kapanmıyor, Base'in kendi $T^*$ kazancı nedeniyle ham kayıptan büyük (Recovery < 0). SFT'nin Recovery değeri ($-2{,}09$) $L_1 \approx 0$ (0,08) olduğundan tanımsız/kararsız; yorumlanmaz.
+- **OLMo-3 GECO: sıcaklıkla giderilemeyen artık.** DPO −0,601 ve RLVR −0,596 ($p$ = 0,0002; GA sıfırı dışlıyor); SFT −0,247 [−0,451; −0,025] ($p$ = 0,024; Bonferroni geçmez; kaynak `outputs/temperature/matched_delta_results.csv`). **SFT nüansı (F, 12 Ara):** "SFT'de saptanabilir kayıp yok" ifadesi yalnız birincil $T=1$ testi için geçerli; eşleştirilmiş $T$'de OLMo-3 GECO'da küçük bir SFT kaybı görülüyor, keşifsel nüans olarak notlanır (SFT nötrlüğü iddia edilmez). $T^*$ bu hücrelerde ızgara içinde (1,9–2,1), kuyruk taraması sonucu etkilemez. Her aşama kendi $T^*$'sinde, Base de kendi $T^*$'sinde değerlendirilince fark kapanmıyor: global sıcaklık ölçeklemesi OLMo-3 GECO kaybını geri almıyor. Birincil hipotez yapısal yeniden sıralama; bağlama bağlı (heterojen) kalibrasyon açık alternatif olarak duruyor. Betimleyici sıra tanısı (`c791494`; project-status §10 madde 1) tutarlı, ama nedensel değil. DPO/RLVR'de $L_1$ yeterince büyük (0,45–0,55), $\text{Recovery}_{\text{matched}}$ −0,347 ve −0,085: eşleştirilmiş $T^*$'de fark kapanmıyor, Base'in kendi $T^*$ kazancı nedeniyle ham kayıptan büyük (Recovery < 0). SFT'nin Recovery değeri ($-2{,}09$) $L_1 \approx 0$ (0,08) olduğundan tanımsız/kararsız; yorumlanmaz.
 - **OLMo-2 GECO: kayıp eşleştirilmiş $T^*$'de kapanıyor.** DPO −0,005 ($p$ = 0,958) ve RLVR −0,016 ($p$ = 0,865) ≈ 0; $\text{Recovery}_{\text{matched}}$ 0,970 ve 0,921. $T^*$ ızgara içinde (2,5; Base 2,3). Bu hücrelerde kayıp, global sıcaklık ölçeklemesiyle geri alınıyor (kalibrasyon kaynaklı okuma). SFT +0,185 ($p$ = 0,025): eşleştirilmiş $T^*$'de SFT, Base'in üstünde; $L_1 < 0$ olduğundan Recovery tanımsız. Aynı korpusta iki aile zıt sonuç veriyor: H3 aileye bağlı.
 - **OLMo-2 Provo.** $\Delta_{\text{matched}}$ −0,134…−0,211, GA sıfırı içeriyor ($p$ = 0,20–0,48): hüküm yok. Recovery 0,230 / 0,728 / 0,754 (SFT / DPO / RLVR) betimleyici; Provo'da ham kayıp da anlamlı değildi (§2.1), güç düşük. Matris tanısı üç hücreyi "yapısal kayma" sınıflıyor; bu mekanik bir etiket, hüküm değil.
 - **MECO-EN ve Natural Stories (OLMo-2): $T^*$ ızgara üst ucunda (4.0), hüküm yok.** Altı aşama hücresinin hepsi `alt sınır` (Base hücreleri de 4.0'da; nested tablodaki 32 hücrenin 8'i hâlâ `boundary_hit=high`, hepsi bu iki korpus × OLMo-2). Kazanç gerçek değerin alt sınırı; bu hücrelerde $\Delta_{\text{matched}}$ ve Recovery kesin değil, "alt sınır (ızgara üst ucu 4.0)" olarak raporlanır. MECO-EN SFT Recovery değeri (11,46) $L_1 \approx 0$ (0,012): tanımsız/kararsız.
 - **OLMo-3 Provo, MECO-EN, Natural Stories.** Hiçbirinde $\Delta_{\text{matched}}$ anlamlı değil ($p$ ≥ 0,26) ve $T^*$ ızgara içinde; ham PPP kaybı da yok ($L_1 \leq 0$ ya da ≈ 0), dolayısıyla sıcaklığın geri alacağı kayıp yok. Natural Stories DPO/RLVR Recovery değerleri (9,04; 1,59) $L_1 \approx 0$ olduğundan tanımsız/kararsız.
 - **Matris tanıları** (`h3_matrix_report.md` §3; mekanik sınıflama): 5 hücre "H1+H3 tam geri kazanım", 0 "kısmi", 6 "yapısal kayma", 21 "bozulma yok" (8'i Base satırı). "Tam geri kazanım" etiketlerinden yalnız ikisi (OLMo-2 GECO DPO/RLVR) anlamlı bir okumaya karşılık geliyor; diğer üçü (OLMo-2 MECO-EN SFT; OLMo-3 Natural Stories DPO/RLVR) küçük $L_1$'in patlattığı Recovery değerleri. "Yapısal kayma" altı hücre: OLMo-3 GECO ×3 (anlamlı) ve OLMo-2 Provo ×3 (anlamlı değil). Birincil hüküm Recovery değil, $\Delta_{\text{matched}}$ testidir.
-- **Çoklu karşılaştırma (betimleyici not).** 24 test için Bonferroni eşiği 0,05/24 ≈ 0,0021; yalnız OLMo-3 GECO DPO ve RLVR ($p$ = 0,0002) geçiyor. OLMo-3 GECO SFT ve OLMo-2 GECO SFT ($p$ ≈ 0,025) geçmiyor. Bu bir düzeltme kararı değil; BH-FDR / Holm raporlaması §8.1 madde 4'te açık.
+- **Çoklu karşılaştırma (betimleyici not).** 24 test için Bonferroni eşiği 0,05/24 ≈ 0,0021; yalnız OLMo-3 GECO DPO ve RLVR ($p$ = 0,0002) geçiyor. OLMo-3 GECO SFT ve OLMo-2 GECO SFT ($p$ ≈ 0,025) geçmiyor. Bu bir düzeltme kararı değil; BH-FDR / Holm raporlaması Wave pre-3 P1'de (§8.1 madde 4).
 - **Karar (F, 12 Ara 2026).** Kuyruk 5.0'a uzatılmayacak: 4.0'da kalan sekiz hücre "alt sınır (ızgara üst ucu 4.0)" olarak raporlanır. Bu hücrelerde H1 kaybı yok, H3/Kilit 2 hükmü değişmez; katkı yalnız betimleyici olurdu. Hakem isterse sonra yapılabilir. Taban etkili MECO-EN'de sınır sonsuza uzatılmaz.
 - **Kilit 2 (mekanizma öngörüsü):** F onayladı ve kilitlendi (12 Ara 2026, `b4e3dab`; metin [research-plan.md](../research-plan.md) §4.3); bu nota yazılmadı.
 
@@ -344,13 +344,13 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 
 ---
 
-## 8. Başlık: Sınırlılıklar, Açık Sorular ve Wave 3
+## 8. Başlık: Sınırlılıklar, Açık Sorular ve Faz Yapısı
 
 ### 8.1 Sınırlılıklar
 1. Birincil testte anlamlılık tek korpusta (GECO). Provo'da güç yetersiz, MECO-EN'de taban etkisi var. Replikasyonda (§9) etki OneStop'ta iki OLMo kolunda da görüldü.
 2. Etki küçük: Base PPP'nin %7–18'i.
 3. Yalnız iki model ailesi var, ikisi de 7B OLMo. Veri yalnız İngilizce. Replikasyonda Tülu 3 (Llama-3.1) kolu belirsiz kaldı (§9); ön eğitim genellemesi açık.
-4. Çoklu karşılaştırma düzeltmesi (BH-FDR / Holm) henüz uygulanmadı. `olmo2_7b` GECO kaybının ($p$ = .011–.027) düzeltme sonrası durumu belirsiz.
+4. Çoklu karşılaştırma düzeltmesi (BH-FDR / Holm) henüz uygulanmadı; Wave pre-3 P1'de (24 hücre Base kontrastı, keşifsel BH-FDR + Holm) yapılacak. `olmo2_7b` GECO kaybının ($p$ = .011–.027) düzeltme sonrası durumu belirsiz.
 
 ### 8.2 Bu sınırlılıklar için alınan kararlar (10 Aralık 2026)
 Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
@@ -377,8 +377,8 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
     - SFT − Base nötr: TOST, mutlak sınır $\Delta = 0.13 \times 10^{-3}$ nats/gözlem.
   - Kısmi sonuçlar önceden tanımlı 2×2 karar matrisiyle yorumlanır.
   - Tasarım bir genelleme replikasyonudur. Veri sabittir, durdurma kuralı yoktur, tüm kollar raporlanır.
-  - Bu nottaki keşif verisi doğrulayıcı teste katılmaz; aynı kontrast "keşif tahmini" olarak raporlanır ve $\theta_{33}$ bu tahminden hesaplanır. 24 hücre testi keşifsel olarak BH-FDR ile raporlanacak.
-- **Sohbet şablonu itirazı.** Post-trained modeller düz metinle (`raw`) sorgulanıyor; "biçim kayması" itirazına verinin kendisi cevap veriyor: SFT de sohbet şablonuyla eğitildi ama PPP'sinde saptanabilir kayıp yok; kayıp SFT → DPO/RLVR'de başlıyor.
+  - Bu nottaki keşif verisi doğrulayıcı teste katılmaz; aynı kontrast "keşif tahmini" olarak raporlanır ve $\theta_{33}$ bu tahminden hesaplanır. 24 hücre testi keşifsel olarak BH-FDR ile raporlanacak (Wave pre-3 P1).
+- **Sohbet şablonu itirazı.** Post-trained modeller düz metinle (`raw`) sorgulanıyor; "biçim kayması" itirazına verinin kendisi cevap veriyor: SFT de sohbet şablonuyla eğitildi ama PPP'sinde (birincil $T=1$ testinde) saptanabilir kayıp yok; kayıp SFT → DPO/RLVR'de başlıyor.
 - **Uygulama notu.** Birincil test Wave 2'nin kayıtlı gözlem log-olabilirliklerinden (`outputs/lme_cv/runs/*/obs_loglik.arrow`) hesaplanır; yeni LME fit'i gerekmez (Görev 12). Replikasyon çıktıları ayrı kökte (`outputs/replication/`) tutulur; bu nottaki sayılar değişmez.
 - **Wave 2 genişletmesinde mevcut veriyle yapılan analizler** (Görev 18, `outputs/extras/`; makalede "sonradan eklenmiş, keşifsel" etiketiyle):
   - birleşik göz takibi meta-tahmini;
@@ -391,7 +391,9 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
     - Birleşik göz takibi meta-tahmini (Provo, GECO, MECO-EN; $k=3$; Hartung–Knapp): hiçbir aşama kontrastı anlamlı değil. Örnek: OLMo-2 DPO −0.151 ×10⁻³ ($p$ = .28), OLMo-3 RLVR −0.152 ×10⁻³ ($p$ = .62). $k=3$ ile HK aralığı çok geniş; korpuslar havuzlanınca kayıp tek başına anlamlı değil. Bu, doğrulayıcı replikasyonun gerekçesini güçlendirir.
     - Base–aşama kelime surprisal korelasyonu GECO'da Pearson $r$ = 0.89–0.95.
 - **Makale çerçevesi.** Ana iddia göz takibine sınırlı tutulacak.
-  - Başlık adayı: *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3 sonucu (§4) artık kesin; başlık kararı F'de; eski "Less Humanlike Readers" iddiası fazla genel. Replikasyon sonrası öneri (açık karar, F): SFT nötrlüğü TOST'ta gösterilemediği için "Not Instruction Tuning" fazla güçlü; yumuşatılmış aday *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; SFT karşılaştırması metinde "saptanabilir kayıp yok" (§8.4).
+  - **Başlık — KARAR (F, 12 Ara 2026):** *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*. Eski adaylar bırakıldı: "…Not Instruction Tuning…" (SFT nötrlüğü TOST'ta gösterilemedi; OLMo-3 GECO SFT $\Delta_{\text{matched}}$ −0,247, $p$ = 0,024) ve "Less Humanlike Readers" (fazla genel). SFT karşılaştırması metinde "saptanabilir kayıp yok" (yalnız birincil $T=1$ testi; §8.4).
+  - **Tülu kolu sunumu (karar, F, 12 Ara):** ana metinde kilitli HK hükmü ("belirsiz") + 4 korpus forest plot + aynı cümlede FE ("Kilit 1'de önceden belirtilmiş duyarlılık, hükmü değiştirmez").
+  - **Faz yapısı (F, 12 Ara):** Wave 2 kapanışı → Wave pre-3 (yazım öncesi her şey %100; ek analizler, tanılar, figürler, LaTeX iskeleti) → Wave 3 (yazım, v1.0 complete) → v1.x ([research-plan.md](../research-plan.md) §4).
 
 ### 8.3 Açık sorular
 1. Provo/`olmo3_7b`'deki ters yön gerçek bir aile × korpus etkileşimi mi? Sınamak için fold kaldıraç analizi ve farkların farkı ($\Delta^{\text{olmo3}} - \Delta^{\text{olmo2}}$) için bootstrap GA gerekiyor.
@@ -403,7 +405,7 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
 
 ### 8.4 Makale yazımında ele alınacak hakem riskleri (F kararı, 12 Ara 2026)
 Bu beş risk makalede açıkça ele alınacak (karar F'nin). Sayılar §9'dan.
-1. **"Not Instruction Tuning" iddiası fazla güçlü.** SFT nötrlüğü TOST'ta hiçbir yerde gösterilemedi (hep belirsiz, güç yetersiz); söylenebilecek: "SFT'de saptanabilir kayıp yok". Öneri: başlık *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; SFT karşılaştırması metinde. Başlık değişikliği hâlâ F'nin açık kararı.
+1. **"Not Instruction Tuning" iddiası fazla güçlü.** SFT nötrlüğü TOST'ta hiçbir yerde gösterilemedi (hep belirsiz, güç yetersiz); söylenebilecek: "SFT'de saptanabilir kayıp yok". Öneri: başlık *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; SFT karşılaştırması metinde. **Başlık kararı alındı (F, 12 Ara).**
 2. **Etki küçük.** Replikasyonda $C$ = −0,137 … −0,331 ×10⁻³ nat/gözlem (OneStop: göreli kayıp %5,4 ve %8,8); keşifte GECO'da Base'e göre −0,16 … −0,55. Göreli yüzde (% Base PPP) ve ön kayıtla birlikte savunulur.
 3. **Ön eğitim genellemesi açık.** Tülu 3 (Llama-3.1) kolu belirsiz olduğundan iddia "OLMo ailelerinde ve yeni bir korpusta" diye sınırlanır.
 4. **Göz takibiyle sınırlı.** SPR'de (Natural Stories) etki yok; sınırlılık olarak değil, modalite bulgusu olarak sunulur.
@@ -441,4 +443,4 @@ Kilit metinleri [research-plan.md](../research-plan.md) §4.3'te (Kilit 1 `a7fce
 
 ---
 
-*Projenin sıfırdan bugüne durumu için [project-status.md](project-status.md), Wave 3 (WP5.1–WP5.3) ve replikasyon takvimi için [research-plan.md](../research-plan.md) §4, görev ayrıntısı için [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*
+*Projenin sıfırdan bugüne durumu için [project-status.md](project-status.md), Wave pre-3 (WP5.1–WP5.3), Wave 3 (yazım) ve replikasyon takvimi için [research-plan.md](../research-plan.md) §4, görev ayrıntısı için [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) dokümanına bakın.*
