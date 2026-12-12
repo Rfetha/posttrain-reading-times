@@ -366,6 +366,9 @@ Karar sahibi aksi yazılmadıkça F. Sonradan değişen kararlar **geçersiz kı
 | 2026-12-12 | OLMo-2/3 × OneStop sıcaklık koşusu Wave pre-3'te (P10; yerel ~2–3 saat, GPU yok) | "Llama'ya mı korpusa mı özgü" ayrılamıyor |
 | 2026-12-12 | Dundee için beklenmez; Makale 1'de tek cümle; erişim gelirse v1.x/TACL'de ek sağlamlık | 10 Ara kararının teyidi |
 | 2026-12-12 | OneStop `go_past` erken/geç ayrışması v1.x/TACL'ye (`run_lme_cv.py`'ye varyant filtresi gerektirir) | CogSci kapsamı dışı |
+| 2026-12-12 | Abstract'ta "SFT'de kayıp yok" iki OLMo ailesiyle sınırlanır; Tülu OneStop SFT artığı sınırlılıkta yazılır (geçici; P10/P1 sonrası yeniden bakılır) | Artık betimleyici ve önceden belirtilmemiş; abstract'a taşımak zayıf kanıtı öne çıkarır | F, 12 Ara |
+| 2026-12-12 | Metin örnekleri + göreli etki büyüklüğü (kayıp/Base PPP) P11 olarak pre-3'te; kanıt gücünü artırma (korpus, aile/ölçek, güç hesaplı yeni replikasyon) v1.x/TACL'de | "Küçük etki" hakem itirazını erken karşılamak; Tülu gücü k=4 | F, 12 Ara |
+| 2026-12-12 | GPU bütçe tavanı ~$100–200 (köprü/Makale 2 dahil) | F'nin kişisel bütçe sınırı | F, 12 Ara |
 
 ---
 

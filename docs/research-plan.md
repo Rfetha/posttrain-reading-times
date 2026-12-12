@@ -74,6 +74,7 @@
 - [ ] **P7 [F] LaTeX altyapısı.** CogSci şablonu, derleme yolu yerel texlive + latexmk (kuruldu ve doğrulandı); eksik: resmi CogSci stil dosyası (F koyar); `refs.bib` §6'daki doğrulanmış kaynaklarla; figürlerle derlenen iskelet (metin yok). Çıkış: iskelet hatasız derleniyor, sayfa sayacı çalışıyor.
 - [ ] **P8 [F] Açık kararların kapanması.** Karar alındı: özel token maskeleme + yeniden koşu **yapılmaz** (F, 12 Ara; sınırlılık notu, hakem isterse v1.x). **Karar alındı (F, 12 Ara):** Tülu MECO-EN sınır hücreleri kuyruksuz kalır, "alt sınır (ızgara üst ucu 4.0)" (OLMo kararıyla tutarlı). Kalan: resmi CogSci stil dosyası (F koyar, P7) ve kesin tarihler. Çıkış: açık karar listesi boş.
 - [ ] **P10 [F] OLMo × OneStop sıcaklık koşusu (F kararı, 12 Ara; P9'dan önce biter).** OLMo-2 ve OLMo-3 × OneStop: nested-CV $T^*$ (Tülu ile aynı protokol), $\Delta_{\text{matched}}$ (Base referanslı) ve SFT-referanslı keşifsel ek. OneStop çıkarımı hazır (`outputs/replication/inference/`); yerel ~2–3 saat (CPU/Julia), GPU/Modal yok. Amaç: Tülu'da OneStop'ta kalan farkın Llama'ya mı, korpusa mı özgü olduğunu ayırmak ([wave2-findings.md](notes/wave2-findings.md) §9.4). Yorum kuralı (öneri; F onayı bekliyor, koşudan önce kesinleşir): OLMo'da da OneStop'ta fark kalırsa korpusa özgü okuma; OLMo OneStop'ta kapanırsa Tülu'ya özgü okuma. Betimleyicidir; Kilit 2'yi değiştirmez. Çıkış: sonuç CSV'si (`outputs/replication/temperature/` altında ayrı alt dizin) + iki cümlelik yorum.
+- [ ] **P11 Metin örnekleri + göreli etki büyüklüğü (F kararı, 12 Ara; P9'dan önce biter).** (a) Aynı cümlede Base vs DPO/RLVR surprisal'ı insan okuma süresiyle yan yana gösteren, kural-tabanlı seçilmiş örnek kelime/cümle tablosu (örnekleyici, temsilî değil diye etiketlenir; seçim kuralı önceden yazılır); (b) her ana sonuçla birlikte göreli büyüklük (kayıp / Base PPP, %) raporu. Kaynak: `val_logits.npz`, `outputs/extras/`, `outputs/contrasts/`. GPU yok. Çıkış: P5 figür/tablo listesine girer.
 - [ ] **P9 Wave pre-3 kapanışı.** Kapılar (`ruff`, `mypy`, `pytest`), çift kör taraması, PR. Çıkış: P1–P8 ve P10 bitti; tüm deneyler, istatistikler, figürler, tablolar, sayı kaynağı ve LaTeX iskeleti dondu ("Kapı 2").
 
 ### <span style="color:#7c3aed">2.3 Wave 3 — yazım (sonunda makale complete, gönderime hazır v1.0)</span>
@@ -89,6 +90,7 @@
 
 ### <span style="color:#6b7280">2.4 Wave 3 sonrası (v1.x)</span>
 
+- [ ] **Kanıt gücünü artırma (F kararı, 12 Ara; Tülu "sonuçsuz" ve tek-aile zayıflığı için).** Daha fazla korpus (Dundee erişimi, MECO-TR); daha fazla aile/ölçek (OLMo-2 13B/32B, `Olmo-3-7B-Think`); MDE tabanlı (Kilit 2: δ = 0,30×10⁻³) güç hesabıyla yeni önceden kayıtlı replikasyon. Hiçbiri pre-3'te yapılmaz.
 - [ ] **Hakem dayanıklılığı ekleri.** Kuyruk 5.0 (OLMo-2 sekiz sınır hücresi ve Tülu MECO-EN dört hücresi; yalnız hakem isterse, GPU/Modal F onayıyla); özel token maskeli yeniden koşu (yalnız hakem isterse, duyarlılık analizi); OneStop `go_past`.
 - [ ] **TACL uzun versiyonu (7–10 sayfa).** Kapsam: `Olmo-3-7B-Think`, 13B/32B ölçek (OLMo-2 13B zinciri açık), MECO-TR, Dundee (erişim gelirse ek sağlamlık analizi; adaptör hazır, `data/raw/dundee/`; F kararı: Dundee için beklenmez, uğraşılmaz), katman bazlı içsel sinyaller, reçete bağımsızlığı. TACL ↔ ARR/ACL/EMNLP 9 ay kuralına dikkat (TACL duyurusu). Sıra: CogSci → TACL → ARR/EMNLP veya CoNLL → Cognitive Science / JML; paralel AMLaP 2027 özeti.
 - [ ] **Makale 2 (düzeltici müdahale).** **Karar 3A (F, 12 Ara):** tek kayıp + bileşen ablasyonu, 1B pilotla doğrulanır; GPU/Modal işi F onayı olmadan başlamaz. **3B (teşhis → iki reçete) saklı alternatif:** 1B pilotunda birleşik kayıp bir aileyi kurtarırken diğerinde bileşenler çatışırsa ya da λ taraması bütçeyi aşarsa dönülür. Ayrıntı: [notes/paper2-mitigation-plan.md](notes/paper2-mitigation-plan.md); DPO yeniden koşusu kaynak taraması: [notes/dpo-rerun-research.md](notes/dpo-rerun-research.md).
@@ -303,6 +305,9 @@ Tam kayıt ve gerekçeler: [project-status.md](notes/project-status.md) §8.
 - 12 Ara · Çoklu karşılaştırma: Tülu 12 hücre ve keşif 24 hücre ayrı aile (P1).
 - 12 Ara · SFT-referanslı eşleştirilmiş $\Delta$ keşifsel ek olarak P1/P3'e eklenir (altıncı hakem riski: referans seçimi).
 - 12 Ara · OLMo-2/3 × OneStop sıcaklık koşusu Wave pre-3'te yapılır (P10).
+- 12 Ara · Geçici (P10/P1 sonrası yeniden bakılır): abstract'ta "SFT'de kayıp yok" iddiası "iki OLMo ailesinde" diye daraltılır; Tülu OneStop SFT artığı (−0,265) sınırlılık bölümünde açık cümleyle yazılır. OLMo×OneStop'ta da SFT artığı çıkarsa abstract değişir.
+- 12 Ara · Metin örnekleri ve göreli etki büyüklüğü Wave pre-3'te yapılır (P11).
+- 12 Ara · GPU bütçe tavanı: tüm Makale 2 / köprü işi için ~$100–200 (F). Tam-parametre 7B–8B DPO ($340–690/koşu) bütçe dışı.
 - 12 Ara · Dundee için beklenmez; Makale 1'de tek cümle sınırlılık notu, v1.x/TACL'de erişim gelirse ek sağlamlık.
 - Süreç · Görev 19 ve final review'dan sonra `main`'e PR (Wave 2 kodu ve dokümanları tamam; PR #1 merge edildi); merge kararı F'nin; onaysız GPU/Modal işi başlamaz.
 
