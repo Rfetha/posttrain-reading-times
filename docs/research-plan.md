@@ -483,6 +483,22 @@ Aşağıdaki kararlar bu bulgunun beş zayıf noktasını kapatmak için alınd�
        - Natural Stories (SPR) Tülu için koşulur ama doğrulayıcı teste girmez; keşifsel olarak raporlanır.
      - **Açıklama notu 1 (2026-12-10; replikasyon PPP'si hesaplanmadan önce).** OneStop'ta `article_id` yalnız kendi grubu (`article_batch`) içinde tekildir; tek başına 30 makaleyi 10 kümeye indirir. Bu kilitteki "`article_id`" makale kimliği anlamında `b<batch>a<article_id>` anahtarıyla uygulanır (30 makale); `text_id` = `b<batch>a<article_id>__<paragraph_id>__<level>`. Ayrıca baskın kelime dizisinden farklı bölünmüş 123 okur-paragraf okuması (%1,3) teknik nedenle dışlanır (`replication_manifest.json`). Hipotez, test ve karar kuralları değişmez.
      - **Ek satır: $\theta_{33}$ (2026-12-11; replikasyon PPP'si hesaplanmadan önce).** Keşif verisinden (OLMo-2/3 × Provo, GECO, MECO-EN; $k = 6$) rastgele etkili meta-tahmin: $\hat C = -1.96 \times 10^{-4}$, $SE_{\text{keşif}} = 6.77 \times 10^{-5}$ nats/gözlem; buradan $\theta_{33} = 1.52 \times SE_{\text{keşif}} = 1.03 \times 10^{-4}$. Kaynak: `outputs/contrasts/discovery_theta33.json` (`run_contrasts.py --mode discovery`). Değer bu tarihten sonra değiştirilmez.
+   - **Kilit 2 — ikincil (mekanizma) replikasyon hipotezi (2026-12-12; F onayı).**
+     - **Kilit kuralları.** Kilit 1 ile aynı: replikasyon verisinden (Tülu 3 8B; OneStop) hiçbir PPP hesaplanmadan önce commit'lenir; sonradan değiştirilmez, gerekirse tarihli sapma notu eklenir.
+     - **Keşif dayanağı (H3, kesin, 12 Ara 2026).** Ölçüt $\Delta_{\text{matched}} = \text{PPP}(S, T^*_S) - \text{PPP}(\text{Base}, T^*_{\text{Base}})$ (iç-CV $T^*$; eşleştirilmiş küme bootstrap %95 GA, $B=2000$; işaret çevirmeli $p$, $B=5000$; `seed = 42`).
+       - OLMo-3 GECO: DPO $-0{,}60\times10^{-3}$ [$-0{,}84$; $-0{,}36$], RLVR $-0{,}60\times10^{-3}$ [$-0{,}83$; $-0{,}35$], ikisi de $p = 0{,}0002$ → sıcaklıkla giderilemeyen artık.
+       - OLMo-2 GECO: DPO $\approx 0$ ($p = 0{,}96$), RLVR $\approx 0$ ($p = 0{,}87$); Recovery_matched 0,97 / 0,92 → kayıp sıcaklıkla kapanıyor.
+       - Diğer göz takibi hücrelerinde H1 kaybı küçük/anlamsız; OLMo-2 MECO-EN'de $T^*$ ızgara ucunda (4.0, alt sınır).
+     - **Hipotez (H3-R).** Tülu 3 8B'nin tercih/ödül aşamalarındaki (DPO, RLVR) PPP kaybı ağırlıkla **kalibrasyon kaynaklıdır**: aşama başına sıcaklık eşlendiğinde kayıp kapanır. Gerekçe (veriden önce): OLMo-2 Instruct ile Tülu 3 aynı post-training reçetesini paylaşır; keşifte bu reçeteli aile (OLMo-2) kalibrasyon örüntüsü, farklı reçeteli aile (OLMo-3) yapısal artık gösterdi. Hipotez, mekanizmanın aileye değil reçeteye bağlı olduğunu öngörür.
+     - **Ölçüt.** Korpus başına $C_{\text{matched}} = \tfrac12(\Delta_{\text{matched}}^{\text{DPO}} + \Delta_{\text{matched}}^{\text{RLVR}})$; `row_uid` ile hizalı ortak gözlemler; Kilit 1 ile aynı bootstrap/permütasyon; {Provo, GECO, MECO-EN, OneStop} rastgele etkili meta-analizle birleştirilir ($\bar C_{\text{matched}}$).
+     - **Eşik.** $\delta = 0{,}30\times10^{-3}$ nats (OLMo-3 GECO artığının yarısı).
+     - **Karar.**
+       - **Doğrulandı (kalibrasyon):** $\bar C_{\text{matched}}$ %95 GA alt sınırı $> -\delta$ (OLMo-3 büyüklüğünde bir artık dışlanır).
+       - **Yanlışlandı (yapısal artık):** %95 GA üst sınırı $< 0$.
+       - **Belirsiz:** diğer durumlar.
+     - **Ön koşul / tanımsız durum.** Kilit 1 kontrastında Tülu için H1 kaybı yoksa (meta $\bar L$ %95 GA alt sınırı $\le 0$), H3-R test edilemez; "tanımsız" raporlanır, yorum yapılmaz.
+     - **Sınır kuralı.** Bir hücrede $T^*$ ızgara ucunda kalırsa kuyruk taraması yapılır (Modal maliyeti F onayıyla); yapılamazsa hücre "alt sınır" etiketiyle raporlanır ve meta-analizden duyarlılık analiziyle çıkarılır.
+     - **Raporlama.** Tüm korpuslar ve sonuç ne olursa olsun raporlanır; Recovery_matched betimleyicidir (küçük $L_1$'de kararsız).
 2. **Birincil doğrulayıcı test (yalnız görülmemiş hücreler; tanım §1.4).**
    - Kontrast: $\overline{\text{PPP}}(\text{DPO}, \text{RLVR}) - \text{PPP}(\text{SFT})$; üç kol (OLMo-2 × OneStop, Olmo-3 × OneStop, Tülu 3 × 4 göz takibi korpusu meta-tahmini); iki yönlü α = .05, kollar arası Holm.
    - **Başarı ölçütü:** (i) birincil: aynı yön (< 0) ve Holm-düzeltmeli $p < .05$; (ii) ikincil: göreli kayıp (% Base PPP) ve keşif etkisinin %95 GA'sıyla örtüşme raporlanır (TOST pozitif replikasyon için kullanılmaz).
