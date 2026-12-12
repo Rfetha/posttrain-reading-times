@@ -372,6 +372,7 @@ Karar sahibi aksi yazılmadıkça F. Sonradan değişen kararlar **geçersiz kı
 | 2026-12-12 | **TACL uzun versiyonu = Makale 1 + F1-T1 + F1-T2 + F1-T3** (F1-T3 yalnız ön bulgu); **Makale 2 tam hâli (F1-M2a/F1-M2b) gelecek makale**, yalnız burs/kredi bulunursa | F1-T1–F1-T3 tek başına yeni makale olmaz (yenilik zayıf, müdahale yalnız 1B); Makale 1'i güçlendirir ve ~$15–80'e sığar | F, 12 Ara |
 | 2026-12-12 | 9 aylık kural kaynaktan doğrulandı; önerilen sıra CogSci → (isteğe bağlı) arXiv → TACL (ayın 1'i) → gerekirse ARR/EMNLP; TACL'e kadar ARR'ye gönderilmez. Kararlar F'nin: arXiv zamanı, TACL ayı, editörlere yazılı onay | Birincil kaynak taraması ([tacl-venue-rules.md](tacl-venue-rules.md)); CogSci→TACL için yazılı onay önerilir, yüzde/yenilik eşiği bulunamadı | F, 12 Ara |
 | 2026-12-12 | Düşük güven + yüksek maliyetli köprüler elendi: **F5** (GRPO), **F1-M2b** (tam-parametre DPO), **F3**'ün GRPO aşaması. Kalan: F1-T1/T2/T3 (TACL), F3 profilleme, F4 (E'ye bağlı), F1-M2a (yalnız burs). Yayın sırası onaylandı: CogSci → (arXiv) → TACL → (ARR/EMNLP) | GPU tavanı ~$100–200; elenenlerin maliyeti tavanı aşıyor, güven düşük | F, 12 Ara |
+| 2026-12-12 | Gündem: F5 dosyadan silindi; **F3 kapsamı H1+H2'ye daraltıldı** (GRPO'lu H3 ertelendi); **F4** tarihsiz "ileride", ulaşılırsa E dahil olur (CMCL 2027 bağı kaldırıldı) | GPU tavanı; F4'ün F1 teslimiyle çakışması | F, 12 Ara |
 
 ---
 
