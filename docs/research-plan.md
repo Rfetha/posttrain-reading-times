@@ -99,6 +99,7 @@
 - [ ] **Açık sorular** ([wave2-findings.md](notes/wave2-findings.md) §8.3): Provo/`olmo3_7b` ters yönü (fold kaldıraç + farkların farkı); `go_past` ayrışmasının anlamı; SPR null'ı modaliteye mi metin türüne mi bağlı; kayıp büyüklüğü ile aşırı güven açığı ilişkisi; Natural Stories `random_slopes` kararsızlığının kök nedeni.
 - [ ] **Mekan kontrolleri.** CMCL 2027 (COLING) ve CoNLL 2027 (ACL, Kyoto) çağrılarını Ocak 2027'de kontrol et; dergi kabulünde APC/EKUAL kontrolü (düşük öncelik).
 - [ ] **Köprüler.** Türkçe morfem düzeyinde surprisal (F4), kayıplı bellek kısıtlı RL (F5), yaşa uygun dil (F3): ayrıntı arşivdeki §8.2.
+  - Diğer köprüler (F kararı, 12 Ara; GPU maliyetleri **tahmindir**, yalnız kuyruk taraması ölçülmüştü: 25 hücre, 0,027 saf GPU-saat; Modal H100 $4,29/sa, A100 $2,69/sa; tavan $100–200): **B** Türkçe morfem (F4) ~$5–20 (düşük güven), E'nin durumuna bağlı, ertelendi; **C** kayıplı bellek GRPO (F5) ~$200–1000+ (düşük güven; DPO alternatifi ~$50–150), bütçe dışı; **D** yaşa uygun dil (F3) profilleme ~$2–15 (düşük güven), GRPO aşaması C ile aynı sınıf (bütçe dışı), şimdilik kuyrukta; **A1** ~$2–10, **A2** ~$10–40, **A3** $0 yerelde / ~$5–25 Modal, **A4** ~$150–400+, **A5** $340–690 / koşu. Yerel GPU (RTX 5070 Ti, 12 GB) 1B LoRA ve ≤3B profilleme için yeterli; 7B bf16 sığmaz.
 
 ---
 
