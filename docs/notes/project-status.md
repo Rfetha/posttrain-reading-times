@@ -474,4 +474,4 @@ Listede **olmayanlar** (bilerek):
 
 ## 11. Sonraki Adımlar
 
-Wave pre-3 (P1–P10) [research-plan.md](../research-plan.md) §2.2'de; buradan çoğaltılmaz. Önce açık F kararları (§1), sonra P1–P8 ve P10, en son P9 kapanış ("Kapı 2": tüm deneyler, figürler, sayı kaynağı ve LaTeX iskeleti dondu). Ardından Wave 3 yazımı ([research-plan.md](../research-plan.md) §2.3) ve v1.x (§2.4). Onaysız GPU/Modal işi başlamaz.
+Wave pre-3 (P1–P11) [research-plan.md](../research-plan.md) §2.2'de; buradan çoğaltılmaz. Önce açık F kararları (§1), sonra P1–P8 ve P10, en son P9 kapanış ("Kapı 2": tüm deneyler, figürler, sayı kaynağı ve LaTeX iskeleti dondu). Ardından Wave 3 yazımı ([research-plan.md](../research-plan.md) §2.3) ve v1.x (§2.4). Onaysız GPU/Modal işi başlamaz.
