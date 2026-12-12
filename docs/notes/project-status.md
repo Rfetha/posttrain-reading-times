@@ -14,7 +14,7 @@
 
 **Tez (tek cümle).** Aynı eğitim zinciri içinde aşamalar ayrıldığında, LLM surprisal'ının göz hareketlerini tahmin gücünü taklit öğrenmesi (SFT) değil, tercih ve ödül optimizasyonu (DPO, RLVR) zayıflatıyor; etki küçük, göz takibine sınırlı ve önceden kilitli replikasyonda yeni bir korpusta tekrarlandı.
 
-**Neredeyiz.** Bütün Wave 2 sayıları kesin. Sıradaki faz **Wave pre-3**: yazım öncesi her şeyi %100'e getirmek (P1–P10; çıkış kriteri "yalnız yazmak kaldı"). Sonra **Wave 3** (yazım; sonunda gönderime hazır v1.0) ve **v1.x** (hakem ekleri, TACL, Makale 2). Kesin tarihler F'de; CogSci teslimi 1 Şubat 2027 değişmez.
+**Neredeyiz.** Bütün Wave 2 sayıları kesin. Sıradaki faz **Wave pre-3**: yazım öncesi her şeyi %100'e getirmek (P1–P11; çıkış kriteri "yalnız yazmak kaldı"). Sonra **Wave 3** (yazım; sonunda gönderime hazır v1.0) ve **v1.x** (hakem ekleri, TACL, Makale 2). Kesin tarihler F'de; CogSci teslimi 1 Şubat 2027 değişmez.
 
 **Bekleyen F kararları.**
 - Resmi CogSci stil dosyası (F koyar; P7).
@@ -23,6 +23,10 @@
 - P2 yapı analizinin makaleye girip girmeyeceği (koşu sonrası).
 - Makale 2: 3A'dan 3B'ye dönüş koşulları (1B pilotunda netleşir); geliştirme/test korpus ayrımı ve olmes görev alt kümesi ([paper2-mitigation-plan.md](paper2-mitigation-plan.md) §10).
 - Makale 2 yöntem adayları (dış danışmadan gelen öneri; kaynaklar birincil kaynakla doğrulanacak).
+- TACL gönderimi: arXiv zamanı, hangi ayın 1'i, editörlere yazılı onay ([tacl-venue-rules.md](tacl-venue-rules.md)).
+- Hakem itirazı listesinin pre-3'e alınacak maddeleri (iç kıyas noktası, PPL karışıklığını dışlama, SESOI/MDE; [effect-size-literature.md](effect-size-literature.md) §4).
+
+**Sonrası (12 Ara kararları).** GPU tavanı ~$100–200. TACL uzun versiyonu = Makale 1 + F1-T1/T2/T3 (~$12–75, tahmin); F1-M2a (Makale 2 tam hâli) yalnız burs bulunursa; F5 ve F1-M2b elendi; F3 GRPO'suz (H2 + H3-lite); F4 ileride. Yayın sırası: CogSci → (arXiv) → TACL → (ARR/EMNLP).
 
 ---
 
@@ -373,6 +377,7 @@ Karar sahibi aksi yazılmadıkça F. Sonradan değişen kararlar **geçersiz kı
 | 2026-12-12 | 9 aylık kural kaynaktan doğrulandı; önerilen sıra CogSci → (isteğe bağlı) arXiv → TACL (ayın 1'i) → gerekirse ARR/EMNLP; TACL'e kadar ARR'ye gönderilmez. Kararlar F'nin: arXiv zamanı, TACL ayı, editörlere yazılı onay | Birincil kaynak taraması ([tacl-venue-rules.md](tacl-venue-rules.md)); CogSci→TACL için yazılı onay önerilir, yüzde/yenilik eşiği bulunamadı | F, 12 Ara |
 | 2026-12-12 | Düşük güven + yüksek maliyetli köprüler elendi: **F5** (GRPO), **F1-M2b** (tam-parametre DPO), **F3**'ün GRPO aşaması. Kalan: F1-T1/T2/T3 (TACL), F3 profilleme, F4 (E'ye bağlı), F1-M2a (yalnız burs). Yayın sırası onaylandı: CogSci → (arXiv) → TACL → (ARR/EMNLP) | GPU tavanı ~$100–200; elenenlerin maliyeti tavanı aşıyor, güven düşük | F, 12 Ara |
 | 2026-12-12 | Gündem: F5 dosyadan silindi; **F3 kapsamı H1+H2'ye daraltıldı** (GRPO'lu H3 ertelendi); **F4** tarihsiz "ileride", ulaşılırsa E dahil olur (CMCL 2027 bağı kaldırıldı) | GPU tavanı; F4'ün F1 teslimiyle çakışması | F, 12 Ara |
+| 2026-12-12 | F3 GRPO'suz yeniden kuruldu (önceki "H1+H2'ye daralt" kararının yerine): **H2 Goodhart ana katkı** (best-of-N baskısı, N–ödül eğrisi), **H3-lite** (gelişimsel profil ödülü; BoN + ≤3B küçük DPO, yerelde), H1 zemin. Fikir gündemi yeniden yazıldı (~250 satır; F-kodları, durum/GPU/süre, mekan uyumu fikirlerin içinde, renk lejantı) | Rudenko vd. 2026 çakışması ve GRPO bütçe dışı; özgün katkı korunur | F, 12 Ara |
 
 ---
 

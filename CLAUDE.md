@@ -12,6 +12,7 @@
 - Wave 2 (Faz 3–4) uygulama planı (arşiv) → [docs/archive/2026-12-10-f1-wave2-implementation.md](docs/archive/2026-12-10-f1-wave2-implementation.md)
 - Faz 1–2 veri şeması, token hizalama ve çıkarım sözleşmesi (Wave 1 arşivlenmiş referans) → [docs/archive/2026-12-09-f1-faz1-2-design.md](docs/archive/2026-12-09-f1-faz1-2-design.md)
 - Faz 1–2 görev kontrol listesi (Wave 1 arşivlenmiş referans) → [docs/archive/2026-12-09-f1-faz1-2-implementation.md](docs/archive/2026-12-09-f1-faz1-2-implementation.md)
+- Etki büyüklüğü literatür karşılaştırması ve hakem itirazı listesi (makale yazımında) → [docs/notes/effect-size-literature.md](docs/notes/effect-size-literature.md); TACL/ARR/CogSci mekan kuralları (TACL gönderiminden önce) → [docs/notes/tacl-venue-rules.md](docs/notes/tacl-venue-rules.md)
 - Wave bazlı bilimsel analiz ve çıkarım notları (`docs/notes/`) → [docs/notes/wave1-findings.md](docs/notes/wave1-findings.md)
 - F1 → F4/F3/F5 araştırma köprüleri ve ortak omurga kararları (aşama ötesi tasarım veya ortak omurga kararlarında) → [/home/ersoy/code/fikir/Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md](/home/ersoy/code/fikir/Bilissel-ve-Pedagojik-LLM-Post-Training-Arastirma-Gundemi.md)
 
