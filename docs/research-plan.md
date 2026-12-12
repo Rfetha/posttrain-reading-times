@@ -7,7 +7,7 @@
 
 <sub><b>Lejant (renk teması):</b>
 <span style="color:#16a34a">■ Tamamlandı / kesin sonuç</span> ·
-<span style="color:#d97706">■ Kısmen doğrulandı / PR bekliyor (merge F'nin)</span> ·
+<span style="color:#d97706">■ Kısmen doğrulandı / Wave 2 merge edildi (PR #1)</span> ·
 <span style="color:#2563eb">■ Wave pre-3 işi</span> ·
 <span style="color:#7c3aed">■ Wave 3 (yazım) işi</span> ·
 <span style="color:#6b7280">■ Wave 3 sonrası (v1.x)</span> ·
@@ -82,7 +82,7 @@
 
 - [ ] **Bölümler.** Özet, Giriş, Yöntem, Sonuçlar, Tartışma, Sınırlılıklar yazıldı. Çıkış: tam 6 sayfalık ilk taslak.
 - [ ] **Birleştirme.** CogSci şablonunda tek PDF. Çıkış: derleniyor, 6 sayfa sınırı içinde.
-- [ ] **İç hakemlik.** Metni CogSci triage riskine karşı "insan dil işlemlemesi iddiası" açısından eleştirel oku; fazla teknik ayrıntıyı sadeleştir; beş hakem riski metinde ele alınmış. Çıkış: kalan itiraz listesi boş.
+- [ ] **İç hakemlik.** Metni CogSci triage riskine karşı "insan dil işlemlemesi iddiası" açısından eleştirel oku; fazla teknik ayrıntıyı sadeleştir; altı hakem riski metinde ele alınmış. Çıkış: kalan itiraz listesi boş.
 - [ ] **Çift kör temizlik.** Yazar adı, kurum, HuggingFace/GitHub/Modal kullanıcı adları, yerel yollar, PDF üstverisi; ek materyal deposu anonim. Çıkış: grep 0.
 - [ ] **Sayfa sınırı ve son kontroller.** Ekler 6 sayfaya dahil (yalnız kaynakça muaf); üretken AI beyanı ayrı bölümde; PCS hesapları son tarihten en az iki hafta önce; dosya adı kuralı; son literatür taraması (`arXiv 2605+`, "reading time", "post-training"); kaynakça tutarlılığı.
 - [ ] **Teslim.** 30–31 Ocak içinde yükle; 1 Şubat 2027 (UTC-11 gece yarısı) değişmez. Çıkış: gönderim onayı. **Kapı 3:** temel analizler ve metin oturmadıysa acele teslim yerine **1 Mart 2027 TACL** moduna geç. Sonraki takvim: hakem raporları 5 Mart, karar Nisan başı, final 7 Mayıs 2027.
@@ -294,7 +294,7 @@ Tam kayıt ve gerekçeler: [project-status.md](notes/project-status.md) §8.
 - 12 Ara · Kuyruk 5.0'a uzatılmaz; sekiz sınır hücresi "alt sınır (ızgara üst ucu 4.0)" olarak raporlanır.
 - 12 Ara · Özel token maskeleme + yeniden koşu yapılmaz (sınırlılık notu; hakem isterse v1.x).
 - 12 Ara · Tülu kolu ana metinde kilitli HK hükmü ("belirsiz") + 4 korpus forest plot + aynı cümlede FE.
-- 12 Ara · Beş hakem riski makalede açıkça ele alınır ([wave2-findings.md](notes/wave2-findings.md) §8.4).
+- 12 Ara · Hakem riskleri (beş, sonra altıncı eklendi) makalede açıkça ele alınır ([wave2-findings.md](notes/wave2-findings.md) §8.4).
 - 12 Ara · Faz yapısı: Wave 2 kapanışı → Wave pre-3 → Wave 3 → v1.x; tarihler erkene çekildi, kesin tarihler F'de.
 - 12 Ara · LaTeX derlemesi yerel texlive + latexmk.
 - 12 Ara · Makale 2: karar 3A (3B saklı alternatif).
@@ -304,7 +304,7 @@ Tam kayıt ve gerekçeler: [project-status.md](notes/project-status.md) §8.
 - 12 Ara · SFT-referanslı eşleştirilmiş $\Delta$ keşifsel ek olarak P1/P3'e eklenir (altıncı hakem riski: referans seçimi).
 - 12 Ara · OLMo-2/3 × OneStop sıcaklık koşusu Wave pre-3'te yapılır (P10).
 - 12 Ara · Dundee için beklenmez; Makale 1'de tek cümle sınırlılık notu, v1.x/TACL'de erişim gelirse ek sağlamlık.
-- Süreç · Görev 19 ve final review'dan sonra `main`'e PR (Wave 2 kodu ve dokümanları tamam; PR bekliyor); merge kararı F'nin; onaysız GPU/Modal işi başlamaz.
+- Süreç · Görev 19 ve final review'dan sonra `main`'e PR (Wave 2 kodu ve dokümanları tamam; PR #1 merge edildi); merge kararı F'nin; onaysız GPU/Modal işi başlamaz.
 
 </details>
 

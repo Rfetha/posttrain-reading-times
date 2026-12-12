@@ -88,7 +88,7 @@ Dört ayrı veri katmanı var.
 2. **İnsan okuma verisi (PPP).** F1 korpusları; değerlendirme **görülmemiş korpusta** yapılır. Önerilen ayrım:
    - Geliştirme (yöntem seçimi, hiperparametre): yalnız GECO (ön kontroller zaten GECO'da; F1'deki en güçlü sinyal).
    - Kilitli test: Provo, MECO-EN, OneStop (göz takibi) ve ayrı raporlanan Natural Stories (SPR); Dundee gelirse ek test. Test korpuslarına en sonda bir kez bakılır.
-3. **Kalibrasyon verisi (held-out NLL, ECE, distinct-n).** Mevcut `val_logits` seti ~1.600 token, bu iş için küçük. Daha büyük bir held-out metin seti ve distinct-n için üretim istemleri seti gerekir. **Repoda yok.**
+3. **Kalibrasyon verisi (held-out NLL, ECE, distinct-n).** Mevcut `val_logits` seti 1636 konum, bu iş için küçük. Daha büyük bir held-out metin seti ve distinct-n için üretim istemleri seti gerekir. **Repoda yok.**
 4. **Görev performansı.** olmes (model kartındaki görevler: MMLU, GSM8K, MATH, IFEval, BBH, DROP, PopQA, TruthfulQA, AlpacaEval, güvenlik), non-inferiority marjıyla. **Repoda yok.** AlpacaEval bir yargıç model (API) ister, yani ek maliyet.
 
 **Açık kararlar (ön kontrollerden önce netleşmeli):**
@@ -107,7 +107,7 @@ Dört ayrı veri katmanı var.
 Makale 1 (F1, CogSci 2027) sorunu ve mekanizmasını gösterir; Makale 2 onu düzeltir. **H3 sonucu Makale 2'nin kayıp seçimini belirler:**
 - kayıp kalibrasyon kaynaklıysa (global sıcaklık kapatıyorsa; OLMo-2 GECO'da öyle görünüyor) → entropi/sıcaklık tabanlı müdahale (entropi tabanı, Cal-DPO);
 - yapısal kayma ise (sıcaklıkla giderilemeyen artık; OLMo-3 GECO'da öyle görünüyor) → dağılım/sıra koruyucu müdahale (f-DPO ileri-KL/JS, RPO/DPO+NLL, merging).
-Bu ayrım $\Delta_{\text{matched}}$ eşleştirilmiş testi ve token-düzeyi sıra tanısı sonuçlanınca kesinleşir; iki ailenin farklı sonuç vermesi Makale 2 için "tek reçete yetmez" iddiasına da dönüşebilir (açık hipotez). Kesin sonuç (12 Ara, kuyruk sonrası; `outputs/temperature/matched_delta_results.csv`): OLMo-2 GECO DPO/RLVR $\Delta_{\text{matched}}$ ≈ 0 (p = 0,96 / 0,87; $T^*$ ızgara içinde) → kalibrasyon; OLMo-3 GECO DPO/RLVR −0,601 / −0,596 ×10⁻³ nat/gözlem, p = 0,0002 (ızgara içinde) → yapısal. OLMo-3 için yapısal/sıra koruyucu müdahale yönü güçlenir. Wave pre-3'teki Tanı A (entropi dilimli $T^*$) OLMo-3 artığını bağlama-bağlı kalibrasyon mu yapısal mı diye ayrıca sınar ([project-status.md](project-status.md) §10 madde 1).
+Bu ayrım $\Delta_{\text{matched}}$ eşleştirilmiş testi ve token-düzeyi sıra tanısı sonuçlanınca kesinleşir; iki ailenin farklı sonuç vermesi Makale 2 için "tek reçete yetmez" iddiasına da dönüşebilir (açık hipotez). Kesin sonuç (12 Ara, kuyruk sonrası; `outputs/temperature/matched_delta_results.csv`): OLMo-2 GECO DPO/RLVR $\Delta_{\text{matched}}$ ≈ 0 (p = 0,96 / 0,87; $T^*$ ızgara içinde) → kalibrasyon; OLMo-3 GECO DPO/RLVR −0,601 / −0,596 ×10⁻³ nat/gözlem, p = 0,0002 (ızgara içinde) → yapısal. OLMo-3 için yapısal/sıra koruyucu müdahale yönü güçlenir. Wave pre-3'teki Tanı A (entropi dilimli $T^*$) OLMo-3 artığını bağlama-bağlı kalibrasyon mu yapısal mı diye ayrıca sınar ([project-status.md](project-status.md) §5.8).
 
 **Açık karar (F): Makale 2 kapsamı.**
 - **3A:** tek kayıp + bileşen ablasyonu (tek yöntem, bileşenleri ablasyonla ayrıştırılır).

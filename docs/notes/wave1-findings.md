@@ -198,7 +198,7 @@ Görüldüğü gibi `olmo2_7b` ve `olmo3_7b` Base modelleri $[0.50, 2.50]$ aral�
 > Bu bölümdeki ön sinyaller Wave 2 LME/CV ile sınandı ([wave2-findings.md](wave2-findings.md)):
 > - **H1:** Kısmen doğrulandı. PPP kaybı yalnız DPO/RLVR'de; birincil testte yalnız göz takibinde (GECO, iki aile) anlamlı.
 > - **H2:** Yukarıdaki "dağılım kaymasının şiddeti" okuması **desteklenmedi**. En sert kayma (OLMo-3 SFT) PPP kaybı üretmiyor; kayıp tercih/ödül optimizasyonuna (SFT → DPO) izleniyor. PPP afin dönüşümlere değişmez olduğu için belirleyici olan kaymanın büyüklüğü değil, göreli surprisal profilini bozup bozmadığı.
-> - **H3:** Sürüyor; yukarıdaki "yapısal sıralama değişimi" ön bulgusu nested $T^*$ ile sınanıyor.
+> - **H3:** Wave 2'de kesinleşti (nested $T^*$ ve $\Delta_{\text{matched}}$; aileye bağlı: OLMo-3 GECO yapısal artık, OLMo-2 GECO kalibrasyon); ayrıntı [wave2-findings.md](wave2-findings.md) §4.
 > - **MECO-EN `go_past`:** `rt_go_past <= 0` → `NaN` kuralıyla çözüldü.
 
 ---
