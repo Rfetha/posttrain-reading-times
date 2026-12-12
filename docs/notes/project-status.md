@@ -114,7 +114,7 @@ Tülu 3 "kontrollü tasarım" olarak çerçevelenir: reçete yaklaşık sabit; �
 - Tam `bf16` ağırlıklar, `float32 log_softmax`; kayan pencere `2048/512`, yalnız örtüşmeyen token olasılıkları.
 - Alt-kelime → kelime birleştirme Kiegeland vd. (ACL 2026) kuralıyla; noktalama surprisal'a katılmaz.
 - $H(P)$ kelimenin ilk alt-token'ında; duyarlılık alt-token ortalaması.
-- Tek geçişli 21 noktalı $T$-ızgarası; ~2.000 token'lık validasyon logitleri saklanır.
+- Tek geçişli 21 noktalı $T$-ızgarası; 1636 konumluk validasyon logitleri saklanır.
 - **Tülu ek çıktı kimlikleri.** Post-trained Tülu checkpoint'leri Base'e göre 8 ek id taşır: `<pad>` 128256 + 7 dolgu satırı 128257–128263 (`pad_to_multiple_of=8`; sohbet işaretleri düz metindir). Softmax kütlesi token başına ortalama SFT 4,1e-6, DPO 4,5e-6, RLVR 4,4e-6 (eşik 1e-5, ortalamaya uygulanır); maksimum 2,9e-4 / 3,4e-4 / 3,6e-4; surprisal etkisi ≤ 3,6e-4 nat. Tam softmax korunur, yeniden normalizasyon yok (§8; [special-token-mass-research.md](special-token-mass-research.md)).
 
 ### 4.4 İstatistik protokolü

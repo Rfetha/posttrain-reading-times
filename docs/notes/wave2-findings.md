@@ -123,7 +123,7 @@ Sonuç: post-training'in surprisal'ı tüm kelimelerde benzer ölçüde büyüte
 ## 3. Başlık: H2 — Kayıp Hangi Geçişte Yoğunlaşıyor?
 
 ### 3.1 Ardışık aşama farkları
-Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farkların aritmetik farkı olarak hesaplandı. Bu kontrastlar için GA ve test henüz hesaplanmadı (bkz. §8).
+Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farkların aritmetik farkı olarak hesaplandı. Bu kontrastların kümeli bootstrap GA'ları ve işaret-çevirme $p$ değerleri `outputs/contrasts/sequential_contrasts.csv`'de hesaplanmıştır (32 satır: 4 kontrast × 2 aile × 4 korpus; keşifsel).
 
 | Korpus | Aile | Base → SFT | SFT → DPO | DPO → RLVR |
 |---|---|---:|---:|---:|
@@ -200,7 +200,7 @@ Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farklar�
 > **Yorum (H3).** H3 **aileye bağlı, kısmen doğrulandı**. OLMo-2 GECO'da kayıp eşleştirilmiş sıcaklık ölçeklemesiyle kapanıyor (kalibrasyon okuması); OLMo-3 GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor (yapısal artık; birincil hipotez yeniden sıralama, alternatif bağlama bağlı kalibrasyon). Diğer korpuslarda ham kayıp zaten anlamlı değil ya da $T^*$ ızgara sınırında; hüküm yok.
 
 ### 4.1 Validasyon logitleri üzerinde sürekli kalibrasyon (kesin)
-Kaynak: `outputs/temperature/val_logits_calibration.csv` (~2.000 token'lık validasyon alt kümesi).
+Kaynak: `outputs/temperature/val_logits_calibration.csv` (1636 konumluk validasyon alt kümesi).
 
 | Aile | Aşama | NLL-optimal $T$ | PPL @ $T$ | Base'in bu aşamanın $T{=}1$ PPL'sine eşitlendiği $T$ (alt / üst) |
 |---|---|---:|---:|---|

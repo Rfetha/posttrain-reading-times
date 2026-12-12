@@ -88,7 +88,7 @@ Dört ayrı veri katmanı var.
 2. **İnsan okuma verisi (PPP).** F1 korpusları; değerlendirme **görülmemiş korpusta** yapılır. Önerilen ayrım:
    - Geliştirme (yöntem seçimi, hiperparametre): yalnız GECO (ön kontroller zaten GECO'da; F1'deki en güçlü sinyal).
    - Kilitli test: Provo, MECO-EN, OneStop (göz takibi) ve ayrı raporlanan Natural Stories (SPR); Dundee gelirse ek test. Test korpuslarına en sonda bir kez bakılır.
-3. **Kalibrasyon verisi (held-out NLL, ECE, distinct-n).** Mevcut `val_logits` seti ~1.600 token, bu iş için küçük. Daha büyük bir held-out metin seti ve distinct-n için üretim istemleri seti gerekir. **Repoda yok.**
+3. **Kalibrasyon verisi (held-out NLL, ECE, distinct-n).** Mevcut `val_logits` seti 1636 konum, bu iş için küçük. Daha büyük bir held-out metin seti ve distinct-n için üretim istemleri seti gerekir. **Repoda yok.**
 4. **Görev performansı.** olmes (model kartındaki görevler: MMLU, GSM8K, MATH, IFEval, BBH, DROP, PopQA, TruthfulQA, AlpacaEval, güvenlik), non-inferiority marjıyla. **Repoda yok.** AlpacaEval bir yargıç model (API) ister, yani ek maliyet.
 
 **Açık kararlar (ön kontrollerden önce netleşmeli):**
