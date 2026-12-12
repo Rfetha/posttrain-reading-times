@@ -669,10 +669,14 @@ def compute_recovery_matched(
 
 
 def _nested_work_dir(runs_root: Path, family: str, stage: str, corpus: str, tail: bool) -> Path:
-    prefix = "nested_tstar_tail" if tail else "nested_tstar"
-    cand = runs_root / f"{prefix}__{family}__{stage}__{corpus}"
-    normal = runs_root / f"nested_tstar__{family}__{stage}__{corpus}"
-    return cand if tail and cand.is_dir() else normal
+    if not tail:
+        return runs_root / f"nested_tstar__{family}__{stage}__{corpus}"
+    cand = runs_root / f"nested_tstar_tail__{family}__{stage}__{corpus}"
+    # Why: falling back to the pre-tail dir would pair observations at a different T* than the
+    # CSV row reports, giving a silently inconsistent CI/p.
+    if not cand.is_dir():
+        raise FileNotFoundError(f"Missing tail-scan nested work dir: {cand.name}")
+    return cand
 
 
 def compute_matched_delta_table(runs_root: Path, nested_df: pd.DataFrame) -> pd.DataFrame:

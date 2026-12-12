@@ -1487,6 +1487,21 @@ def test_compute_matched_delta_table_flags_boundary_hit_after_tail_scan(
     assert compute_matched_delta_table(runs, nested).iloc[0]["bound_note"] == "alt sınır"
 
 
+def test_compute_matched_delta_table_raises_when_tail_dir_missing(tmp_path: Path) -> None:
+    # A row flagged used_tail_scan must never fall back to the pre-tail work dir silently.
+    runs = tmp_path / "runs"
+    _write_nested_dir(runs, "nested_tstar__fam__base__provo", 0.010)
+    _write_nested_dir(runs, "nested_tstar__fam__dpo__provo", 0.0095)
+    nested = pd.DataFrame(
+        [
+            _nested_row("base", 0.008, 0.010, 1.5),
+            _nested_row("dpo", 0.004, 0.0095, 3.0, used_tail_scan=True),
+        ]
+    )
+    with pytest.raises(FileNotFoundError, match="nested_tstar_tail__fam__dpo__provo"):
+        compute_matched_delta_table(runs, nested)
+
+
 def test_build_h3_matrix_report_uses_matched_metric_and_notes_when_absent(
     tmp_path: Path,
 ) -> None:
