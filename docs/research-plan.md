@@ -3,7 +3,7 @@
 > **Tek doğruluk kaynağı.** Son güncelleme: **12 Aralık 2026** (yeniden yapılandırma: biten işler arşive alındı; yalnız hedef, makalenin güncel hali ve kalan işler tutulur). Eski tam sürüm (haftalık plan, WP1.1–WP8.3, tamamlanmış kontrol listeleri, takvim tabloları, mekan ve köprü bölümleri): [archive/2026-12-12-research-plan-pre-restructure.md](archive/2026-12-12-research-plan-pre-restructure.md).
 > **Makale:** **CogSci 2027** (1 Şubat 2027, 6 sayfa, arşivsel değil, çift kör) $\rightarrow$ uzun versiyon **TACL**. **Başlık (F, 12 Ara):** *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*.
 > **Faz sırası (F, 12 Ara):** Wave 2 kapanışı $\rightarrow$ **Wave pre-3** (yazım öncesi her şey %100; çıkış kriteri "yalnız yazmak kaldı") $\rightarrow$ **Wave 3** (yazım; sonunda makale complete, gönderime hazır v1.0) $\rightarrow$ **Wave 3 sonrası (v1.x)**. Hafta numaraları artık geçerli değil; kesin tarihler F'de, yalnız 1 Şubat 2027 teslimi sabit.
-> **Bulgu notları:** [Wave 1](notes/wave1-findings.md) · [Wave 2](notes/wave2-findings.md) · [Proje durumu](notes/project-status.md) · [Görev düzeyi uygulama planı](superpowers/plans/2026-12-10-f1-wave2-implementation.md).
+> **Bulgu notları:** [Wave 1](notes/wave1-findings.md) · [Wave 2](notes/wave2-findings.md) · [Proje durumu](notes/project-status.md) · [Görev düzeyi uygulama planı](archive/2026-12-10-f1-wave2-implementation.md).
 
 <sub><b>Lejant (renk teması):</b>
 <span style="color:#16a34a">■ Tamamlandı / kesin sonuç</span> ·

@@ -7,7 +7,7 @@
 > - bulgular ve bilimsel sentez;
 > - makale planı, kilitli kararlar, açık riskler ve sorular.
 >
-> Ayrıntı: wave notları ([wave1-findings.md](wave1-findings.md), [wave2-findings.md](wave2-findings.md)); iş paketleri ve takvim [research-plan.md](../research-plan.md); görev düzeyindeki durum [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) başındaki "Park / devam promptu". Her iş durumu değişince bu doküman güncellenir.
+> Ayrıntı: wave notları ([wave1-findings.md](wave1-findings.md), [wave2-findings.md](wave2-findings.md)); iş paketleri ve takvim [research-plan.md](../research-plan.md); görev düzeyindeki durum [uygulama planı](../archive/2026-12-10-f1-wave2-implementation.md) başındaki "Park / devam promptu". Her iş durumu değişince bu doküman güncellenir.
 >
 > **Son güncelleme:** 12 Aralık 2026 (Wave 2 kodu ve dokümanları tamam; Tülu H3 sonuçları işlendi; PR bekliyor, merge F'nin).
 
