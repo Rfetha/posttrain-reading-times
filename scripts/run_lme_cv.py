@@ -626,6 +626,19 @@ def _results_to_dataframe(results: Sequence[lme_cv.ComparisonResult]) -> pd.Data
     return df.loc[:, _COMPARISON_COLUMNS]
 
 
+_SUMMARY_KEY: list[str] = ["family", "stage", "corpus", "variant", "contrast_name"]
+
+
+def _merge_with_existing(path: Path, new_df: pd.DataFrame) -> pd.DataFrame:
+    """Keep rows from earlier invocations for cells this run did not recompute; new rows win."""
+    if not path.is_file():
+        return new_df
+    old_df = pd.read_csv(path)
+    new_keys = set(map(tuple, new_df[_SUMMARY_KEY].astype(str).to_numpy()))
+    keep = [tuple(k) not in new_keys for k in old_df[_SUMMARY_KEY].astype(str).to_numpy()]
+    return pd.concat([old_df.loc[keep], new_df], ignore_index=True).loc[:, _COMPARISON_COLUMNS]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Execute WP3.1-WP3.2 LME/CV primary/sensitivity suites and Gate 1 report."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -779,7 +792,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     gate1_md = out_dir / "gate1_diagnostics.md"
 
     if suite in ("primary", "all"):
-        primary_df = _results_to_dataframe(primary_results)
+        primary_df = _merge_with_existing(primary_csv, _results_to_dataframe(primary_results))
         _write_text_atomic(primary_csv, primary_df.to_csv(index=False))
     elif primary_csv.is_file():
         primary_df = pd.read_csv(primary_csv)
@@ -788,7 +801,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     sensitivity_df: pd.DataFrame | None
     if suite in ("sensitivity", "all"):
-        sensitivity_df = _results_to_dataframe(sensitivity_results)
+        sensitivity_df = _merge_with_existing(
+            sensitivity_csv, _results_to_dataframe(sensitivity_results)
+        )
         _write_text_atomic(sensitivity_csv, sensitivity_df.to_csv(index=False))
     elif sensitivity_csv.is_file():
         sensitivity_df = pd.read_csv(sensitivity_csv)

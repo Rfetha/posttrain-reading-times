@@ -1471,6 +1471,31 @@ def test_run_lme_cv_cli_primary_and_missing_minimal_chat(
     assert non_base["p_perm_vs_base"].notna().all()
     assert np.allclose(non_base["delta_vs_base"].to_numpy(), -0.15)
 
+    # 1b. A second invocation into the same --out-dir adds its cells instead of erasing the first.
+    rc_ns = module.main(
+        [
+            "--suite",
+            "primary",
+            "--corpora",
+            "natural_stories",
+            "--family",
+            "olmo2_7b",
+            "--processed-dir",
+            str(processed_dir),
+            "--inference-dir",
+            str(inference_dir),
+            "--pilot-dir",
+            str(pilot_dir),
+            "--out-dir",
+            str(out_dir),
+        ]
+    )
+    assert rc_ns == 0
+    merged_df = pd.read_csv(primary_csv)
+    assert list(merged_df.columns) == expected_cols
+    assert len(merged_df) == 8
+    assert set(merged_df["corpus"]) == {"provo", "natural_stories"}
+
     # 2. Missing minimal_chat pilot files without --skip-minimal-chat fails fast before Julia runs
     recorded_batches.clear()
     with pytest.raises(FileNotFoundError, match="minimal_chat"):
