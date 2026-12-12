@@ -191,7 +191,7 @@ Değerler Base'e farktır (×10⁻³ nats/gözlem); köşeli parantezde %95 küm
 | MECO-EN | `olmo2_7b` / `olmo3_7b` | −0.17 / 0.09 | ≈ 0 | ≈ 0 | ≈ 0 |
 | Natural Stories (SPR) | `olmo2_7b` / `olmo3_7b` | 0.56 / 1.10 | +0.15 / +0.06 | +0.12 / −0.01 | +0.11 / −0.09 |
 
-- **SFT nötr.** Hiçbir hücrede Base'den ayrışmıyor.
+- **SFT'de saptanabilir kayıp yok.** Hiçbir hücrede Base'den anlamlı ayrışmıyor.
 - **DPO/RLVR kaybı.** GECO'da iki ailede de anlamlı; büyüklüğü Base PPP'nin %7–18'i.
 - **Provo/OLMo-2.** Aynı yönde ve benzer büyüklükte, ama 55 pasajla güç yetersiz.
 - **MECO-EN.** Taban etkisi: Base'de bile PPP ≈ 0.
@@ -436,6 +436,7 @@ Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi 
    - Okuma: OLMo-3'te yeniden sıralama OLMo-2'den belirgin büyük (sıcaklıkla giderilemeyen artık çerçevesiyle tutarlı); aile içinde SFT < DPO ≈ RLVR. Top-k yeniden sıralaması yüksek belirsizlikli bağlamlarda yoğunlaşıyor (bağlama-bağlı kalibrasyon alternatifini dışlamıyor). Sınırlar: yalnız 1636 konum; float16 logit eşitlikleri düşük-$H$ top-1 oranını şişirebilir; OLMo-3'te sıralamanın büyük kısmı zaten SFT'de, ama PPP kaybı SFT'de yok, bu yüzden sıra değişimi tek başına PPP kaybını açıklamıyor.
 2. Provo/OLMo-3'teki ters yön gerçek bir aile × korpus etkileşimi mi?
 3. `go_past` ayrışmasının (erken ve geç ölçüt) psikodilbilimsel anlamı ne?
+   - OneStop `go_past` erken/geç ölçüt ayrışması: `run_lme_cv.py`'ye varyant filtresi gerektirir; Wave 3/TACL.
 4. SPR null'ı modaliteye mi, metin türüne mi bağlı?
 5. Kayıp büyüklüğü Wave 1 aşırı güven açığıyla ilişkili mi? Ön ipucu: benzer açıkta zıt PPP farkları görülüyor.
 6. ~~Önceden kilitlenen hipotez Tülu 3 8B ve OneStop'ta tutacak mı?~~ **Yanıtlandı (12 Ara):** OneStop'ta iki OLMo kolu replike etti; Tülu 3 kolu belirsiz (§5.2.6). Başlık yumuşatma önerisi F'de açık (§7).
