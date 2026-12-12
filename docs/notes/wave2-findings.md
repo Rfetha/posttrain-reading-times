@@ -338,7 +338,7 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 
 **Erken ve geç ölçütler.** Kayıp `first_pass`, `total` ve atlamada var, `go_past`'te yok. Bu ayrışma, beklenti temelli okuma kuramında surprisal'ın erken sözcüksel işleme etkisine bağlanabilir. Bu yorum henüz sınanmadı (**açık soru**).
 
-**Mekanizma.** Sıcaklık ölçekleme kaybı aileye göre farklı geri alıyor (H3, §4): `olmo2_7b` GECO'da eşleştirilmiş $T^*$'de kayıp kapanıyor (kalibrasyon okuması); `olmo3_7b` GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor ($\Delta_{\text{matched}}$ −0,601 / −0,596 ×10⁻³, $p$ = 0,0002; yapısal artık). Diğer korpuslarda hüküm yok. Replikasyonda Kilit 2 ön koşulu sağlanmadığından (Tülu meta kaybının GA alt sınırı ≤ 0) H3-R tanımsız; mekanizma bulgusu tek korpusa (GECO) dayanıyor ve keşifsel kalıyor (§8.4, §9.3).
+**Mekanizma.** Sıcaklık ölçekleme kaybı aileye göre farklı geri alıyor (H3, §4): `olmo2_7b` GECO'da eşleştirilmiş $T^*$'de kayıp kapanıyor (kalibrasyon okuması); `olmo3_7b` GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor ($\Delta_{\text{matched}}$ −0,601 / −0,596 ×10⁻³, $p$ = 0,0002; yapısal artık). Diğer korpuslarda hüküm yok. Replikasyonda Kilit 2 ön koşulu sağlanmadığından (Tülu meta kaybının GA alt sınırı ≤ 0) H3-R tanımsız; mekanizma bulgusu tek korpusa (GECO) dayanıyor ve keşifsel kalıyor (§8.4, §9.3). Tülu sıcaklık sonuçları betimleyici: GECO'da fark kalmıyor, OneStop'ta kalıyor (§9.4).
 
 **Replikasyon.** Ön kayıtlı genelleme replikasyonunda iki OneStop kolu (OLMo-2, Olmo-3) kaybı replike etti; Tülu 3 kolu aynı yönde ama belirsiz (§9). Etki yeni bir göz takibi korpusuna genelleniyor; farklı ön eğitime genellenmesi açık. SFT'de saptanabilir kayıp yok, ancak SFT nötrlüğü TOST'ta gösterilemedi.
 
@@ -349,8 +349,8 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 ### 8.1 Sınırlılıklar
 1. Birincil testte anlamlılık tek korpusta (GECO). Provo'da güç yetersiz, MECO-EN'de taban etkisi var. Replikasyonda (§9) etki OneStop'ta iki OLMo kolunda da görüldü.
 2. Etki küçük: Base PPP'nin %7–18'i.
-3. Yalnız iki model ailesi var, ikisi de 7B OLMo. Veri yalnız İngilizce. Replikasyonda Tülu 3 (Llama-3.1) kolu belirsiz kaldı (§9); ön eğitim genellemesi açık.
-4. Çoklu karşılaştırma düzeltmesi (BH-FDR / Holm) henüz uygulanmadı; Wave pre-3 P1'de (24 hücre Base kontrastı, keşifsel BH-FDR + Holm) yapılacak. `olmo2_7b` GECO kaybının ($p$ = .011–.027) düzeltme sonrası durumu belirsiz.
+3. Yalnız iki model ailesi var, ikisi de 7B OLMo. Veri yalnız İngilizce. Dundee'ye erişim olmadığı için açık korpuslar kullanıldı; OneStop'taki önceden kilitli replikasyon bunu telafi eder (makalede tek cümle sınırlılık notu; F kararı: Dundee için beklenmez, adaptör hazır, erişim gelirse v1.x/TACL'de ek sağlamlık). Replikasyonda Tülu 3 (Llama-3.1) kolu belirsiz kaldı (§9); ön eğitim genellemesi açık.
+4. Çoklu karşılaştırma düzeltmesi (BH-FDR / Holm) henüz uygulanmadı; Wave pre-3 P1'de (24 hücre Base kontrastı, keşifsel BH-FDR + Holm) yapılacak. `olmo2_7b` GECO kaybının ($p$ = .011–.027) düzeltme sonrası durumu belirsiz. Aile tanımı (F, 12 Ara): keşif 24 hücre ve Tülu 12 hücre **ayrı aile** olarak düzeltilir (36'lık tek havuz yok).
 
 ### 8.2 Bu sınırlılıklar için alınan kararlar (10 Aralık 2026)
 Ayrıntı: [research-plan.md](../research-plan.md) §4. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
@@ -393,6 +393,7 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4. Uygulama: [uygulama plan
 - **Makale çerçevesi.** Ana iddia göz takibine sınırlı tutulacak.
   - **Başlık — KARAR (F, 12 Ara 2026):** *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*. Eski adaylar bırakıldı: "…Not Instruction Tuning…" (SFT nötrlüğü TOST'ta gösterilemedi; OLMo-3 GECO SFT $\Delta_{\text{matched}}$ −0,247, $p$ = 0,024) ve "Less Humanlike Readers" (fazla genel). SFT karşılaştırması metinde "saptanabilir kayıp yok" (yalnız birincil $T=1$ testi; §8.4).
   - **Tülu kolu sunumu (karar, F, 12 Ara):** ana metinde kilitli HK hükmü ("belirsiz") + 4 korpus forest plot + aynı cümlede FE ("Kilit 1'de önceden belirtilmiş duyarlılık, hükmü değiştirmez").
+  - **Tülu H3 ve Wave pre-3 kararları (F, 12 Ara):** Tülu MECO-EN sınır hücreleri kuyruksuz "alt sınır (ızgara üst ucu 4.0)" kalır (OLMo kararıyla tutarlı); Tülu 12 hücre ayrı çoklu-karşılaştırma ailesi; SFT-referanslı eşleştirilmiş $\Delta$ keşifsel ek (P1/P3); OLMo-2/3 × OneStop sıcaklık koşusu Wave pre-3'te yapılır (P10); Tülu sunumu ana metinde 1–2 cümle + ekte 12 hücreli tablo.
   - **Faz yapısı (F, 12 Ara):** Wave 2 kapanışı → Wave pre-3 (yazım öncesi her şey %100; ek analizler, tanılar, figürler, LaTeX iskeleti) → Wave 3 (yazım, v1.0 complete) → v1.x ([research-plan.md](../research-plan.md) §2).
 
 ### 8.3 Açık sorular
@@ -404,12 +405,13 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4. Uygulama: [uygulama plan
 6. Sonraki makale adayı: bu kaybı düzelten bir müdahale. H3 yönü aileye bağlı gösterdi (§4): OLMo-2 GECO kalibrasyon, OLMo-3 GECO yapısal artık. Kayıp kalibrasyondan geliyorsa sıcaklık ya da dağılım yumuşatma; yapısalsa KL veya distilasyon tabanlı düzeltme (bkz. [research-plan.md](../research-plan.md) §2.4; ayrıntı: [arşivlenmiş sürüm](../archive/2026-12-12-research-plan-pre-restructure.md) §8.3).
 
 ### 8.4 Makale yazımında ele alınacak hakem riskleri (F kararı, 12 Ara 2026)
-Bu beş risk makalede açıkça ele alınacak (karar F'nin). Sayılar §9'dan.
+Bu altı risk makalede açıkça ele alınacak (karar F'nin; beşi 12 Ara'da, altıncısı Tülu H3 sonrası eklendi). Sayılar §9'dan.
 1. **"Not Instruction Tuning" iddiası fazla güçlü.** SFT nötrlüğü TOST'ta hiçbir yerde gösterilemedi (hep belirsiz, güç yetersiz); söylenebilecek: "SFT'de saptanabilir kayıp yok". Öneri: başlık *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; SFT karşılaştırması metinde. **Başlık kararı alındı (F, 12 Ara).**
 2. **Etki küçük.** Replikasyonda $C$ = −0,137 … −0,331 ×10⁻³ nat/gözlem (OneStop: göreli kayıp %5,4 ve %8,8); keşifte GECO'da Base'e göre −0,16 … −0,55. Göreli yüzde (% Base PPP) ve ön kayıtla birlikte savunulur.
 3. **Ön eğitim genellemesi açık.** Tülu 3 (Llama-3.1) kolu belirsiz olduğundan iddia "OLMo ailelerinde ve yeni bir korpusta" diye sınırlanır.
 4. **Göz takibiyle sınırlı.** SPR'de (Natural Stories) etki yok; sınırlılık olarak değil, modalite bulgusu olarak sunulur.
-5. **Mekanizma (H3) tek korpusa (GECO) dayanıyor.** Kısa paragraf, "keşifsel" etiketiyle; Tülu 3'te H3-R tanımsız (§9.3).
+5. **Mekanizma (H3) tek korpusa (GECO) dayanıyor.** Kısa paragraf, "keşifsel" etiketiyle; Tülu 3'te H3-R tanımsız (§9.3); Tülu sıcaklık sonuçları betimleyici ve GECO'da kapanma, OneStop'ta kapanmama (§9.4).
+6. **Referans seçimi.** H3 "kalibrasyon" hükmü Base referansından verilir, H1 birincil kontrastı SFT referanslıdır; SFT referansıyla fark $T^*$'de de sürer (Tülu GECO DPO − SFT ≈ −0,479, türetilmiş; §9.4). Yanıt: SFT-referanslı eşleştirilmiş $\Delta$ (aşama − SFT, aynı küme-bootstrap / işaret çevirme) keşifsel ek olarak Wave pre-3'te P1/P3'e eklenir, makalede ekte, "keşifsel" etiketli ([research-plan.md](../research-plan.md) §2.2).
 
 ---
 
@@ -439,7 +441,43 @@ Kilit metinleri [research-plan.md](../research-plan.md) §4'te (Kilit 1 `a7fce07
 
 ### 9.3 Kilit 2 (H3-R): tanımsız
 
-Ön koşul sağlanmadı: Tülu meta kaybı $\bar L = -C$ için %95 GA alt sınırı $-0{,}055 \le 0$. Kilit kuralı gereği H3-R test edilmez ve yorumlanmaz. Tülu 3 sıcaklık koşusu (Görev 17 Adım 3) sürüyor; sonuçları yalnız betimleyici raporlanacak.
+Ön koşul sağlanmadı: Tülu meta kaybı $\bar L = -C$ için %95 GA alt sınırı $-0{,}055 \le 0$. Kilit kuralı gereği H3-R test edilmez ve yorumlanmaz. Tülu 3 sıcaklık koşusu (Görev 17 Adım 3) tamamlandı; sonuçları yalnız betimleyici raporlanır (§9.4).
+
+### 9.4 Tülu 3 sıcaklık koşusu (Görev 17 Adım 3; betimleyici, H3-R tanımsız)
+
+Kilit 2 ön koşulu sağlanmadığından (§9.3) aşağıdaki sonuçlar **betimleyicidir**: önceden belirtilmiş bir test değildir ve H3-R hakkında hüküm vermez. Kaynak: `outputs/replication/temperature/matched_delta_results.csv` (12 hücre), `nested_tstar_results.csv` (16 hücre, Base dahil), `teq_equal_ppl_results.csv`, `h3_matrix_report.md`. Ölçüt ve test OLMo ile aynı (§4: $\Delta_{\text{matched}} = \text{PPP}(S,T^*_S) - \text{PPP}(\text{Base},T^*_{\text{Base}})$; iç-CV $T^*$; eşleştirilmiş küme bootstrap $B=2000$, işaret çevirmeli $p$ $B=5000$, tohum 42). Birim ×10⁻³ nat/gözlem. Korpuslar: Provo, GECO, MECO-EN, OneStop (Natural Stories Tülu sıcaklık koşusuna girmedi). Kuyruk taraması Modal'da (OLMo ile aynı protokol, $T$ = 2.6–4.0, ızgara tavanı 4.0): 14 hücre, ~0,5 $.
+
+| Korpus | Aşama | $T^*_{\text{Aşama}}$ / $T^*_{\text{Base}}$ | $\Delta_{\text{matched}}$ | %95 GA | $p$ | $\text{Recovery}_{\text{matched}}$ | Not |
+|---|---|---|---:|---|---:|---:|---|
+| Provo | SFT | 3,1 / 2,9 | −0,256 | −0,676…0,064 | 0,206 | (−30,9) | $L_1 \approx 0$; kararsız |
+| Provo | DPO | 3,5 / 2,9 | −0,190 | −0,452…0,088 | 0,170 | 0,238 | |
+| Provo | RLVR | 3,55 / 2,9 | −0,252 | −0,506…0,021 | 0,055 | 0,185 | |
+| GECO | SFT | 2,4 / 2,3 | **+0,525** | 0,120…1,065 | 0,0154 | — | $L_1 \leq 0$; Recovery tanımsız |
+| GECO | DPO | 2,7 / 2,3 | +0,046 | −0,354…0,549 | 0,845 | 1,104 | |
+| GECO | RLVR | 2,7 / 2,3 | +0,049 | −0,364…0,564 | 0,842 | 1,098 | |
+| MECO-EN | SFT | 4,0 / 4,0 | +0,146 | −0,051…0,351 | 0,193 | (7,97) | alt sınır (ızgara üst ucu 4.0); $L_1 \approx 0$; kararsız |
+| MECO-EN | DPO | 4,0 / 4,0 | −0,077 | −0,575…0,400 | 0,770 | 0,348 | alt sınır (ızgara üst ucu 4.0) |
+| MECO-EN | RLVR | 4,0 / 4,0 | −0,103 | −0,636…0,405 | 0,709 | 0,143 | alt sınır (ızgara üst ucu 4.0) |
+| OneStop | SFT | 3,2 / 3,0 | **−0,265** | −0,362…−0,166 | 0,0002 | −2,420 | $L_1$ küçük (0,078); Recovery yorumlanmaz |
+| OneStop | DPO | 3,6 / 3,0 | **−0,263** | −0,433…−0,072 | 0,0054 | 0,171 | |
+| OneStop | RLVR | 3,7 / 3,0 | **−0,276** | −0,432…−0,115 | 0,0020 | 0,195 | |
+
+- **$T^*$ aralıkları** (Base dahil, nested tablo): Provo 2,9–3,55; GECO 2,3–2,7; OneStop 3,0–3,7; MECO-EN dört hücrenin hepsi 4,0 (alt sınır).
+- **GECO.** Aşama başına sıcaklık eşlenince DPO ve RLVR Base'e göre fark göstermiyor ($\Delta_{\text{matched}}$ +0,046 / +0,049, $p$ ≈ 0,84; $\text{Recovery}_{\text{matched}}$ 1,10). SFT, eşleştirilmiş $T^*$'de Base'in üstünde (+0,525, $p$ = 0,0154; Bonferroni geçmez).
+- **OneStop.** Fark kalıyor: üç aşamanın üçü de Base'in altında ($-0{,}27$ civarı; $p$ 0,0002 / 0,0054 / 0,0020). Üç aşamanın $T^*$'deki PPP'si birleşiyor (SFT 3,979, DPO 3,980, RLVR 3,967; Base 4,243 ×10⁻³): **eşleştirilmiş $T^*$'de fark DPO/RLVR'ye özgü değil, post-training'in tamamı ile Base arasındaki fark.** SFT'nin Recovery değeri −2,42: SFT'nin kaybı, Base'in sıcaklıktan SFT'den daha çok kazanmasından geliyor ($T{=}1$'de SFT − Base ≈ −0,08; $T^*$'de ≈ −0,26). Üç OneStop hücresi aynı Base'i ve aynı 30 kümeyi paylaşır: bağımsız üç kanıt sayılmaz.
+- **Provo ve MECO-EN.** Hiçbir hücrede anlamlı fark yok (en küçük $p$ = 0,055, Provo RLVR). MECO-EN'de $T^*$ dört hücrede ızgara üst ucunda; hüküm yok, kuyruk 5.0'a uzatılmaz.
+- **Recovery$_{\text{matched}}$ kararsızlığı.** Provo SFT (−30,9) ve MECO-EN SFT (7,97) $L_1 \approx 0$ olduğundan anlamsız (T=1'de kayıp yok); yorumlanmaz.
+- **$T_{\text{eq}}$ kolları.** OneStop SFT'de zıt işaretli (düşük kol −0,114, yüksek kol +0,350 ×10⁻³; `teq_equal_ppl_results.csv`, M1): hüküm için kullanılmaz.
+
+**Çoklu karşılaştırma.** Tülu'nun 12 hücresi OLMo'nun 24 hücresinden **ayrı bir aile** olarak raporlanır (F, 12 Ara; P1'de ayrı düzeltme). OLMo'daki Bonferroni eşiği (0,0021) Tülu'ya uygulansa yalnız OneStop SFT ($p$ = 0,0002) ve RLVR ($p$ = 0,0020) geçerdi; DPO (0,0054) ve GECO SFT (0,0154) geçmez.
+
+**Yorum (betimleyici; önceden belirtilmiş test değil).**
+- Güvenli ifade: *Tülu'da aşama başına sıcaklık eşlenince GECO'da Base'e göre fark kalmadı; OneStop'ta kaldı.* "Tülu, OLMo-2 gibi kalibrasyon gösteriyor" ya da "reçete hipotezi destekleniyor" **denmez**: Kilit 2 tanımsız, ve tek korpusta (GECO) görülen kapanma ikinci bir korpusta (OneStop) görülmedi.
+- Hakem saldırı yüzeyi (açıkça yazılır): Kilit 2 tanımlı olsaydı OneStop $C_{\text{matched}} = \tfrac12(\Delta^{\text{DPO}} + \Delta^{\text{RLVR}})$ ≈ −0,27 (türetilmiş: (−0,263 − 0,276)/2) olurdu; bu, eşik $\delta = 0{,}30$'a yakındır ve hipotezin aleyhine okunurdu (GA ile test edilmedi).
+- **Referans seçimi.** "Kalibrasyon" hükmü Base referansından gelir; SFT referansıyla fark $T^*$'de de sürer. Türetilmiş fark (aynı Base, $\Delta_{\text{matched}}$ farkı): GECO DPO − SFT ≈ −0,479 (Tülu); OLMo-2 GECO'da aynı yönde, daha küçük (−0,005 − 0,185 = −0,190). H1 birincil kontrastı SFT referanslı, H3 hükmü Base referanslı (§8.4 risk 6).
+- "Kalibrasyon" sözcüğü burada dar anlamdadır: $T^*$ değerleri 2,3–4,0 olduğundan bu, PPP'yi en çok iyileştiren düzleştirme düzeyidir, dil modeli kalibrasyonu değildir (OLMo'da NLL-optimal $T$ ≈ 1,0–1,3, §4.1).
+- **Ayrılamayan soru:** farkın Llama-3.1/Tülu'ya mı, OneStop korpusuna mı özgü olduğu mevcut veriyle ayrılamıyor. Wave pre-3'te OLMo-2/3 × OneStop sıcaklık koşusu bunu ayırır ([research-plan.md](../research-plan.md) §2.2 P10).
+- **Makale sunumu (karar, F, 12 Ara):** ana metinde Tülu için 1–2 cümle; 12 hücreli tablo ekte.
 
 ---
 
