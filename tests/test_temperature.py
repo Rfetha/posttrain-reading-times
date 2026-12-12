@@ -1471,6 +1471,22 @@ def test_compute_matched_delta_table_prefers_tail_dir_and_flags_boundary(
     assert r["bound_note"] == "alt sınır"  # base hit boundary without tail scan
 
 
+def test_compute_matched_delta_table_flags_boundary_hit_after_tail_scan(
+    tmp_path: Path,
+) -> None:
+    # T* still on the merged-grid edge (e.g. 4.0) after the tail scan is still a bound.
+    runs = tmp_path / "runs"
+    _write_nested_dir(runs, "nested_tstar__fam__base__provo", 0.010)
+    _write_nested_dir(runs, "nested_tstar_tail__fam__dpo__provo", 0.0095)
+    nested = pd.DataFrame(
+        [
+            _nested_row("base", 0.008, 0.010, 1.5),
+            _nested_row("dpo", 0.004, 0.0095, 4.0, used_tail_scan=True, boundary_hit="high"),
+        ]
+    )
+    assert compute_matched_delta_table(runs, nested).iloc[0]["bound_note"] == "alt sınır"
+
+
 def test_build_h3_matrix_report_uses_matched_metric_and_notes_when_absent(
     tmp_path: Path,
 ) -> None:

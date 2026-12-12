@@ -706,9 +706,9 @@ def compute_matched_delta_table(runs_root: Path, nested_df: pd.DataFrame) -> pd.
         pair = stage_contrast({"dpo": cell_s, "base": cell_b}, {"dpo": 1.0, "base": -1.0})
         st = contrast_stats(pair)
         hit_s, hit_b = str(r["boundary_hit"]), str(b["boundary_hit"])
-        low_bound = (hit_s != "none" and not bool(r["used_tail_scan"])) or (
-            hit_b != "none" and not bool(b["used_tail_scan"])
-        )
+        # Why: boundary_hit is recomputed on the merged grid, so a hit after the tail scan is
+        # still a bound (T* on the scanned edge).
+        low_bound = hit_s != "none" or hit_b != "none"
         p_st1, p_b1 = float(r["mean_delta_ll_t1"]), float(b["mean_delta_ll_t1"])
         p_sts, p_bts = float(r["mean_delta_ll_tstar"]), float(b["mean_delta_ll_tstar"])
         rows.append(
