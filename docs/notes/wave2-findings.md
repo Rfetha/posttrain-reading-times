@@ -157,12 +157,47 @@ Aşağıdakiler birincil tablodan türetilmiş nokta tahminleri; Base'e farklar�
 
 ## 4. Başlık: H3 — Sıcaklık Ölçekleme Kaybı Geri Alıyor mu?
 
-<!-- H3: outputs/temperature/ sonuçları geldiğinde doldurulacak: nested T* (Base_T* dahil), eşit-PPL (T_eq) karşılaştırmaları, toplamsal ayrıştırma (toplam kayıp = kalibrasyon + artık yapısal), h3_matrix_report.md ↔ yorum matrisi eşlemesi. Karar (11 Ara 2026, F): birincil H3 ölçütü Δ_matched = PPP(Aşama, T*_Aşama) − PPP(Base, T*_Base) ve Recovery_matched (tanım F onayı bekliyor); eski Recovery (payda Base T=1, `temperature.py:607–621`) yalnız teknik ek / kod yorumunda eski ölçüt. Δ_matched için eşleştirilmiş permütasyon/bootstrap testi `obs_loglik.arrow`'dan (sıfır GPU) eklenecek. Sınırdaki 25 hücre sabit üst sınırlı kuyruk taramasından sonra raporlanır. OLMo-3 için token düzeyi sıra tanısı sonucu da buraya eklenecek. -->
+**Sonuç (12 Ara 2026, kesin).** Kuyruk taraması ($T$ = 2.6–4.0; 25 sınır hücresi; 25/25 bitti) birleşik ızgarada (0.50–4.0) nested $T^*$'ye işlendi; birleştirme 12 Ara'da yapıldı. Birincil H3 ölçütü (11 Ara kararı, F) $\Delta_{\text{matched}} = \text{PPP}(\text{Aşama},T^*_{\text{Aşama}}) - \text{PPP}(\text{Base},T^*_{\text{Base}})$ ve $\text{Recovery}_{\text{matched}} = 1 - L_m/L_1$. Test: eşleştirilmiş küme bootstrap %95 GA (B=2000), işaret çevirme permütasyon $p$ (B=5000, tohum 42; satırlar `row_uid` ile eşleşir). Kaynak: `outputs/temperature/matched_delta_results.csv` (24 satır), $T^*$ ve sınır bayrakları `nested_tstar_results.csv` (32 satır). Birimler ×10⁻³ nat/gözlem; $\Delta_{\text{matched}} < 0$ aşamanın eşleştirilmiş $T^*$'de de Base'in altında kaldığı anlamına gelir. Kalın: GA sıfırı dışlıyor ve $T^*$ ızgara içinde. Natural Stories (SPR) göz takibinden ayrı raporlanır.
 
-**Ön sonuç (12 Ara, kuyruk taraması öncesi; H3 birleştirmesi sürüyor).** $\Delta_{\text{matched}}$ eşleştirilmiş testi (küme bootstrap %95 GA, B=2000; işaret çevirme permütasyon $p$, B=5000, tohum 42; satırlar `row_uid` ile eşleşir; hücre başına 305.495 gözlem, 0 düşen) kuyruk öncesi tabloyla koşuldu. Birimler ×10⁻³ nat/gözlem.
-- **OLMo-3 GECO (nihai):** SFT −0,247 (GA −0,451…−0,025; $p$ = 0,024); DPO −0,601 (−0,837…−0,358; $p$ = 0,0002); RLVR −0,596 (−0,829…−0,352; $p$ = 0,0002). $T^*$ bu hücrelerde ızgara içinde olduğundan (1,9–2,1) kuyruk taraması sonucu değiştirmez: global sıcaklık ölçeklemesi OLMo-3 GECO kaybını kapatmıyor; sıcaklıkla giderilemeyen artık istatistiksel olarak destekleniyor. Betimleyici sıra tanısı (`c791494`; project-status §10 madde 1) bununla tutarlı ama nedensel değil.
-- **OLMo-2 GECO (geçici):** DPO −0,005 ($p$ = 0,96) ve RLVR −0,003 ($p$ = 0,98) ≈ 0; ancak $T^*$ üst sınırda (alt sınır), kuyruk sonrası değişebilir. SFT +0,185 ($p$ = 0,025): eşleştirilmiş $T^*$'de Aşama, Base'in üstünde.
-- Diğer hücreler kuyruk öncesi çoğunlukla anlamlı değil ve çoğu alt sınır; hüküm kuyruk sonrası nested $T^*$ (şu an 6/25 hücre, park) bitince verilir. $\text{Recovery}_{\text{matched}}$ tanımı F onayı bekliyor.
+| Aile | Korpus | Aşama | $T^*_{\text{Aşama}}$ | $T^*_{\text{Base}}$ | $\Delta_{\text{matched}}$ | %95 GA | $p$ | $\text{Recovery}_{\text{matched}}$ | Not |
+|---|---|---|---:|---:|---:|---|---:|---:|---|
+| `olmo2_7b` | Provo | SFT | 3.2 | 2.9 | −0,211 | −0,523…0,088 | 0,203 | 0,230 |  |
+| `olmo2_7b` | Provo | DPO | 3.45 | 2.9 | −0,140 | −0,513…0,250 | 0,468 | 0,728 |  |
+| `olmo2_7b` | Provo | RLVR | 3.45 | 2.9 | −0,134 | −0,496…0,250 | 0,482 | 0,754 |  |
+| `olmo2_7b` | GECO | SFT | 2.4 | 2.3 | **0,185** | 0,031…0,345 | 0,025 | — | $L_1 \leq 0$; Recovery tanımsız |
+| `olmo2_7b` | GECO | DPO | 2.5 | 2.3 | −0,005 | −0,184…0,165 | 0,958 | 0,970 |  |
+| `olmo2_7b` | GECO | RLVR | 2.5 | 2.3 | −0,016 | −0,200…0,160 | 0,865 | 0,921 |  |
+| `olmo2_7b` | MECO-EN | SFT | 4.0 | 4.0 | 0,125 | −0,147…0,462 | 0,507 | (11,46) | $L_1 \approx 0$; Recovery tanımsız/kararsız; alt sınır (ızgara üst ucu 4.0) |
+| `olmo2_7b` | MECO-EN | DPO | 4.0 | 4.0 | 0,179 | −0,199…0,583 | 0,405 | — | $L_1 \leq 0$; Recovery tanımsız; alt sınır (ızgara üst ucu 4.0) |
+| `olmo2_7b` | MECO-EN | RLVR | 4.0 | 4.0 | 0,173 | −0,224…0,590 | 0,443 | — | $L_1 \leq 0$; Recovery tanımsız; alt sınır (ızgara üst ucu 4.0) |
+| `olmo2_7b` | Natural Stories (SPR) | SFT | 3.95 | 4.0 | 0,212 | −0,004…0,461 | 0,134 | — | $L_1 \leq 0$; Recovery tanımsız; alt sınır (ızgara üst ucu 4.0) |
+| `olmo2_7b` | Natural Stories (SPR) | DPO | 4.0 | 4.0 | 0,348 | 0,012…0,744 | 0,113 | — | $L_1 \leq 0$; Recovery tanımsız; alt sınır (ızgara üst ucu 4.0) |
+| `olmo2_7b` | Natural Stories (SPR) | RLVR | 4.0 | 4.0 | 0,372 | 0,018…0,802 | 0,114 | — | $L_1 \leq 0$; Recovery tanımsız; alt sınır (ızgara üst ucu 4.0) |
+| `olmo3_7b` | Provo | SFT | 2.4 | 2.6 | 0,739 | −0,294…2,036 | 0,259 | — | $L_1 \leq 0$; Recovery tanımsız |
+| `olmo3_7b` | Provo | DPO | 2.5 | 2.6 | 0,495 | −0,669…2,009 | 0,650 | — | $L_1 \leq 0$; Recovery tanımsız |
+| `olmo3_7b` | Provo | RLVR | 2.6 | 2.6 | 0,435 | −0,670…1,857 | 0,666 | — | $L_1 \leq 0$; Recovery tanımsız |
+| `olmo3_7b` | GECO | SFT | 1.9 | 2.0 | **−0,247** | −0,451…−0,025 | 0,024 | (−2,09) | $L_1 \approx 0$; Recovery tanımsız/kararsız |
+| `olmo3_7b` | GECO | DPO | 2.0 | 2.0 | **−0,601** | −0,837…−0,358 | 0,0002 | −0,347 | Bonferroni eşiğini geçiyor |
+| `olmo3_7b` | GECO | RLVR | 2.1 | 2.0 | **−0,596** | −0,829…−0,352 | 0,0002 | −0,085 | Bonferroni eşiğini geçiyor |
+| `olmo3_7b` | MECO-EN | SFT | 3.5 | 3.65 | 0,237 | −0,184…0,658 | 0,328 | — | $L_1 \leq 0$; Recovery tanımsız |
+| `olmo3_7b` | MECO-EN | DPO | 3.7 | 3.65 | 0,174 | −0,312…0,749 | 0,570 | — | $L_1 \leq 0$; Recovery tanımsız |
+| `olmo3_7b` | MECO-EN | RLVR | 3.85 | 3.65 | 0,269 | −0,281…0,897 | 0,422 | — | $L_1 \leq 0$; Recovery tanımsız |
+| `olmo3_7b` | Natural Stories (SPR) | SFT | 2.85 | 2.9 | 0,206 | −0,167…0,530 | 0,317 | — | $L_1 \leq 0$; Recovery tanımsız |
+| `olmo3_7b` | Natural Stories (SPR) | DPO | 3.0 | 2.9 | 0,091 | −0,301…0,434 | 0,658 | (9,04) | $L_1 \approx 0$; Recovery tanımsız/kararsız |
+| `olmo3_7b` | Natural Stories (SPR) | RLVR | 3.2 | 2.9 | 0,051 | −0,321…0,378 | 0,802 | (1,59) | $L_1 \approx 0$; Recovery tanımsız/kararsız |
+
+**Yorum.**
+- **OLMo-3 GECO: sıcaklıkla giderilemeyen artık.** DPO −0,601 ve RLVR −0,596 ($p$ = 0,0002; GA sıfırı dışlıyor); SFT −0,247 ($p$ = 0,024). $T^*$ bu hücrelerde ızgara içinde (1,9–2,1), kuyruk taraması sonucu etkilemez. Her aşama kendi $T^*$'sinde, Base de kendi $T^*$'sinde değerlendirilince fark kapanmıyor: global sıcaklık ölçeklemesi OLMo-3 GECO kaybını geri almıyor. Birincil hipotez yapısal yeniden sıralama; bağlama bağlı (heterojen) kalibrasyon açık alternatif olarak duruyor. Betimleyici sıra tanısı (`c791494`; project-status §10 madde 1) tutarlı, ama nedensel değil. DPO/RLVR'de $L_1$ yeterince büyük (0,45–0,55), $\text{Recovery}_{\text{matched}}$ −0,347 ve −0,085: eşleştirilmiş $T^*$'de fark kapanmıyor, Base'in kendi $T^*$ kazancı nedeniyle ham kayıptan büyük (Recovery < 0). SFT'nin Recovery değeri ($-2{,}09$) $L_1 \approx 0$ (0,08) olduğundan tanımsız/kararsız; yorumlanmaz.
+- **OLMo-2 GECO: kayıp eşleştirilmiş $T^*$'de kapanıyor.** DPO −0,005 ($p$ = 0,958) ve RLVR −0,016 ($p$ = 0,865) ≈ 0; $\text{Recovery}_{\text{matched}}$ 0,970 ve 0,921. $T^*$ ızgara içinde (2,5; Base 2,3). Bu hücrelerde kayıp, global sıcaklık ölçeklemesiyle geri alınıyor (kalibrasyon kaynaklı okuma). SFT +0,185 ($p$ = 0,025): eşleştirilmiş $T^*$'de SFT, Base'in üstünde; $L_1 < 0$ olduğundan Recovery tanımsız. Aynı korpusta iki aile zıt sonuç veriyor: H3 aileye bağlı.
+- **OLMo-2 Provo.** $\Delta_{\text{matched}}$ −0,134…−0,211, GA sıfırı içeriyor ($p$ = 0,20–0,48): hüküm yok. Recovery 0,230 / 0,728 / 0,754 (SFT / DPO / RLVR) betimleyici; Provo'da ham kayıp da anlamlı değildi (§2.1), güç düşük. Matris tanısı üç hücreyi "yapısal kayma" sınıflıyor; bu mekanik bir etiket, hüküm değil.
+- **MECO-EN ve Natural Stories (OLMo-2): $T^*$ ızgara üst ucunda (4.0), hüküm yok.** Altı aşama hücresinin hepsi `alt sınır` (Base hücreleri de 4.0'da; nested tablodaki 32 hücrenin 8'i hâlâ `boundary_hit=high`, hepsi bu iki korpus × OLMo-2). Kazanç gerçek değerin alt sınırı; bu hücrelerde $\Delta_{\text{matched}}$ ve Recovery kesin değil, "alt sınır (ızgara üst ucu 4.0)" olarak raporlanır. MECO-EN SFT Recovery değeri (11,46) $L_1 \approx 0$ (0,012): tanımsız/kararsız.
+- **OLMo-3 Provo, MECO-EN, Natural Stories.** Hiçbirinde $\Delta_{\text{matched}}$ anlamlı değil ($p$ ≥ 0,26) ve $T^*$ ızgara içinde; ham PPP kaybı da yok ($L_1 \leq 0$ ya da ≈ 0), dolayısıyla sıcaklığın geri alacağı kayıp yok. Natural Stories DPO/RLVR Recovery değerleri (9,04; 1,59) $L_1 \approx 0$ olduğundan tanımsız/kararsız.
+- **Matris tanıları** (`h3_matrix_report.md` §3; mekanik sınıflama): 5 hücre "H1+H3 tam geri kazanım", 0 "kısmi", 6 "yapısal kayma", 21 "bozulma yok" (8'i Base satırı). "Tam geri kazanım" etiketlerinden yalnız ikisi (OLMo-2 GECO DPO/RLVR) anlamlı bir okumaya karşılık geliyor; diğer üçü (OLMo-2 MECO-EN SFT; OLMo-3 Natural Stories DPO/RLVR) küçük $L_1$'in patlattığı Recovery değerleri. "Yapısal kayma" altı hücre: OLMo-3 GECO ×3 (anlamlı) ve OLMo-2 Provo ×3 (anlamlı değil). Birincil hüküm Recovery değil, $\Delta_{\text{matched}}$ testidir.
+- **Çoklu karşılaştırma (betimleyici not).** 24 test için Bonferroni eşiği 0,05/24 ≈ 0,0021; yalnız OLMo-3 GECO DPO ve RLVR ($p$ = 0,0002) geçiyor. OLMo-3 GECO SFT ve OLMo-2 GECO SFT ($p$ ≈ 0,025) geçmiyor. Bu bir düzeltme kararı değil; BH-FDR / Holm raporlaması §8.1 madde 4'te açık.
+- **Açık karar (F).** 4.0'da kalan sekiz hücre için kuyruğun 5.0'a uzatılması yeni Modal maliyeti gerektirir; karar verilmedi. Taban etkili MECO-EN'de sınır sonsuza uzatılmaz.
+- **Kilit 2 (mekanizma öngörüsü):** taslak F onayı bekliyor; bu nota yazılmadı.
+
+> **Yorum (H3).** H3 **aileye bağlı, kısmen doğrulandı**. OLMo-2 GECO'da kayıp eşleştirilmiş sıcaklık ölçeklemesiyle kapanıyor (kalibrasyon okuması); OLMo-3 GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor (yapısal artık; birincil hipotez yeniden sıralama, alternatif bağlama bağlı kalibrasyon). Diğer korpuslarda ham kayıp zaten anlamlı değil ya da $T^*$ ızgara sınırında; hüküm yok.
 
 ### 4.1 Validasyon logitleri üzerinde sürekli kalibrasyon (kesin)
 Kaynak: `outputs/temperature/val_logits_calibration.csv` (~2.000 token'lık validasyon alt kümesi).
@@ -303,7 +338,7 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 
 **Erken ve geç ölçütler.** Kayıp `first_pass`, `total` ve atlamada var, `go_past`'te yok. Bu ayrışma, beklenti temelli okuma kuramında surprisal'ın erken sözcüksel işleme etkisine bağlanabilir. Bu yorum henüz sınanmadı (**açık soru**).
 
-**Mekanizma.** Sıcaklık ölçeklemenin kaybı ne ölçüde geri aldığı (H3), kaybın kalibrasyon kaynaklı mı yoksa yapısal mı olduğunu ayıracak (§4).
+**Mekanizma.** Sıcaklık ölçekleme kaybı aileye göre farklı geri alıyor (H3, §4): `olmo2_7b` GECO'da eşleştirilmiş $T^*$'de kayıp kapanıyor (kalibrasyon okuması); `olmo3_7b` GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor ($\Delta_{\text{matched}}$ −0,601 / −0,596 ×10⁻³, $p$ = 0,0002; yapısal artık). Diğer korpuslarda hüküm yok.
 
 ---
 
@@ -319,7 +354,7 @@ Kaynak: `outputs/diagnostics/linguistics_summary.csv`.
 Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) Görev 11–19 (Wave 2 kapsamı genişletildi).
 - **Önceden belirlenmiş replikasyon.** Hipotez iki aşamada kilitlenir, ikisi de replikasyon PPP'si hesaplanmadan önce:
   - **Kilit 1** (birincil hipotez): 10 Aralık 2026'da commit'lendi (`a7fce07`). Kilitlenmeden önce yöntem literatürüne karşı denetlendi (*small telescopes*, TOST/SESOI, az çalışmalı meta-analiz).
-  - **Kilit 2** (H3'ten türeyen mekanizma maddesi): H3 sonucundan sonra.
+  - **Kilit 2** (H3'ten türeyen mekanizma maddesi): H3 kesinleşti (§4); taslak F onayı bekliyor.
   - Yeni aile: Tülu 3 8B (Llama-3.1 tabanı; BOS 128000). Kontrollü tasarım: post-training tarifi yaklaşık sabit; ön eğitim, mimari ve tokenizer değişiyor. Tarif bağımsızlığı iddia edilmez.
   - Yeni korpus: OneStop Eye Movements (CC BY 4.0). Ordinary Reading alt korpusu kullanılır: 180 L1 okur, 30 makale, 324 paragraf metni. `first_pass` temizliğinden sonra 396.343 gözlem kalır. CV ve küme birimi makaledir.
     - Makale anahtarı `b<batch>a<article_id>` olarak kurulur, çünkü `article_id` yalnız kendi grubu (batch) içinde tekildir; tek başına kullanılırsa 30 yerine 10 küme çıkar.
@@ -354,7 +389,7 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
     - Birleşik göz takibi meta-tahmini (Provo, GECO, MECO-EN; $k=3$; Hartung–Knapp): hiçbir aşama kontrastı anlamlı değil. Örnek: OLMo-2 DPO −0.151 ×10⁻³ ($p$ = .28), OLMo-3 RLVR −0.152 ×10⁻³ ($p$ = .62). $k=3$ ile HK aralığı çok geniş; korpuslar havuzlanınca kayıp tek başına anlamlı değil. Bu, doğrulayıcı replikasyonun gerekçesini güçlendirir.
     - Base–aşama kelime surprisal korelasyonu GECO'da Pearson $r$ = 0.89–0.95.
 - **Makale çerçevesi.** Ana iddia göz takibine sınırlı tutulacak.
-  - Başlık adayı: *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3 sonucuna göre kesinleşecek; eski "Less Humanlike Readers" iddiası fazla genel.
+  - Başlık adayı: *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3 sonucu (§4) artık kesin; başlık kararı F'de; eski "Less Humanlike Readers" iddiası fazla genel.
 
 ### 8.3 Açık sorular
 1. Provo/`olmo3_7b`'deki ters yön gerçek bir aile × korpus etkileşimi mi? Sınamak için fold kaldıraç analizi ve farkların farkı ($\Delta^{\text{olmo3}} - \Delta^{\text{olmo2}}$) için bootstrap GA gerekiyor.
@@ -362,7 +397,7 @@ Ayrıntı: [research-plan.md](../research-plan.md) §4.3. Uygulama: [uygulama pl
 3. SPR null'ı modaliteye mi, metin türüne mi bağlı?
 4. Kaybın büyüklüğü ile Wave 1 aşırı güven açığı arasında bir ilişki var mı? Ön ipucu: Provo'da `olmo3_7b` SFT (+1.61 bit) ile `olmo2_7b` DPO (+1.71 bit) benzer açıkta zıt PPP farkı veriyor (+0.46'ya karşı −0.52).
 5. Natural Stories `random_slopes` kararsızlığının kök nedeni ne?
-6. Sonraki makale adayı: bu kaybı düzelten bir müdahale. Yönünü H3 belirleyecek. Kayıp kalibrasyondan geliyorsa sıcaklık ya da dağılım yumuşatma; yapısalsa KL veya distilasyon tabanlı düzeltme (bkz. [research-plan.md](../research-plan.md) §8.3).
+6. Sonraki makale adayı: bu kaybı düzelten bir müdahale. H3 yönü aileye bağlı gösterdi (§4): OLMo-2 GECO kalibrasyon, OLMo-3 GECO yapısal artık. Kayıp kalibrasyondan geliyorsa sıcaklık ya da dağılım yumuşatma; yapısalsa KL veya distilasyon tabanlı düzeltme (bkz. [research-plan.md](../research-plan.md) §8.3).
 
 ---
 
