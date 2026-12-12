@@ -3,19 +3,19 @@
 > **Bu doküman nedir?** F1'in tek giriş noktası: bu adımda projenin hangi durumda olduğunu, kapsamıyla birlikte sıfırdan bugüne anlatır. Bulgular da burada ama kapsam artık "ne bulduk" değil, "neredeyiz":
 > - proje nedir (soru, hipotezler, tasarım);
 > - başından bugüne ne yapıldı (faz faz, kanıtıyla);
-> - şu an ne bitti, ne sürüyor, ne bekliyor;
+> - şu an ne bitti, ne bekliyor;
 > - bulgular ve bilimsel sentez;
 > - makale planı, kilitli kararlar, açık riskler ve sorular.
 >
 > Ayrıntı: wave notları ([wave1-findings.md](wave1-findings.md), [wave2-findings.md](wave2-findings.md)); iş paketleri ve takvim [research-plan.md](../research-plan.md); görev düzeyindeki durum [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) başındaki "Park / devam promptu". Her iş durumu değişince bu doküman güncellenir.
 >
-> **Son güncelleme:** 12 Aralık 2026 (H3 kesinleşti; replikasyon LME/CV ve doğrulayıcı test tamam).
+> **Son güncelleme:** 12 Aralık 2026 (Wave 2 kodu ve dokümanları tamam; Tülu H3 sonuçları işlendi; PR bekliyor, merge F'nin).
 
-## Şu an neredeyiz (12 Aralık 2026 — H3 kesin)
+## Şu an neredeyiz (12 Aralık 2026 — Wave 2 kapandı; PR bekliyor, merge F'nin)
 
 **H3 kesinleşti (12 Ara).** Kuyruk taraması (Modal, 25 hücre, $T$ = 2.6–4.0) 11 Ara 23:51'de bitti; 25/25 hücrede nested $T^*$ birleşik ızgarada (0.50–4.0) yeniden hesaplandı ve birleştirme 12 Ara'da yapıldı. Birincil H3 ölçütü $\Delta_{\text{matched}}$ (24 hücre) kuyruk sonrası tabloyla yeniden koşuldu; sonuç §5.2.5'te. Özet: **H3 aileye bağlı.** OLMo-2 GECO'da kayıp eşleştirilmiş $T^*$'de kapanıyor (DPO/RLVR $\Delta_{\text{matched}}$ ≈ 0, $p$ 0,87–0,96); OLMo-3 GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor ($p$ = 0,0002; sıcaklıkla giderilemeyen artık). Kalan hücrelerde ya ham kayıp yok ya da $T^*$ ızgara üst ucunda (4.0; sekiz hücre, yalnız OLMo-2 MECO-EN ve Natural Stories): bu hücrelere hüküm verilmez, "alt sınır (ızgara üst ucu 4.0)" olarak raporlanır. **Karar (F, 12 Ara):** kuyruk 5.0'a uzatılmayacak; sekiz hücre alt sınır olarak kalır (H1 kaybı yok, H3/Kilit 2 hükmü değişmez; hakem isterse sonra).
 
-Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` ve gold UD) kodu, LME/CV sonuçları ve H3 sıcaklık koşusu final. 10 Aralık kararlarıyla eklenen genişletmede (Görev 11–19) Kilit 1, doğrulayıcı test kodu, Tülu 3 kaydı, OneStop adaptörü, replikasyon çıkarımı ve keşifsel ekler tamam. Keşif $\theta_{33}$ hesaplandı (Kilit 1'e işlendi) ve iki yan iş düzeltildi. $T_{\text{eq}}$ / eşit-PPL takımı 8 (aile, korpus) çiftinde tamam; `h3_matrix_report.md` üretildi. **Sırada:** Kilit 2 tamam (Görev 16; F onayladı, `b4e3dab`, 12 Ara) → replikasyon LME/CV ve doğrulayıcı test (Görev 17 Adım 1–2 ✅; Adım 3 Tülu sıcaklık koşusu ⏳ sürüyor) → Wave 2 kapanışı (Görev 19) → **Wave pre-3** (yazım öncesi her şey %100; çıkış: "yalnız yazmak kaldı") → **Wave 3** (yazım, v1.0 complete) → v1.x. **Faz yapısı (F kararı, 12 Ara):** ayrıntı §3 ve [research-plan.md](../research-plan.md) §2. **Replikasyon (12 Ara):** OLMo-2 ve Olmo-3 × OneStop replike etti ($C$ = −0,228 / −0,137 ×10⁻³, $p_{\text{Holm}}$ = 0,0008 / 0,0006); Tülu 3 meta belirsiz ($C$ = −0,331, GA [−0,717; +0,055], $p$ = 0,072); Kilit 2 ön koşulu sağlanmadı, H3-R tanımsız (§5.2.6). Bilinen sonuç: SFT'de saptanabilir kayıp yok (yalnız birincil $T=1$ testi için; nötrlük TOST'ta gösterilemedi; OLMo-3 GECO'da eşleştirilmiş-$T$ SFT kaybı küçük, keşifsel nüans, bkz. §5.2.5), kayıp DPO/RLVR'de ve en net GECO'da; H1 kısmen, H2 doğrulandı, H3 aileye bağlı. Ayrıntı §3 ve §5.
+Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` ve gold UD) kodu, LME/CV sonuçları ve H3 sıcaklık koşusu final. 10 Aralık kararlarıyla eklenen genişletmede (Görev 11–19) Kilit 1, doğrulayıcı test kodu, Tülu 3 kaydı, OneStop adaptörü, replikasyon çıkarımı ve keşifsel ekler tamam. Keşif $\theta_{33}$ hesaplandı (Kilit 1'e işlendi) ve iki yan iş düzeltildi. $T_{\text{eq}}$ / eşit-PPL takımı 8 (aile, korpus) çiftinde tamam; `h3_matrix_report.md` üretildi. **Biten:** Kilit 2 (Görev 16; F onayladı, `b4e3dab`, 12 Ara) → replikasyon LME/CV ve doğrulayıcı test (Görev 17 Adım 1–2 ✅) → Tülu sıcaklık koşusu (Adım 3 ✅, betimleyici; §5.2.7) → Wave 2 kapanışı (Görev 19 ✅; PR bekliyor, merge F'nin). **Sırada:** **Wave pre-3** (yazım öncesi her şey %100; çıkış: "yalnız yazmak kaldı") → **Wave 3** (yazım, v1.0 complete) → v1.x. **Faz yapısı (F kararı, 12 Ara):** ayrıntı §3 ve [research-plan.md](../research-plan.md) §2. **Replikasyon (12 Ara):** OLMo-2 ve Olmo-3 × OneStop replike etti ($C$ = −0,228 / −0,137 ×10⁻³, $p_{\text{Holm}}$ = 0,0008 / 0,0006); Tülu 3 meta belirsiz ($C$ = −0,331, GA [−0,717; +0,055], $p$ = 0,072); Kilit 2 ön koşulu sağlanmadı, H3-R tanımsız (§5.2.6); Tülu sıcaklık sonuçları betimleyici: GECO'da aşama başına sıcaklık eşlenince Base'e göre fark kalmadı, OneStop'ta kaldı (§5.2.7). Bilinen sonuç: SFT'de saptanabilir kayıp yok (yalnız birincil $T=1$ testi için; nötrlük TOST'ta gösterilemedi; OLMo-3 GECO'da eşleştirilmiş-$T$ SFT kaybı küçük, keşifsel nüans, bkz. §5.2.5), kayıp DPO/RLVR'de ve en net GECO'da; H1 kısmen, H2 doğrulandı, H3 aileye bağlı. Ayrıntı §3 ve §5.
 
 **11 Aralık kararları (F).** Birincil H3 ölçütü $\Delta_{\text{matched}}$ (eşleştirilmiş Base $T^*$ karşılaştırması); sınırdaki 25 hücre için sabit üst sınırlı kuyruk taraması (Modal, $T$ = 2.6–4.0, 11 Ara 23:51'de bitti); OLMo-3 yapısal artığı için sıra tanısı; Kilit 2 bunların bitmesini bekliyordu, ikisi de bitti. İkinci makale (yöntem) planı: [paper2-mitigation-plan.md](paper2-mitigation-plan.md). Ayrıntı §3, §8, §10, §11.
 
@@ -64,10 +64,10 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 | **Görev 14** | OneStop adaptörü (180 okur, 30 makale, 324 metin, 396.343 `first_pass` gözlemi) | ✅ | `67baf4f`, `5e91fbc`, `8d8d5ca` |
 | **Görev 15** | Replikasyon çıkarımı (Modal) | ✅ | 28 Parquet + 4 `val_logits.npz` (`outputs/replication/`); manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi; `8208ea9` |
 | **Görev 16** | Kilit 2 (mekanizma ikincil hipotezi) | ✅ F onayladı, commit'lendi (`b4e3dab`, 12 Ara) | `docs/research-plan.md` §4 |
-| **Görev 17** | Replikasyon LME/CV (28 hücre) ve doğrulayıcı test | ✅ Adım 1–2 (12 Ara): 28 hücre `n_failed_folds = 0`; OneStop kolları replike etti, Tülu 3 kolu belirsiz, H3-R tanımsız. ⏳ Adım 3 (Tülu sıcaklık koşusu) sürüyor | `outputs/replication/lme_cv/`, `outputs/replication/contrasts/`; §5.2.6 |
+| **Görev 17** | Replikasyon LME/CV (28 hücre) ve doğrulayıcı test | ✅ Adım 1–2 (12 Ara): 28 hücre `n_failed_folds = 0`; OneStop kolları replike etti, Tülu 3 kolu belirsiz, H3-R tanımsız. ✅ Adım 3 (Tülu sıcaklık koşusu; betimleyici, H3-R tanımsız; 12 Ara): 16 hücre, 12 $\Delta_{\text{matched}}$; §5.2.7 | `outputs/replication/lme_cv/`, `outputs/replication/contrasts/`; §5.2.6 |
 | **Görev 18** | Keşifsel ekler (meta-tahmin, Base sinyali–kayıp, nesil kalibrasyonu, profil korelasyonu) | ✅ | `6b2c474`, `8ee7b2f`; `outputs/extras/` (4 CSV) |
-| **Görev 19** | Wave 2 kapanışı: kapılar, notlar, çift kör grep, temizlik, final review, `main`'e PR | 🔄 kapılar kısmen ✅ (`ruff`, `mypy`, `mypy scripts`, `pytest -m julia` yeşil; tam `pytest`'te 1 eski kırık test düzeltildi `d054605`, son tam koşu kapanışta), çift kör ✅ (`d9af495`: `colab_runner` sabit ev yolu → `sys.prefix`, testlerde kullanıcı adı → `Path.home().name`; plan kapsamındaki `docs/` + `outputs/` grep 0), final whole-branch review başladı (12 Ara); kalan: Tülu H3 dokümanı, tam `pytest`, geçici dizin temizliği (F onayı), PR | |
-| **Wave pre-3 / Faz 5** (eski adı "Wave 3") | Yazım öncesi her şey %100. P1 BH-FDR + Holm · P2 yapı analizi (WP5.1) · P3 Tanı A · P4 Tanı B · P5 nihai figür/tablo (WP5.3) · P6 sayı kaynağı · P7 LaTeX altyapısı · P8 açık kararlar · P9 kapanış. **Çıkış kriteri: "yalnız yazmak kaldı"** | ⏳ Wave 2 kapanışından sonra; tarih erkene çekildi, kesin tarih F'de | [research-plan.md](../research-plan.md) §2.2 |
+| **Görev 19** | Wave 2 kapanışı: kapılar, notlar, çift kör grep, temizlik, final review, `main`'e PR | ✅ kapılar yeşil (`ruff`, `mypy`, `mypy scripts`, `pytest` 164 geçti, `pytest -m julia` 3/3); final review düzeltmeleri `353c663`, `9a80efe`, `b1703d6`; çift kör (`d9af495`; arşiv ev yolu yer tutucularla değiştirildi). Geçici dizinler (`outputs/temperature_parts/`, `.superpowers/sdd/`) kapanışta F onayıyla silinir. **Wave 2 kodu ve dokümanları tamam; PR → F merge** (PR bekliyor) | |
+| **Wave pre-3 / Faz 5** (eski adı "Wave 3") | Yazım öncesi her şey %100. P1 BH-FDR + Holm · P2 yapı analizi (WP5.1) · P3 Tanı A · P4 Tanı B · P5 nihai figür/tablo (WP5.3) · P6 sayı kaynağı · P7 LaTeX altyapısı · P8 açık kararlar · P9 kapanış. **Çıkış kriteri: "yalnız yazmak kaldı"** | ⏳ sırada (Wave 2 kapandı); tarih erkene çekildi, kesin tarih F'de. Yeni: P10 OLMo × OneStop sıcaklık koşusu; P1'e SFT-referanslı keşifsel ek | [research-plan.md](../research-plan.md) §2.2 |
 | **Wave 3** (yazım; eski adı "Yazım") | WP6–WP8: CogSci 6 sayfa v1.0 (LaTeX, CogSci şablonu), iç inceleme, çift kör, derlenen PDF. **Sonunda makale complete (gönderime hazır v1.0)** | ⏳ Wave pre-3'ten sonra; tarih erkene çekildi, kesin tarih F'de; teslim 1 Şubat 2027 değişmez | |
 | **Wave 3 sonrası (v1.x)** | Hakem dayanıklılığı ekleri, TACL uzun versiyonu, Makale 2 | ⏳ | [paper2-mitigation-plan.md](paper2-mitigation-plan.md) |
 
@@ -81,6 +81,8 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 - Görev 12 (Adım 6 dahil: keşif $\theta_{33}$ = 1.03e-4 nat/gözlem, 11 Ara).
 - Yan işler: $T_{\text{eq}}$ kök kenar durumu (`bbe1e71`) ve Julia cache anahtarı (`6fcf4fa`) düzeltildi.
 
+**Tülu sıcaklık koşusu (Görev 17 Adım 3) bitti (12 Ara; betimleyici, §5.2.7).** Modal kuyruk taraması (OLMo ile aynı protokol, $T$ = 2.6–4.0, 14 hücre, ~0,5 $) ve yerel nested-CV; MECO-EN dört hücre alt sınır.
+
 **H3 sıcaklık koşusu (Görev 10 Adım 3) bitti (12 Ara).**
 - Kuyruk taraması: 25 sınır hücresi için Modal'da $T$ = 2.6–4.0 taraması F'nin açık onayıyla koşuldu ve bitti (11 Ara 23:51; 25/25 dosya; A100-80GB; saf çıkarım 0,027 GPU-saat, duvar saati ~10 dk, 8 model yüklemesi dahil; tahmini maliyet ~0,5 $, A100 2,69 $/sa üzerinden, fiyat sayfası tarihsiz).
 - Nested $T^*$ birleşik ızgarada (0.50–4.0) 25/25 hücrede yeniden hesaplandı, birleştirme 12 Ara'da yapıldı. Sınır hücresi sayısı 25'ten 8'e indi: nested tabloda 32 hücrenin 8'i hâlâ `boundary_hit=high` (hepsi OLMo-2 × MECO-EN ve Natural Stories; $T^*$ 3.95–4.0).
@@ -90,13 +92,13 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 **Bekleyen (sırayla).**
 1. ~~Görev 16: Kilit 2~~ **Tamam (12 Ara):** F onayladı, `b4e3dab` ile commit'lendi.
 2. ~~Görev 17 Adım 1–2: replikasyon LME/CV ve doğrulayıcı test~~ **Tamam (12 Ara):** 28 hücre `n_failed_folds = 0`; OneStop kolları replike etti, Tülu 3 kolu belirsiz, H3-R tanımsız (§5.2.6).
-3. Görev 17 Adım 3: Tülu sıcaklık koşusu ⏳ sürüyor; sonuçlar yalnız betimleyici raporlanır.
-4. Görev 19 (Wave 2 kapanışı): kapılar kısmen ✅ (`ruff`, `mypy`, `mypy scripts`, `pytest -m julia` yeşil; tam `pytest`'te 1 eski kırık test düzeltildi `d054605`, son tam koşu kapanışta), çift kör ✅ (`d9af495`: `colab_runner` sabit ev yolu → `sys.prefix`, testlerde kullanıcı adı → `Path.home().name`; plan kapsamındaki `docs/` + `outputs/` grep 0), final whole-branch review başladı (12 Ara). Kalan: Tülu H3 dokümanı, tam `pytest`, temizlik (F onayı), review bulguları, `main`'e PR.
-5. **Wave pre-3** (Faz 5; çıkış "yalnız yazmak kaldı"): P1 24 hücre Base kontrastı keşifsel BH-FDR (+ Holm); P2 yapı analizi (WP5.1); P3 Tanı A (entropi dilimli $T^*$); P4 Tanı B (Base top-50/top-100 sıra tutarlılığı); P5 nihai figür ve tablolar (`figures.py`); P6 makale sayı kaynağı (tek dosya); P7 LaTeX altyapısı; P8 açık kararlar; P9 kapanış (kapılar, çift kör, PR). Ayrıntı: [research-plan.md](../research-plan.md) §2.2.
+3. ~~Görev 17 Adım 3: Tülu sıcaklık koşusu~~ **Tamam (12 Ara):** sonuçlar betimleyici raporlandı (§5.2.7).
+4. ~~Görev 19 (Wave 2 kapanışı)~~ **Tamam (12 Ara):** kapılar yeşil, çift kör temiz, final review düzeltmeleri commit'li. Kalan yalnız `main`'e PR ve merge: **PR bekliyor, merge F'nin.** Geçici dizinler kapanışta F onayıyla silinir.
+5. **Wave pre-3** (Faz 5; çıkış "yalnız yazmak kaldı"): P1 24 hücre Base kontrastı keşifsel BH-FDR (+ Holm); P2 yapı analizi (WP5.1); P3 Tanı A (entropi dilimli $T^*$); P4 Tanı B (Base top-50/top-100 sıra tutarlılığı); P5 nihai figür ve tablolar (`figures.py`); P6 makale sayı kaynağı (tek dosya); P7 LaTeX altyapısı; P8 açık kararlar; P10 OLMo-2/3 × OneStop sıcaklık koşusu (yerel, GPU yok); P9 kapanış (kapılar, çift kör, PR). P1'e SFT-referanslı keşifsel ek ve aile tanımı (keşif 24 / Tülu 12 ayrı). Ayrıntı: [research-plan.md](../research-plan.md) §2.2.
 6. **Wave 3** (yazım, WP6–WP8): CogSci 6 sayfa v1.0; sonunda makale complete. Sonra v1.x (hakem ekleri, TACL, Makale 2).
 
 **Alınan kararlar (11 Aralık 2026, F).**
-- Görev 19 ve final review'dan sonra `main`'e PR açılır; merge kararını F verir.
+- Görev 19 ve final review'dan sonra `main`'e PR; merge kararını F verir (PR bekliyor).
 - Yan işler bu dalda düzeltildi: (a) Julia cache anahtarı artık worker betiği ve ortam hash'ine bağlı (`6fcf4fa`); (b) $T_{\text{eq}}$ kök kenar durumu: aynı taraftaki iki kökte 1.00'a en yakın kök raporlanır (`bbe1e71`).
 - Ek çıktı kimlikleri (`<pad>` + 7 dolgu satırı) için karar verildi (F, 11 Ara 2026): tam softmax korunur, yeniden normalizasyon yok; maskeli yeniden koşu yalnız hakem isterse duyarlılık analizi ([araştırma notu](special-token-mass-research.md)).
 - Bu doküman `cumulative-findings.md` yerine `project-status.md` oldu; kapsamı "proje sıfırdan bugüne ne durumda" olarak çerçevelendi.
@@ -111,7 +113,7 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 |---|---|---|---|
 | Keşif | OLMo 2 7B (Tülu 3 reçetesi) | Base → SFT → DPO → RLVR | ✅ Wave 1–2 |
 | Keşif (çapraz nesil) | Olmo 3 7B | Base → SFT → DPO → RLVR | ✅ Wave 1–2 |
-| Önceden belirlenmiş replikasyon | Tülu 3 8B (Llama-3.1 tabanı; farklı ön eğitim; BOS `128000`, sözlük 128264 / Base 128256) | Base → SFT → DPO → RLVR | ✅ kayıt + tek-BOS testi (Görev 13); ✅ çıkarım (Görev 15: 28 Parquet + 4 validasyon logiti); ✅ LME/CV (Görev 17 Adım 1–2, 28 hücre); ⏳ Tülu sıcaklık koşusu (Adım 3) |
+| Önceden belirlenmiş replikasyon | Tülu 3 8B (Llama-3.1 tabanı; farklı ön eğitim; BOS `128000`, sözlük 128264 / Base 128256) | Base → SFT → DPO → RLVR | ✅ kayıt + tek-BOS testi (Görev 13); ✅ çıkarım (Görev 15: 28 Parquet + 4 validasyon logiti); ✅ LME/CV (Görev 17 Adım 1–2, 28 hücre); ✅ Tülu sıcaklık koşusu (Adım 3; betimleyici) |
 | TACL rezervi | `Olmo-3-7B-Think`, OLMo-2 13B/32B | — | 2027 |
 
 ### 4.2 Korpuslar
@@ -256,9 +258,22 @@ Birim ×10⁻³ nat/gözlem; $C = \overline{\text{PPP}}(\text{DPO},\text{RLVR}) 
 - **H-R2 (ort(DPO, RLVR) − Base):** Tülu 3 −0,303 [−0,498; −0,108] (Base'e göre de kayıp); OLMo-2 × OneStop −0,162 [−0,405; +0,108] ve Olmo-3 × OneStop +0,068 [−0,243; +0,469]: SFT'ye göre kayıp var, Base'e göre belirsiz.
 - **H-R3 (SFT − Base, TOST):** her yerde belirsiz (güç yetersiz); "SFT nötr" denemez, "SFT'de saptanabilir kayıp yok" denir.
 - **2×2 karar:** OneStop kolları Var, Tülu 3 kolu Belirsiz → etki yeni göz takibi korpusuna genelleniyor; farklı ön eğitime (Llama-3.1) genellenmesi belirsiz ($k = 4$ HKSJ, düşük güç).
-- **Kilit 2 (H3-R): tanımsız.** Ön koşul sağlanmadı: Tülu meta $\bar L = -C$ GA alt sınırı $-0{,}055 \le 0$. Tülu sıcaklık koşusu (Adım 3) sürüyor; sonuçları yalnız betimleyici raporlanacak.
+- **Kilit 2 (H3-R): tanımsız.** Ön koşul sağlanmadı: Tülu meta $\bar L = -C$ GA alt sınırı $-0{,}055 \le 0$. Tülu sıcaklık sonuçları yalnız betimleyici raporlanır (§5.2.7).
 - **Natural Stories (SPR), Tülu 3, keşifsel:** PPP Base 0,985 / SFT 0,889 / DPO 0,898 / RLVR 0,889 ($C \approx +0{,}004$); doğrulayıcı teste girmez.
 - **Makale değerlendirmesi (12 Ara; F'ye sunuldu, kararlar F'nin).** CogSci 2027 (6 sayfa) için kanıt yeterli: keşif (OLMo-2/3 × 4 korpus) + ön kayıtlı replikasyon (üç kolun ikisi replike etti, üçüncüsü aynı yönde belirsiz). İddia kapsamı: OLMo aileleri + yeni korpusa genelleme; ön eğitim genellemesi açık; göz takibine sınırlı (SPR null = modalite bulgusu); mekanizma (H3) tek korpus (GECO), keşifsel kısa paragraf. TACL için ek gerek: daha fazla aile/ölçek, Tülu için daha çok korpus, mekanizma testinin genişletilmesi. CogSci için yeni GPU işi gerekmiyor.
+
+#### 5.2.7 Tülu 3 sıcaklık koşusu (Görev 17 Adım 3, 12 Ara; betimleyici, H3-R tanımsız)
+
+Kaynak: `outputs/replication/temperature/matched_delta_results.csv` (12 hücre), `nested_tstar_results.csv`, `teq_equal_ppl_results.csv`, `h3_matrix_report.md`. Tam tablo ve yorum: [wave2-findings.md](wave2-findings.md) §9.4. Birim ×10⁻³ nat/gözlem; $\Delta_{\text{matched}}$ SFT / DPO / RLVR. Önceden belirtilmiş test değildir (Kilit 2 tanımsız).
+- **GECO:** +0,525 ($p$ = 0,0154) / +0,046 ($p$ = 0,845) / +0,049 ($p$ = 0,842); $\text{Recovery}_{\text{matched}}$ 1,10 (DPO, RLVR). DPO ve RLVR'de Base'e göre fark kalmadı.
+- **OneStop:** −0,265 ($p$ = 0,0002) / −0,263 ($p$ = 0,0054) / −0,276 ($p$ = 0,0020). Fark kaldı; $T^*$'de üç aşama birleşiyor (SFT 3,979, DPO 3,980, RLVR 3,967; Base 4,243 ×10⁻³ PPP), yani fark DPO/RLVR'ye özgü değil, post-training'in tamamı ile Base arasında; SFT'nin kaybı Base'in sıcaklıktan daha çok kazanmasından geliyor. Üç hücre aynı Base'i ve aynı 30 kümeyi paylaşır: bağımsız üç kanıt sayılmaz.
+- **Provo:** −0,256 (0,206) / −0,190 (0,170) / −0,252 (0,055). **MECO-EN:** +0,146 / −0,077 / −0,103, hepsi anlamsız; dört hücre $T^*$ = 4,0 (alt sınır, ızgara üst ucu). $T^*$ aralıkları: Provo 2,9–3,55; GECO 2,3–2,7; OneStop 3,0–3,7.
+- **Çoklu karşılaştırma:** Tülu 12 hücre ayrı aile (OLMo 24'ten ayrı). OLMo'daki Bonferroni eşiği (0,0021) uygulansa yalnız OneStop SFT ve RLVR geçer.
+- **Recovery$_{\text{matched}}$** SFT'de ve MECO-EN'de kararsız ($L_1 \approx 0$: Provo SFT −30,9; MECO-EN SFT +7,97); yorumlanmaz. $T_{\text{eq}}$ kolları OneStop SFT'de zıt işaretli (−0,114 / +0,350): hükümde kullanılmaz.
+- **Güvenli ifade:** *Tülu'da aşama başına sıcaklık eşlenince GECO'da Base'e göre fark kalmadı; OneStop'ta kaldı (betimleyici).* "Tülu OLMo-2 gibi kalibrasyon" ve "reçete hipotezi destekleniyor" denmez. Hakem saldırı yüzeyi: Kilit 2 tanımlı olsaydı OneStop $C_{\text{matched}}$ ≈ −0,27 (türetilmiş) $\delta = 0{,}30$'a yakın olur ve hipotezin aleyhine okunurdu.
+- **Referans seçimi:** "kalibrasyon" hükmü Base referansından gelir; SFT referansıyla fark $T^*$'de de sürer (Tülu GECO DPO − SFT ≈ −0,479, türetilmiş). H1 birincil kontrastı SFT referanslı, H3 Base referanslı: bu tutarsızlık altıncı hakem riski (§7) ve P1'deki SFT-referanslı keşifsel ek ile ele alınır. $T^*$ değerleri 2,3–4,0 olduğundan "kalibrasyon" burada PPP'yi en çok iyileyen düzleştirme düzeyidir, dil modeli kalibrasyonu değil.
+- **Açık:** farkın Llama'ya mı OneStop'a mı özgü olduğu ayrılamıyor $\rightarrow$ Wave pre-3 P10 (OLMo × OneStop sıcaklık koşusu).
+- **Makale sunumu (karar):** ana metinde Tülu için 1–2 cümle, 12 hücreli tablo ekte.
 
 ---
 
@@ -312,8 +327,8 @@ Birim ×10⁻³ nat/gözlem; $C = \overline{\text{PPP}}(\text{DPO},\text{RLVR}) 
 |---|---|
 | 10 Ara | Görev 11–14 ve 18 tamamlandı; Modal çıkarımı başladı (sıcaklık koşusuyla paralel) |
 | 11 Ara | Replikasyon çıkarımı tamam (Görev 15); sıcaklık koşusu yeniden başlatıldı |
-| 11 Ara – 5 Oca | Replikasyon (Görev 16–17); LME/CV ve doğrulayıcı test 12 Ara'da bitti, Tülu sıcaklık koşusu sürüyor |
-| Wave 2 kapanışından sonra | Wave pre-3 (eski 6–12 Oca; Kapı 2, eski 12 Oca): erkene çekildi, kesin tarih F'de |
+| 11 Ara – 5 Oca | Replikasyon (Görev 16–17); LME/CV, doğrulayıcı test ve Tülu sıcaklık koşusu 12 Ara'da bitti |
+| Wave 2 kapandıktan sonra | Wave pre-3 (eski 6–12 Oca; Kapı 2, eski 12 Oca): erkene çekildi, kesin tarih F'de |
 | Wave pre-3'ten sonra | Wave 3, yazım (eski 13 Oca – 1 Şub: taslak, iç hakemlik, çift kör): erkene çekildi, kesin tarih F'de; Wave 3 sonunda v1.0 complete |
 | 25 Oca | Kapı 3 (eski tarih; gerekirse TACL moduna geçiş) |
 | 30–31 Oca | Yükleme (CogSci teslimi 1 Şubat 2027 değişmez) |
@@ -324,12 +339,15 @@ Birim ×10⁻³ nat/gözlem; $C = \overline{\text{PPP}}(\text{DPO},\text{RLVR}) 
 
 ### Makale yazımında ele alınacak hakem riskleri (F kararı, 12 Ara 2026)
 
-Bu beş risk makalede yazılacak (karar F'nin). Başlık değişikliği karara bağlandı (F, 12 Ara). Sayılar §5.2.6'dan.
+Bu altı risk makalede yazılacak (karar F'nin; altıncısı Tülu H3 sonrası eklendi). Başlık değişikliği karara bağlandı (F, 12 Ara). Sayılar §5.2.6'dan.
 1. **"Not Instruction Tuning" iddiası fazla güçlü:** SFT nötrlüğü TOST'ta hiçbir yerde gösterilemedi (hep belirsiz, güç yetersiz); söylenebilecek "SFT'de saptanabilir kayıp yok" (yalnız birincil $T=1$ testi için). **Karar alındı (F, 12 Ara):** başlık *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; SFT karşılaştırması metinde.
 2. **Etki küçük:** replikasyonda $C$ = −0,137 … −0,331 ×10⁻³ nat/gözlem (OneStop göreli kayıp %5,4 ve %8,8), keşifte GECO'da Base'e göre −0,16 … −0,55. Göreli yüzde ve ön kayıtla birlikte savunulur.
 3. **Ön eğitim genellemesi açık:** Tülu 3 kolu belirsiz; iddia "OLMo ailelerinde ve yeni bir korpusta" diye sınırlanır.
 4. **Göz takibiyle sınırlı:** SPR'de etki yok; sınırlılık değil modalite bulgusu olarak sunulur.
-5. **Mekanizma (H3) tek korpusa (GECO) dayanıyor:** kısa paragraf, "keşifsel" etiketiyle; Tülu 3'te H3-R tanımsız.
+5. **Mekanizma (H3) tek korpusa (GECO) dayanıyor:** kısa paragraf, "keşifsel" etiketiyle; Tülu 3'te H3-R tanımsız; Tülu sıcaklık sonuçları betimleyici (GECO'da kapanma, OneStop'ta kapanmama; §5.2.7).
+6. **Referans seçimi:** H3 "kalibrasyon" hükmü Base referanslı, H1 SFT referanslı; SFT referansıyla fark $T^*$'de de sürer. Yanıt: SFT-referanslı eşleştirilmiş $\Delta$ keşifsel ek (Wave pre-3 P1; makalede ekte, "keşifsel" etiketli).
+
+**Sınırlılık notu (Dundee).** Dundee'ye erişim olmadığı için açık korpuslar kullanıldı; OneStop'taki önceden kilitli replikasyon bunu telafi eder (Makale 1'de tek cümle). F kararı (12 Ara): Dundee için beklenmez, uğraşılmaz; erişim gelirse v1.x/TACL'de ek sağlamlık analizi (adaptör hazır, `data/raw/dundee/`).
 ---
 
 ## 8. Kilitlenen Kararlar (birikimli)
@@ -365,6 +383,12 @@ Bu beş risk makalede yazılacak (karar F'nin). Başlık değişikliği karara b
 | 2026-12-12 | Kilit 2 (H3-R, mekanizma ikincil hipotezi) F onayıyla kilitlendi ve commit'lendi (`b4e3dab`; `docs/research-plan.md` §4) | Replikasyon analizinden önce kilit; sıradaki Görev 17 |
 | 2026-12-12 | $\text{Recovery}_{\text{matched}} = 1 - L_m/L_1$ tanımı onaylandı (betimleyici; birincil hüküm $\Delta_{\text{matched}}$ testi) | Hüküm testten, Recovery yalnız büyüklüğü özetler |
 | 2026-12-12 | Kuyruk 5.0'a uzatılmayacak; OLMo-2 × MECO-EN ve Natural Stories'teki sekiz sınır hücresi "alt sınır (ızgara üst ucu 4.0)" raporlanır | Bu hücrelerde H1 kaybı yok, H3/Kilit 2 hükmü değişmez; katkı yalnız betimleyici; hakem isterse sonra yapılabilir |
+| 2026-12-12 | Tülu H3 sonuçları betimleyici (Kilit 2 tanımsız); yorum dili: "GECO'da fark kalmadı, OneStop'ta kaldı"; "kalibrasyon / reçete hipotezi destekleniyor" denmez. Sunum: ana metinde 1–2 cümle, 12 hücreli tablo ekte | OneStop'ta fark kalıyor ve Kilit 2 tanımlı olsaydı hipotez aleyhine okunurdu; üç OneStop hücresi bağımsız kanıt değil |
+| 2026-12-12 | Tülu MECO-EN sınır hücreleri kuyruksuz "alt sınır (ızgara üst ucu 4.0)"; P8'deki Tülu sınır hücresi açık kararı kapandı | OLMo kararıyla tutarlı; H1 kaybı yok |
+| 2026-12-12 | Çoklu karşılaştırma: Tülu 12 hücre ve keşif 24 hücre ayrı aile (P1) | Farklı aile ve korpus kümeleri; havuzlama aileye bağlı sonucu bulandırır |
+| 2026-12-12 | SFT-referanslı eşleştirilmiş $\Delta$ (aşama − SFT) keşifsel ek (P1/P3); altıncı hakem riski: referans seçimi | H3 "kalibrasyon" hükmü Base referanslı, H1 SFT referanslı |
+| 2026-12-12 | OLMo-2/3 × OneStop sıcaklık koşusu Wave pre-3'te yapılır (P10; yerel ~2–3 saat, GPU/Modal yok) | "Llama'ya mı korpusa mı özgü" mevcut veriyle ayrılamıyor |
+| 2026-12-12 | Dundee için beklenmez; Makale 1'de tek cümle sınırlılık notu, v1.x/TACL'de erişim gelirse ek sağlamlık | 10 Ara "Dundee'siz devam" kararının teyidi |
 | 2026-12-11 | İkinci makale (yöntem): 8×H100 tam-parametre 7B–8B DPO ($340–$690/koşu) bütçe dışı, iptal; tüm tasarım tek GPU (1×A100/1×H100); üç aile birlikte (OLMo-2 7B, OLMo-3 7B, Tülü 3 8B); kombinasyon tercihi B > C > A; mekan ön test sonuçlarına göre sonra. Ayrıntı: [paper2-mitigation-plan.md](paper2-mitigation-plan.md) | Düşük bütçe bandı; GPU/Modal işi F onayıyla |
 | 2026-12-10 | Tülu 3 "kontrollü tasarım" olarak çerçevelenir (reçete ≈ sabit; ön eğitim, mimari, tokenizer değişir); reçete bağımsızlığı iddia edilmez | OLMo-2/3 SFT karışımları Tülu 3 verisinden yararlanıyor |
 
@@ -383,9 +407,9 @@ Bu beş risk makalede yazılacak (karar F'nin). Başlık değişikliği karara b
 - **CMCL 2027.** Çağrı henüz ilan edilmedi; resmî site 10 Aralık 2026 itibarıyla yalnız 2026 bilgisini gösteriyor. Ocak 2027'de yeniden kontrol edilecek.
 - **$T^*$ sınır hücreleri alt sınırdır.** Kuyruk öncesi birleştirilmiş 32 hücrelik tabloda 25 hücre `boundary_hit=high` idi (OLMo-3 × Natural Stories dahil); 25 hücre için $T$ = 2.6–4.0 kuyruk taraması bitti (11 Ara 23:51) ve nested $T^*$ 12 Ara'da birleşik ızgarada (0.50–4.0) yeniden hesaplandı. Kuyruk sonrası 8 hücre hâlâ `boundary_hit=high` (OLMo-2 × MECO-EN ve Natural Stories; $T^*$ 3.95–4.0): bu hücrelerdeki kazanç ve Recovery gerçek değerin alt sınırıdır, hüküm verilmez; 5.0'a uzatılmadı (F, 12 Ara). Kalibrasyon kökleri ($T_{\text{eq}}$, $T_{\text{common}}$) [0.5, 2.5] içinde. Kuyruk taraması maliyeti ~0,5 $ (§3).
 
-### Ertelenen minor bulgular (Wave 2 SDD)
+### Ertelenen küçük işler (kod, öncelik düşük)
 
-Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi açıktır (Görev 4'ün iki maddesi dahil); sonuçları etkilemez, kapanış öncesi toplu değerlendirilir.
+Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular (SDD defteri kapanışta silineceği için buraya taşındı). Hepsi açıktır; sonuçları etkilemez, Wave pre-3 sırasında dokunulan modüllerde fırsatla ele alınır. Yeni sıralı kod işi gerektirmez.
 
 | Görev | dosya:satır | Bulgu | Durum |
 |---|---|---|---|
@@ -429,6 +453,11 @@ Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi 
 | B | uyarı sırası | Eski-biçim uyarısı obs/results SHA denetimlerinden önce tetikleniyor. | ertelendi |
 | B | `julia_env/fit_lme.jl` | Yol türetimi kopyalanmış. | ertelendi |
 
+Listede **olmayanlar** (bilerek):
+- Final review düzeltmeleri **yapıldı**: `run_lme_cv.py` özet CSV'sinin önceki koşularla birleştirilmesi (`353c663`), kuyruk taraması satırında kuyruk çalışma dizini yoksa hata (`9a80efe`), `run_temperature.py`'nin `matched_delta_results.csv` yazması ve H3 raporuna geçirmesi (`b1703d6`).
+- `temperature.py`'de "alt sınır" etiketi ızgaranın yüksek ucunda da yazılır: **bilerek** (kazanç PPP için alt sınırdır, $T^*$ hangi uçta olursa olsun); değiştirilmez.
+- Scratchpad brifingi (`f1-proje-durumu.md`) güncellenmedi: scratchpad oturumlar arası silinebilir, git-dışı iş günlüğü onun yerini aldı.
+
 ---
 
 ## 10. Açık Sorular
@@ -439,7 +468,7 @@ Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi 
    - Top-10 örtüşme: OLMo-2 0,756 / 0,701 / 0,695; OLMo-3 0,642 / 0,605 / 0,603. Top-1 değişen konum: OLMo-2 %25,4 / %31,9 / %31,9; OLMo-3 %36,0 / %39,6 / %40,3. Hedef token sırasındaki mutlak değişim: ortalama 157–188, medyan 0–1 (iki ailede benzer).
    - Entropi tersilleri (Base $H(P)$): top-1 değişimi düşük-$H$'de %6–15, yüksek-$H$'de %42–64; top-10 örtüşme en düşük yüksek tersilde, en yüksek orta tersilde. OLMo-3'te tam sözlük Spearman tersiller arasında düşmüyor (~0,64–0,68).
    - Okuma: OLMo-3'te yeniden sıralama OLMo-2'den belirgin büyük (sıcaklıkla giderilemeyen artık çerçevesiyle tutarlı); aile içinde SFT < DPO ≈ RLVR. Top-k yeniden sıralaması yüksek belirsizlikli bağlamlarda yoğunlaşıyor (bağlama-bağlı kalibrasyon alternatifini dışlamıyor). Sınırlar: yalnız 1636 konum; float16 logit eşitlikleri düşük-$H$ top-1 oranını şişirebilir; OLMo-3'te sıralamanın büyük kısmı zaten SFT'de, ama PPP kaybı SFT'de yok, bu yüzden sıra değişimi tek başına PPP kaybını açıklamıyor.
-   - **Tanılar Wave pre-3'e alındı (12 Ara, F):** P3 Tanı A (entropi dilimli $T^*$; keşifsel) ve P4 Tanı B (Base top-50/top-100 içinde Spearman/Kendall, `val_logits.npz`). Tanı A tasarımı (dış danışma sonucu önerildi; kilitlenmesi pre-3'te): Base $H(P)$ tersilleri iç-CV eğitim katından; Base ve Aşama'ya simetrik 3-dilimli $T^*$, spillover kelimeleri kendi diliminin $T^*$'ını alır; tek birleşik LME, out-of-fold; aynı arama algoritması (koordinat bazlı) ve aynı iç katlar; $\Delta_{\text{matched,binned}} = \text{PPP}(S, T^*_{S,\text{bin}}) - \text{PPP}(\text{Base}, T^*_{B,\text{bin}})$. Yorum kuralı: OLMo-3 GECO artığı (−0,601 ×10⁻³) kapanırsa bağlama-bağlı kalibrasyon; kapanmazsa yapısal sıralama kayması güçlenir. Gözlenen kelime surprisal'ı Base↔aşama $r/\rho$ zaten var (`outputs/extras/base_stage_correlation.csv`, Görev 18).
+   - **Tanılar Wave pre-3'e alındı (12 Ara, F):** P3 Tanı A (entropi dilimli $T^*$; keşifsel) ve P4 Tanı B (Base top-50/top-100 içinde Spearman/Kendall, `val_logits.npz`). Tanı A'nın tasarımı ve veriden önce yazılmış yorum kuralı tek yerde, [research-plan.md](../research-plan.md) §2.2 P3'te tutulur. Gözlenen kelime surprisal'ı Base↔aşama $r/\rho$ zaten var (`outputs/extras/base_stage_correlation.csv`, Görev 18). Mevcut veride "top-k SFT'de korunuyor, DPO'da kırılıyor" deseni görünmüyor (OLMo-3 top-10 örtüşme SFT 0,64 → DPO 0,61 → RLVR 0,60).
 2. Provo/OLMo-3'teki ters yön gerçek bir aile × korpus etkileşimi mi?
 3. `go_past` ayrışmasının (erken ve geç ölçüt) psikodilbilimsel anlamı ne?
    - OneStop `go_past` erken/geç ölçüt ayrışması: `run_lme_cv.py`'ye varyant filtresi gerektirir; Wave 3 sonrası (v1.x) / TACL.
@@ -451,15 +480,34 @@ Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi 
 9. ~~Recovery paydası Base($T{=}1$) kalsın mı?~~ **Karara bağlandı (11 Ara, F):** birincil ölçüt $\Delta_{\text{matched}}$ ve $\text{Recovery}_{\text{matched}}$ (§8). $\text{Recovery}_{\text{matched}}$ tanımı F tarafından onaylandı (12 Ara). Eşleştirilmiş testin kuyruk sonrası kesin sonucu §5.2.5'te. Eski Recovery formülü (`temperature.py:607–621`, payda Base $T{=}1$) yalnız teknik ekte / kod yorumunda eski ölçüt olarak kalır.
 10. Gelecek iş: DPO adımını SFT checkpoint'inden kayıp-koruyucu terimle yeniden koşma. Birincil kaynak taraması: [dpo-rerun-research.md](dpo-rerun-research.md); ikinci makale planı: [paper2-mitigation-plan.md](paper2-mitigation-plan.md) (tek GPU'lu düşük bütçe, 8×H100 iptal). CogSci 2027 kapsamı dışı (gönderimden sonra / TACL hattı); pilot H3 sonucunu bekler; GPU/Modal işi F onayı olmadan başlamaz.
 11. ~~LaTeX derleme yolu~~ **Karar (F, 12 Ara 2026):** yerel texlive (latexmk); derleme ve sayfa sınırı yerelde doğrulanır. texlive kuruldu ve deneme derlemesiyle doğrulandı (12 Ara 2026); eksik: resmi CogSci stil dosyası (F koyar; Wave pre-3 P7).
-12. ~~Özel token maskeleme + yeniden koşu~~ **Karar (F, 12 Ara 2026):** yapılmaz; etki ihmal edilebilir (ortalama kütle eşiğin altında, surprisal etkisi ≤ 3,6e-4 nat) → makalede sınırlılık notu; hakem isterse v1.x'te ([special-token-mass-research.md](special-token-mass-research.md)). Açık kalan (P8): Tülu H3 sınır hücreleri (gerekirse).
+12. ~~Özel token maskeleme + yeniden koşu~~ **Karar (F, 12 Ara 2026):** yapılmaz; etki ihmal edilebilir (ortalama kütle eşiğin altında, surprisal etkisi ≤ 3,6e-4 nat) → makalede sınırlılık notu; hakem isterse v1.x'te ([special-token-mass-research.md](special-token-mass-research.md)). P8'deki Tülu H3 sınır hücreleri kararı da kapandı (12 Ara): kuyruksuz "alt sınır".
 13. ~~Makale 2 kapsamı 3A/3B~~ **Karar (F, 12 Ara 2026):** 3A (tek kayıp + bileşen ablasyonu), 1B pilotuyla doğrulanır; 3B alternatif olarak korunur (karar değişebilir) ([paper2-mitigation-plan.md](paper2-mitigation-plan.md)).
+14. **Tülu OneStop farkı Llama'ya mı korpusa mı özgü?** OLMo-2/3 × OneStop sıcaklık koşusu ayırır: Wave pre-3 P10 (karar F, 12 Ara). Betimleyici; Kilit 2'yi değiştirmez.
+15. **Referans seçimi (H3 Base, H1 SFT referanslı).** SFT-referanslı eşleştirilmiş $\Delta$ keşifsel ek olarak P1/P3'e eklendi (karar F, 12 Ara).
 
 ---
 
 ## 11. Sonraki Adımlar
 
-Sıra ve ayrıntı §3'te. Özet: H3 kesin (12 Ara) → Kilit 2 (kilitlendi, `b4e3dab`) → replikasyon LME/CV ve doğrulayıcı test (Görev 17 Adım 1–2 ✅; Adım 3 Tülu sıcaklık koşusu ⏳) → Wave 2 kapanışı (Görev 19), final review, `main`'e PR (merge kararı F'nin) → Wave pre-3 (P1–P9) → Wave 3 (yazım) → v1.x. Kuyruk 5.0'a uzatılmayacak (F, 12 Ara). Faz yapısı ve erkene çekilen takvim için bkz. §3, §7 ve [research-plan.md](../research-plan.md) §2.
+Sıra ve ayrıntı §3'te. Özet: H3 kesin (12 Ara) → Kilit 2 (kilitlendi, `b4e3dab`) → replikasyon LME/CV ve doğrulayıcı test ✅ → Tülu sıcaklık koşusu ✅ (betimleyici) → Wave 2 kapandı (Görev 19 ✅; **PR bekliyor, merge F'nin**) → Wave pre-3 (P1–P10) → Wave 3 (yazım) → v1.x. Kuyruk 5.0'a uzatılmayacak (F, 12 Ara). Faz yapısı ve erkene çekilen takvim için bkz. §3, §7 ve [research-plan.md](../research-plan.md) §2.
 
 H3 sonrası: $\Delta_{\text{matched}}$ testi kuyruk sonrası tabloyla koşuldu (`run_matched_delta`, `324457e`; §5.2.5).
 
-**Dış danışma cevabı:** proje dokümanları ve bir araştırma istemi dış bir modele verildi. H3 kesinleşti (nested $T^*$ yeniden hesabı + birleştirme, $\Delta_{\text{matched}}$ testi ve token-düzeyi sıra tanısı bitti); cevap metni tek seferde hazırlanabilir; içerik: $\Delta_{\text{matched}}$ tablosu (Base($T^*_{\text{Base}}$) karşılaştırması), OLMo-3 artığı ve sıra tanısı, 11 Ara kararları, Makale 2 planı ve veri katmanları. Sayısız ara mesaj gönderilmez (yanlış yönlendirme riski). İkinci makale: ucuz ön kontroller (1B GECO PPP; 7B/8B merging) için süre ve Modal maliyeti F'ye ayrıca raporlanır, onaysız başlamaz; bkz. [paper2-mitigation-plan.md](paper2-mitigation-plan.md) ve [dpo-rerun-research.md](dpo-rerun-research.md).
+## 12. Önerilen Tasarımlar ve Kararlar (danışma notlarından)
+
+H3 kesinleştikten sonra mekanizma okuması, Tanı A/B tasarımı, Tülu sunumu ve Makale 2 yönü için gelen öneriler değerlendirildi. Aşağıdaki tablo yalnız kayda geçen kararları verir; doğrulanamayan öneriler "öneri, F kararı bekliyor" diye işaretlidir.
+
+| Öneri | Karar | Gerekçe / yer |
+|---|---|---|
+| Tanı A: Base $H(P)$ tersilleriyle entropi dilimli $T^*$ (simetrik 3 dilim, aynı arama algoritması ve iç katlar, spillover kelimeleri kendi dilimlerinde) | Kabul (F, 12 Ara; Wave pre-3 P3) | Tasarım ve yorum kuralı [research-plan.md](../research-plan.md) §2.2 P3'te (tek kaynak) |
+| Dilim sınırları: iç-CV eğitim katından mı, tüm veriden önceden mi | Eğitim katından (fold içi) | Sızıntısız; P3 |
+| Dilimli $T^*$ esneklik kazandırdığı için Base'e de aynı dilimli $T^*$ | Kabul | Adil karşılaştırma; P3 |
+| Tanı B: top-k sıra tutarlılığı; gözlenen kelime $w_t$ korelasyonu | Kabul (P4); $w_t$ korelasyonu zaten var | `outputs/extras/base_stage_correlation.csv`; top-k mevcut ölçümü §10 m.1 |
+| Tanıların zamanlaması | Wave 2 kapanışından sonra → faz yapısıyla Wave pre-3 | F, 12 Ara |
+| Tülu sunumu: HK hükmü mü FE mi | Ana metinde kilitli HK hükmü ("belirsiz") + 4 korpus forest plot + aynı cümlede FE | FE Kilit 1'de önceden belirtilmiş duyarlılık (hükmü değiştirmez); "FE planlanmamış" itirazı bu yüzden kabul edilmedi |
+| Tülu belirsizliğinin kaynağı | $\hat\tau^2 = 4{,}9\times10^{-8}$ (sıfır değil); ana kaynak HK $df = 3$ | §5.2.6 |
+| "SFT'de saptanabilir kayıp yok" ifadesi yalnız birincil $T=1$ testi için | Kabul; eşleştirilmiş $T$'deki OLMo-3 GECO SFT kaybı keşifsel nüans | §5.2.5; başlık kararı |
+| Başlığı yumuşat | Kabul (F, 12 Ara) | §7 |
+| Mekanizma okuması: OLMo-3 artığı "yapısal", alternatif bağlama bağlı kalibrasyon | Birincil hipotez yapısal; alternatif açık; Tanı A ayırır | §5.2.5, P3 |
+| Makale 2: 3A (tek kayıp + ablasyon) / 3B (teşhis → iki reçete) | 3A (F, 12 Ara); 3B saklı alternatif | [paper2-mitigation-plan.md](paper2-mitigation-plan.md) |
+| Makale 2 yöntem adayları (kalibrasyon tabanlı, ileri-KL/JS, DPO+NLL, merging) | Öneri, F kararı bekliyor; kaynaklar birincil kaynakla doğrulanacak | [paper2-mitigation-plan.md](paper2-mitigation-plan.md) |

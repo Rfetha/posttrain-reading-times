@@ -1,50 +1,37 @@
 # F1 Wave 2 (Faz 3 + Faz 4: WP3.1–WP4.4) Uygulama Planı
 
-> ## ⏸ Park / devam promptu (12 Aralık 2026; Görev 17 Adım 1–2 sonrası güncellendi)
+> ## ✅ KAPANIŞ (12 Aralık 2026): Wave 2 kodu ve dokümanları tamam; PR → F merge
 >
 > **Durum.**
-> - Dal `feat/wave2-faz3-4`. Otoritatif devam kaynağı: git-dışı iş günlüğü `.superpowers/is-gunlugu.md` ("İLK DEVAM ADIMI" bölümü) ve teknik ledger `.superpowers/sdd/2026-12-10-f1-wave2-implementation/progress.md`.
-> - 11 Ara'da biten: yan işler (T_eq kök kenar durumu `bbe1e71`, Julia cache anahtarı `6fcf4fa`, stil `90fef0b`); keşif $\theta_{33}$ = 1.0297e-4 nat/gözlem (`outputs/contrasts/discovery_theta33.json`, Kilit 1'e `eeedf9e`); tam softmax kararı; ertelenen minor bulgular `project-status` §9'da (`0ee1eb7`); Görev 12 kutuları (`5148857`).
+> - Dal `feat/wave2-faz3-4`. Wave 2 (Görev 1–19) bitti; `main`'e PR bekliyor, **merge kararı F'nin**.
+> - Kapılar: `ruff`, `mypy`, `mypy scripts`, `pytest` (164 geçti), `pytest -m julia` (3/3) yeşil; çift kör taraması temiz (`d9af495`). Final whole-branch review bulguları düzeltildi: `353c663` (özet CSV birleştirme), `9a80efe` (eksik kuyruk dizini hatası), `b1703d6` (`matched_delta_results.csv` + H3 raporu).
+> - Geçici dizinler (`outputs/temperature_parts/`, `.superpowers/sdd/`) kapanışta F onayıyla silinir. Ertelenen küçük işler `docs/notes/project-status.md` §9'a taşındı.
 >
 > **Biten görevler:**
 >
 > | Görev | Durum | Kanıt |
 > |---|---|---|
-> | 10 Adım 1, 2, 4 | ✅ | önceki oturum |
-> | 11 Kilit 1 | ✅ | `a7fce07`; Açıklama notu 1 (OneStop makale anahtarı, 123 dışlanan okuma) `53059e0` |
-> | 12 | ✅ | `contrasts.py`: Paule–Mandel + HK ($q^*$), üç sonuç (*small telescopes*), mutlak TOST Δ = 0.13e-3; Adım 6: $\theta_{33}$ = 1.0297e-4 |
-> | 13 Tülu 3 kaydı | ✅ | BOS 128000, tek-BOS testi, Colab/Modal işçi CLI'si |
+> | 1–9 | ✅ | LME/CV, sıcaklık, dilbilim altyapısı; review'dan geçti |
+> | 10 | ✅ | H3: kuyruk taraması 25/25, $\Delta_{\text{matched}}$ (`53a2d22`, `324457e`), `h3_matrix_report.md` |
+> | 11 Kilit 1 | ✅ | `a7fce07`; Açıklama notu 1 `53059e0`; $\theta_{33}$ ek satırı `eeedf9e` |
+> | 12 | ✅ | `contrasts.py`; $\theta_{33}$ = 1.0297e-4 |
+> | 13 Tülu 3 kaydı | ✅ | BOS 128000, tek-BOS testi |
 > | 14 OneStop | ✅ | 180 okur, 30 makale (`b<batch>a<article_id>`), 324 metin, 396.343 `first_pass` gözlemi |
-> | 15 Modal çıkarımı | ✅ | 28 Parquet + 4 `val_logits.npz` (`outputs/replication/`); manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi |
+> | 15 Modal çıkarımı | ✅ | 28 Parquet + 4 `val_logits.npz` (`outputs/replication/`) |
 > | 16 Kilit 2 | ✅ | F onayı, `b4e3dab` (12 Ara) |
-> | 17 Adım 1–2 | ✅ | 28 hücre `n_failed_folds = 0`; OneStop kolları replike etti, Tülu 3 kolu belirsiz, H3-R tanımsız (`outputs/replication/lme_cv/`, `outputs/replication/contrasts/`) |
-> | 18 Keşifsel ekler | ✅ | `outputs/extras/` (4 CSV); GECO oranı 0.48/0.59; meta-tahmin $k=3$ anlamsız |
+> | 17 | ✅ | Adım 1–2: 28 hücre `n_failed_folds = 0`; OneStop kolları replike etti, Tülu 3 kolu belirsiz, H3-R tanımsız. Adım 3: Tülu sıcaklık koşusu bitti, betimleyici raporlandı (`outputs/replication/temperature/`). Adım 4 atlandı |
+> | 18 Keşifsel ekler | ✅ | `outputs/extras/` (4 CSV) |
+> | 19 Kapanış | ✅ (PR hariç) | kapılar, çift kör, final review düzeltmeleri, doküman güncellemesi |
 >
-> **Görev 10 Adım 3 durumu (12 Ara).** Tamam: kuyruk taraması 25/25 işlendi, birleştirme ve $\Delta_{\text{matched}}$ testi yapıldı (`53a2d22`, `324457e`), `h3_matrix_report.md` üretildi.
->
-> **Açık karar ve notlar.**
-> - **Özel token ölçütü.** Ölçülen 8 çıktı kimliği: `<pad>` (128256) + 7 dolgu satırı (128257–128263, `pad_to_multiple_of=8`) (11 Ara düzeltmesi: sohbet işareti değildir). F'nin kararıyla (10 Ara) eşik, token başına **ortalama** < 1e-5 olarak uygulanır.
->   - Ortalama: SFT 4,1e-6, DPO 4,5e-6, RLVR 4,4e-6; hepsi eşiğin altında.
->   - Maksimum: 2,9e-4, 3,4e-4, 3,6e-4. LME'ye giren konumlarda da ($word\_id \ge 2$) maksimum 1,3–3,6e-4.
->   - Etki: surprisal'da ≤ 3,6e-4 nat.
->   - Durum: `wave2-findings.md` §8.2'ye işlendi. Maskeleme + yeniden koşu seçeneği açık (~1 GPU-saati); F isterse.
-> - **Görev 19'un hafif kısmında eksik kalan.** Scratchpad brifingi (`f1-proje-durumu.md`) güncellenmedi. Scratchpad yeniden başlatmada silinebilir; Görev 19'da yeniden yazılır.
-> - **Ertelenen minor bulgular.** Ledger'daki "minor (deferred)" satırları; final review'da ele alınır.
->
-> **Devam sırası.**
-> 1. ~~Sıcaklık koşusu, kuyruk taraması, H3 dokümanları~~ ✅ (12 Ara).
-> 2. ~~Görev 16: Kilit 2~~ ✅ (`b4e3dab`).
-> 3. ~~Görev 17 Adım 1–2~~ ✅ (12 Ara). Adım 3: Tülu sıcaklık koşusu ⏳ sürüyor; sonuçlar yalnız betimleyici raporlanır (H3-R tanımsız).
-> 4. ~~F'nin makale kararları~~ ✅ (12 Ara): başlık *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*; Tülu kolu sunumu; faz yapısı (aşağıda). Hakem riskleri: `project-status.md` §7.
-> 5. **Wave 2 kapanışı (F kararı, 12 Ara faz yapısı):** Tülu H3 (Görev 17 Adım 3, şu an koşuyor) → Görev 19 (kapılar, çift kör, temizlik, notlar; 12 Ara durumu: `ruff`/`mypy`/`mypy scripts`/`pytest -m julia` yeşil, eski kırık test `d054605`, çift kör `d9af495`; kalan: tam `pytest`, temizlik, Tülu H3 dokümanı) → final whole-branch review (başladı) → `main`'e PR (merge kararı F'nin).
-> 6. **Wave pre-3** (eski adı "Wave 3 (Faz 5)"; yazım öncesi her şey %100; çıkış kriteri "yalnız yazmak kaldı"): P1 BH-FDR + Holm · P2 yapı analizi (WP5.1) · P3 Tanı A · P4 Tanı B · P5 nihai figür/tablo (WP5.3) · P6 sayı kaynağı · P7 LaTeX altyapısı · P8 açık kararlar · P9 kapanış. Ayrıntı: `research-plan.md` §2.2.
-> 7. **Wave 3** (yazım, WP6–WP8): CogSci 6 sayfa v1.0, sonunda makale complete. Sonra v1.x (hakem ekleri, TACL, Makale 2).
+> **Sırada (Wave 2 dışı).**
+> 1. `main`'e PR; merge F'nin.
+> 2. **Wave pre-3** (P1–P10; çıkış "yalnız yazmak kaldı"): P1 BH-FDR + Holm (keşif 24 / Tülu 12 ayrı aile; SFT-referanslı keşifsel ek) · P2 yapı analizi · P3 Tanı A · P4 Tanı B · P5 figür/tablo · P6 sayı kaynağı · P7 LaTeX · P8 açık kararlar · P10 OLMo × OneStop sıcaklık koşusu · P9 kapanış. Ayrıntı: `docs/research-plan.md` §2.2.
+> 3. **Wave 3** (yazım): CogSci 6 sayfa v1.0. Sonra v1.x.
 >
 > **Değişmeyen kurallar.**
 > - Çift kör: yazar, kullanıcı adı ve `/home/` hiçbir dosyada yer almaz.
 > - Commit'lerde ajan imzası yok.
 > - Ezilmeyecek dizinler: `data/processed/*` ve `outputs/{inference,validation_logits,pilot,lme_cv,temperature}/`.
-> - Kilit 2 commit'lenmeden `outputs/replication/lme_cv/` oluşturulmaz ve replikasyon PPP'si hesaplanmaz.
 > - Modal/Colab işi ancak maliyet tahminiyle sorulup onay alındıktan sonra başlatılır.
 > - Alt ajanlar `model: sonnet` ile çalışır.
 
@@ -538,7 +525,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 
 ## Wave 2 Genişletmesi (10 Ara 2026 kararları): Replikasyon Kilitleri, Doğrulayıcı Test, Önceden Belirlenmiş Replikasyon ve Kapanış (Görev 11–19)
 
-**Amaç:** 10 Aralık 2026 F kararlarını uygulamak, test etmek ve çalıştırmak. Kararların gerekçesi: `docs/research-plan.md` arşivlenmiş sürümün §1.1, §1.3, §1.4, §4.3'ü (güncel: §3, §4); `docs/notes/project-status.md` §8. Gemini değerlendirmesi sonrası güncellendi.
+**Amaç:** 10 Aralık 2026 F kararlarını uygulamak, test etmek ve çalıştırmak. Kararların gerekçesi: `docs/research-plan.md` arşivlenmiş sürümün §1.1, §1.3, §1.4, §4.3'ü (güncel: §3, §4); `docs/notes/project-status.md` §8. Değerlendirme sonrası güncellendi.
 - **Hipotez kilitleri:** iki aşamalı.
 - **Doğrulayıcı test:** yalnız görülmemiş hücrelerde.
 - **Replikasyon:** Tülu 3 8B (Llama-3.1) ve OneStop.
@@ -634,7 +621,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
   - **Başarı ölçütü ve yorum.**
     - Birincil: aynı yön ve Holm-$p < .05$.
     - İkincil: göreli kayıp (% Base PPP) ve keşif %95 GA'sıyla örtüşme.
-    - 2×2 karar matrisi (§4.3 madde 2).
+    - 2×2 karar matrisi (arşivdeki eski §4.3 madde 2; güncel yer: `docs/research-plan.md` §4).
     - "Sonuç ne çıkarsa çıksın ayrı katman olarak raporlanır" cümlesi.
 - [x] **Adım 2: F'ye göster, onay al.** Doğrula: `outputs/replication/lme_cv/` yok; `outputs/replication/` altında hiçbir PPP dosyası yok.
 - [x] **Adım 3: Commit.** (`a7fce07`) Yalnız bu değişiklik girer. Mesaj: `docs(research-plan): lock replication hypothesis 1 before any replication data (YYYY-MM-DD)`.
@@ -812,7 +799,7 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
   - Doğrula: `confirmatory_test.csv` var.
   - Sonucu kilitli ölçüte ve 2×2 matrise göre tek cümleyle not et.
   - Sonuç: OLMo-2 ve Olmo-3 × OneStop kolları replike etti ($C$ = −0,228 / −0,137 ×10⁻³, $p_{\text{Holm}}$ = 0,0008 / 0,0006), Tülu 3 meta kolu belirsiz ($C$ = −0,331 [−0,717; +0,055], $p$ = 0,072) → 2×2: etki yeni göz takibi korpusuna genelleniyor, ön eğitim genellemesi belirsiz; Kilit 2 ön koşulu sağlanmadığından H3-R tanımsız.
-- [~] **Adım 3 (Kilit 2'ye bağlı): H3 replikasyonu.** Koşu sürüyor; H3-R tanımsız olduğundan sonuçlar yalnız betimleyici raporlanır.
+- [x] **Adım 3 (Kilit 2'ye bağlı): H3 replikasyonu.** ✅ (12 Ara) Koşu bitti; H3-R tanımsız olduğundan sonuçlar yalnız betimleyici raporlandı (`docs/notes/wave2-findings.md` §9.4). Kuyruk taraması Modal'da (14 hücre, ~0,5 $); MECO-EN dört hücre alt sınır.
   - Komut: `run_temperature.py --family tulu3_8b --corpora provo geco meco_en onestop --outputs-dir outputs/replication`
   - `needs_tail_scan == True` ise Modal için **sor**.
 - [x] **Adım 4 (keşifsel, opsiyonel): OneStop `go_past`.** Erken ve geç ölçütün ayrışmasını sınar. **Atlandı (varyant filtresi yok; açık soru).**
@@ -851,18 +838,18 @@ Makalede "sonradan eklenmiş, keşifsel" etiketiyle raporlanır.
 
 ### Görev 19: Wave 2 Kapanışı (Notlar, Kapılar, Temizlik)
 
-- [ ] **Adım 1: H3 çıktılarını doğrula.** `outputs/temperature/` altındaki 4 dosya var. `needs_tail_scan == True` ise Modal için **sor** (Görev 10 Adım 3).
-- [ ] **Adım 2: Notları güncelle.**
+- [x] **Adım 1: H3 çıktılarını doğrula.** `outputs/temperature/` altındaki 4 dosya var. `needs_tail_scan == True` ise Modal için **sor** (Görev 10 Adım 3).
+- [x] **Adım 2: Notları güncelle.**
   - `docs/notes/wave2-findings.md`:
     - H3 bölümü: toplamsal ayrıştırma, $\text{Base}_{T^*}$, eşit-PPL, matris eşlemesi;
     - keşif tahmini (Görev 12);
     - replikasyon ve 2×2 yorum (Görev 17);
     - keşifsel ekler (Görev 18).
   - `docs/notes/project-status.md`: hipotez durumu (§1), faz ve durum bölümleri (§2–§3), bulgular (§5), sentez (§6).
-  - `docs/research-plan.md`: Güncel Proje Durumu, Hafta 4, WP4.1–4.2, WP4.5, §7.1.
+  - `docs/research-plan.md`: §1 (güncel hal), §2, §4 (bu görev yazıldığında eski numaralama: Güncel Proje Durumu, Hafta 4, WP4.1–4.2, WP4.5, §7.1; eski metin arşivde).
   - Ortak kural: her sayı bir çıktı dosyasından alınır; belirsiz yorumlar "açık soru" olarak yazılır.
-- [ ] **Adım 3: Scratchpad brifingini güncelle.** `f1-proje-durumu.md` final sayılarla, çift kör temiz.
-- [ ] **Adım 4: Kapıları çalıştır.**
+- [x] **Adım 3: Scratchpad brifingi.** Atlandı: scratchpad oturumlar arası silinebilir, git-dışı iş günlüğü yerini aldı.
+- [x] **Adım 4: Kapıları çalıştır.**
   - `pytest`, `pytest -m julia`, `ruff check . scripts`, `mypy`, `mypy scripts`.
   - Çift kör grep (ev dizini yolu `/home/`, yazar/kullanıcı adları, kurum alan adı) → 0 eşleşme. Taranacak yerler:
     - `outputs/{lme_cv,temperature,contrasts,extras}/*.{csv,md}`
@@ -870,11 +857,11 @@ Makalede "sonradan eklenmiş, keşifsel" etiketiyle raporlanır.
     - `outputs/diagnostics/linguistics_summary.csv`
     - `data/processed/replication_manifest.json`
     - `docs/research-plan.md`, `docs/notes/*.md`
-- [ ] **Adım 5: Commit'ler.** Ayrı commit'ler: (1) doküman + plan onay kutuları, (2) notlar. Sonunda `git status` temiz.
-- [ ] **Adım 6: Temizlik.**
+- [x] **Adım 5: Commit'ler.** Ayrı commit'ler: (1) doküman + plan onay kutuları, (2) notlar. Sonunda `git status` temiz.
+- [ ] **Adım 6: Temizlik.** (Ertelenen notlar `project-status.md` §9'a taşındı ✅; klasör silme F onayıyla kapanışta.)
   - `SDD/progress.md` içindeki kalıcı ertelenmiş notları `project-status.md` §9'a taşı.
   - Ardından `.superpowers/sdd/2026-12-10-f1-wave2-implementation/` klasörünü sil.
-- [ ] **Adım 7: SOR ve DUR.**
+- [~] **Adım 7: SOR ve DUR.** PR bekliyor; merge F'nin.
   - PR açılıp `main`'e merge edilsin mi?
   - Şunlar ayrı iş olsun mu?
     - (a) Julia cache anahtarı `fit_lme.jl`/`julia_env`'i hash'lemiyor.
