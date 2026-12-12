@@ -66,7 +66,7 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 | **Görev 16** | Kilit 2 (mekanizma ikincil hipotezi) | ✅ F onayladı, commit'lendi (`b4e3dab`, 12 Ara) | `docs/research-plan.md` §4.3 |
 | **Görev 17** | Replikasyon LME/CV (28 hücre) ve doğrulayıcı test | ✅ Adım 1–2 (12 Ara): 28 hücre `n_failed_folds = 0`; OneStop kolları replike etti, Tülu 3 kolu belirsiz, H3-R tanımsız. ⏳ Adım 3 (Tülu sıcaklık koşusu) sürüyor | `outputs/replication/lme_cv/`, `outputs/replication/contrasts/`; §5.2.6 |
 | **Görev 18** | Keşifsel ekler (meta-tahmin, Base sinyali–kayıp, nesil kalibrasyonu, profil korelasyonu) | ✅ | `6b2c474`, `8ee7b2f`; `outputs/extras/` (4 CSV) |
-| **Görev 19** | Wave 2 kapanışı: kapılar, notlar, çift kör grep, temizlik, final review, `main`'e PR | ⏳ (Tülu H3 sonrası) | |
+| **Görev 19** | Wave 2 kapanışı: kapılar, notlar, çift kör grep, temizlik, final review, `main`'e PR | 🔄 kapılar kısmen ✅ (`ruff`, `mypy`, `mypy scripts`, `pytest -m julia` yeşil; tam `pytest`'te 1 eski kırık test düzeltildi `d054605`, son tam koşu kapanışta), çift kör ✅ (`d9af495`: `colab_runner` sabit ev yolu → `sys.prefix`, testlerde kullanıcı adı → `Path.home().name`; plan kapsamındaki `docs/` + `outputs/` grep 0), final whole-branch review başladı (12 Ara); kalan: Tülu H3 dokümanı, tam `pytest`, geçici dizin temizliği (F onayı), PR | |
 | **Wave pre-3 / Faz 5** (eski adı "Wave 3") | Yazım öncesi her şey %100. P1 BH-FDR + Holm · P2 yapı analizi (WP5.1) · P3 Tanı A · P4 Tanı B · P5 nihai figür/tablo (WP5.3) · P6 sayı kaynağı · P7 LaTeX altyapısı · P8 açık kararlar · P9 kapanış. **Çıkış kriteri: "yalnız yazmak kaldı"** | ⏳ Wave 2 kapanışından sonra; tarih erkene çekildi, kesin tarih F'de | [research-plan.md](../research-plan.md) §4.2 |
 | **Wave 3** (yazım; eski adı "Yazım") | WP6–WP8: CogSci 6 sayfa v1.0 (LaTeX, CogSci şablonu), iç inceleme, çift kör, derlenen PDF. **Sonunda makale complete (gönderime hazır v1.0)** | ⏳ Wave pre-3'ten sonra; tarih erkene çekildi, kesin tarih F'de; teslim 1 Şubat 2027 değişmez | |
 | **Wave 3 sonrası (v1.x)** | Hakem dayanıklılığı ekleri, TACL uzun versiyonu, Makale 2 | ⏳ | [paper2-mitigation-plan.md](paper2-mitigation-plan.md) |
@@ -91,7 +91,7 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 1. ~~Görev 16: Kilit 2~~ **Tamam (12 Ara):** F onayladı, `b4e3dab` ile commit'lendi.
 2. ~~Görev 17 Adım 1–2: replikasyon LME/CV ve doğrulayıcı test~~ **Tamam (12 Ara):** 28 hücre `n_failed_folds = 0`; OneStop kolları replike etti, Tülu 3 kolu belirsiz, H3-R tanımsız (§5.2.6).
 3. Görev 17 Adım 3: Tülu sıcaklık koşusu ⏳ sürüyor; sonuçlar yalnız betimleyici raporlanır.
-4. Görev 19 (Wave 2 kapanışı): kapılar (`pytest`, `pytest -m julia`, `ruff`, `mypy`, `mypy scripts`), çift kör grep, temizlik, notlar, final whole-branch review, `main`'e PR.
+4. Görev 19 (Wave 2 kapanışı): kapılar kısmen ✅ (`ruff`, `mypy`, `mypy scripts`, `pytest -m julia` yeşil; tam `pytest`'te 1 eski kırık test düzeltildi `d054605`, son tam koşu kapanışta), çift kör ✅ (`d9af495`: `colab_runner` sabit ev yolu → `sys.prefix`, testlerde kullanıcı adı → `Path.home().name`; plan kapsamındaki `docs/` + `outputs/` grep 0), final whole-branch review başladı (12 Ara). Kalan: Tülu H3 dokümanı, tam `pytest`, temizlik (F onayı), review bulguları, `main`'e PR.
 5. **Wave pre-3** (Faz 5; çıkış "yalnız yazmak kaldı"): P1 24 hücre Base kontrastı keşifsel BH-FDR (+ Holm); P2 yapı analizi (WP5.1); P3 Tanı A (entropi dilimli $T^*$); P4 Tanı B (Base top-50/top-100 sıra tutarlılığı); P5 nihai figür ve tablolar (`figures.py`); P6 makale sayı kaynağı (tek dosya); P7 LaTeX altyapısı; P8 açık kararlar; P9 kapanış (kapılar, çift kör, PR). Ayrıntı: [research-plan.md](../research-plan.md) §4.2.
 6. **Wave 3** (yazım, WP6–WP8): CogSci 6 sayfa v1.0; sonunda makale complete. Sonra v1.x (hakem ekleri, TACL, Makale 2).
 
@@ -288,7 +288,7 @@ Birim ×10⁻³ nat/gözlem; $C = \overline{\text{PPP}}(\text{DPO},\text{RLVR}) 
 
 - **Başlık — KARAR (F, 12 Ara 2026):** *Preference and Reward Optimization Weakens Surprisal's Fit to Eye Movements*. Eski aday (*"…Not Instruction Tuning…"*) bırakıldı. Gerekçe: SFT nötrlüğü TOST'ta gösterilemedi ve OLMo-3 GECO'da SFT $\Delta_{\text{matched}}$ = −0,247 ($p$ = 0,024; Bonferroni geçmez). SFT karşılaştırması metinde yalnız birincil $T=1$ testi için "saptanabilir kayıp yok" olarak; hakem riskleri aşağıda.
 - **Tülu kolu sunumu (karar, F, 12 Ara):** ana metinde kilitli HK hükmü ("belirsiz") + 4 korpus forest plot + aynı cümlede FE ("Kilit 1'de önceden belirtilmiş duyarlılık, hükmü değiştirmez").
-- **Biçim:** LaTeX, CogSci şablonu (resmi stil dosyasını F koyar); derleme yerel texlive (F kararı, 12 Ara 2026).
+- **Biçim:** LaTeX, CogSci şablonu (resmi stil dosyasını F koyar); derleme yerel texlive (F kararı, 12 Ara 2026; kuruldu, doğrulandı).
 - **Çerçeve:**
   - Ana iddia göz takibine sınırlı.
   - Bilişsel mekanizma önde: surprisal kuramı, beklenti temelli erken öngörü. "LLM benchmark" dili yok.
@@ -450,7 +450,7 @@ Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi 
 8. Kilit 2 metni: $\Delta_{\text{matched}}$ testine dayanır; H3 kesinleşti; F onayladı, `b4e3dab` ile commit'lendi (12 Ara).
 9. ~~Recovery paydası Base($T{=}1$) kalsın mı?~~ **Karara bağlandı (11 Ara, F):** birincil ölçüt $\Delta_{\text{matched}}$ ve $\text{Recovery}_{\text{matched}}$ (§8). $\text{Recovery}_{\text{matched}}$ tanımı F tarafından onaylandı (12 Ara). Eşleştirilmiş testin kuyruk sonrası kesin sonucu §5.2.5'te. Eski Recovery formülü (`temperature.py:607–621`, payda Base $T{=}1$) yalnız teknik ekte / kod yorumunda eski ölçüt olarak kalır.
 10. Gelecek iş: DPO adımını SFT checkpoint'inden kayıp-koruyucu terimle yeniden koşma. Birincil kaynak taraması: [dpo-rerun-research.md](dpo-rerun-research.md); ikinci makale planı: [paper2-mitigation-plan.md](paper2-mitigation-plan.md) (tek GPU'lu düşük bütçe, 8×H100 iptal). CogSci 2027 kapsamı dışı (gönderimden sonra / TACL hattı); pilot H3 sonucunu bekler; GPU/Modal işi F onayı olmadan başlamaz.
-11. ~~LaTeX derleme yolu~~ **Karar (F, 12 Ara 2026):** yerel texlive (latexmk); derleme ve sayfa sınırı yerelde doğrulanır. Kurulumu F yapar (Wave pre-3 P7).
+11. ~~LaTeX derleme yolu~~ **Karar (F, 12 Ara 2026):** yerel texlive (latexmk); derleme ve sayfa sınırı yerelde doğrulanır. texlive kuruldu ve deneme derlemesiyle doğrulandı (12 Ara 2026); eksik: resmi CogSci stil dosyası (F koyar; Wave pre-3 P7).
 12. ~~Özel token maskeleme + yeniden koşu~~ **Karar (F, 12 Ara 2026):** yapılmaz; etki ihmal edilebilir (ortalama kütle eşiğin altında, surprisal etkisi ≤ 3,6e-4 nat) → makalede sınırlılık notu; hakem isterse v1.x'te ([special-token-mass-research.md](special-token-mass-research.md)). Açık kalan (P8): Tülu H3 sınır hücreleri (gerekirse).
 13. ~~Makale 2 kapsamı 3A/3B~~ **Karar (F, 12 Ara 2026):** 3A (tek kayıp + bileşen ablasyonu), 1B pilotuyla doğrulanır; 3B alternatif olarak korunur (karar değişebilir) ([paper2-mitigation-plan.md](paper2-mitigation-plan.md)).
 
