@@ -457,7 +457,7 @@ Kilit 2 ön koşulu sağlanmadığından (§9.3) aşağıdaki sonuçlar **betiml
 | GECO | RLVR | 2,7 / 2,3 | +0,049 | −0,364…0,564 | 0,842 | 1,098 | |
 | MECO-EN | SFT | 4,0 / 4,0 | +0,146 | −0,051…0,351 | 0,193 | (7,97) | alt sınır (ızgara üst ucu 4.0); $L_1 \approx 0$; kararsız |
 | MECO-EN | DPO | 4,0 / 4,0 | −0,077 | −0,575…0,400 | 0,770 | 0,348 | alt sınır (ızgara üst ucu 4.0) |
-| MECO-EN | RLVR | 4,0 / 4,0 | −0,103 | −0,636…0,405 | 0,709 | 0,143 | alt sınır (ızgara üst ucu 4.0) |
+| MECO-EN | RLVR | 4,0 / 4,0 | −0,103 | −0,636…0,405 | 0,708 | 0,143 | alt sınır (ızgara üst ucu 4.0) |
 | OneStop | SFT | 3,2 / 3,0 | **−0,265** | −0,362…−0,166 | 0,0002 | −2,420 | $L_1$ küçük (0,078); Recovery yorumlanmaz |
 | OneStop | DPO | 3,6 / 3,0 | **−0,263** | −0,433…−0,072 | 0,0054 | 0,171 | |
 | OneStop | RLVR | 3,7 / 3,0 | **−0,276** | −0,432…−0,115 | 0,0020 | 0,195 | |
