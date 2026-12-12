@@ -332,7 +332,7 @@ git commit -m "feat: add single-pass bf16/float32 T-grid inference and validatio
 Include tests verifying:
 1. `test_colab_session_always_stops_on_normal_exit_and_exception`: mock `subprocess.run`; verify `colab new -s ... --gpu L4` and `colab stop -s ...` are called in order both on normal exit and when body raises `RuntimeError`.
 2. `test_colab_session_stops_on_sigterm`: trigger installed `SIGTERM` handler inside `with ColabSession(...)`; verify `colab stop -s ...` is called.
-3. `test_is_valid_manifest_output_detects_corruption_and_prompt_mismatch`: write valid Parquet + matching SHA-256 manifest → returns `True`; mutate 1 byte of Parquet → returns `False`; mismatch `prompt_mode` → returns `False`; verify manifest JSON contains no `/home/` or `ersoy` substrings.
+3. `test_is_valid_manifest_output_detects_corruption_and_prompt_mismatch`: write valid Parquet + matching SHA-256 manifest → returns `True`; mutate 1 byte of Parquet → returns `False`; mismatch `prompt_mode` → returns `False`; verify manifest JSON contains no home-directory path or username substrings.
 4. `test_run_remote_inference_resumes_valid_and_reruns_corrupt_and_purges_cache`: mock `ColabSession`; seed 1 valid `(olmo2_7b, base, provo)` pair and 1 corrupt `(olmo2_7b, base, geco)` pair; verify `provo` is skipped, `geco` is executed and downloaded immediately, and `--purge-hf-cache` is passed on the checkpoint's final remote call.
 
 - [x] **Step 2: Run test to verify it fails**

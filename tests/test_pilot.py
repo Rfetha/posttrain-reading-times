@@ -694,7 +694,6 @@ def test_run_pilot_cli_modal_backend(
     assert full_summary["gpu"] == "auto"
 
     md_text = (outputs_root / "pilot" / "chat_template_pilot.md").read_text(encoding="utf-8")
-    assert "rfetha" not in md_text.lower()
     assert Path.home().name.lower() not in md_text.lower()
     assert str(tmp_path) not in md_text
 
