@@ -1,6 +1,6 @@
 # F1 Wave 2 (Faz 3 + Faz 4: WP3.1–WP4.4) Uygulama Planı
 
-> ## ⏸ Park / devam promptu (12 Aralık 2026, ~00:10; PC kapatıldı)
+> ## ⏸ Park / devam promptu (12 Aralık 2026; Görev 17 Adım 1–2 sonrası güncellendi)
 >
 > **Durum.**
 > - Dal `feat/wave2-faz3-4`. Otoritatif devam kaynağı: git-dışı iş günlüğü `.superpowers/is-gunlugu.md` ("İLK DEVAM ADIMI" bölümü) ve teknik ledger `.superpowers/sdd/2026-12-10-f1-wave2-implementation/progress.md`.
@@ -16,13 +16,11 @@
 > | 13 Tülu 3 kaydı | ✅ | BOS 128000, tek-BOS testi, Colab/Modal işçi CLI'si |
 > | 14 OneStop | ✅ | 180 okur, 30 makale (`b<batch>a<article_id>`), 324 metin, 396.343 `first_pass` gözlemi |
 > | 15 Modal çıkarımı | ✅ | 28 Parquet + 4 `val_logits.npz` (`outputs/replication/`); manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi |
+> | 16 Kilit 2 | ✅ | F onayı, `b4e3dab` (12 Ara) |
+> | 17 Adım 1–2 | ✅ | 28 hücre `n_failed_folds = 0`; OneStop kolları replike etti, Tülu 3 kolu belirsiz, H3-R tanımsız (`outputs/replication/lme_cv/`, `outputs/replication/contrasts/`) |
 > | 18 Keşifsel ekler | ✅ | `outputs/extras/` (4 CSV); GECO oranı 0.48/0.59; meta-tahmin $k=3$ anlamsız |
 >
-> **Görev 10 Adım 3 durumu (12 Ara).**
-> - Modal kuyruk taraması bitti: 25 hücre, $T$ 2.6–4.0, ~$0.5.
-> - Birleştirilmiş ızgarada nested $T^*$ yeniden hesabı 6/25 hücrede park edildi. Sürücü: `.superpowers/sdd/2026-12-10-f1-wave2-implementation/scripts/tail_nested.py`; çıktılar `outputs/temperature_parts/tailscan_rows/`; günlükler `.superpowers/sdd/2026-12-10-f1-wave2-implementation/logs/tailnested_*.log`.
-> - Sonra: yeniden birleştir (aynı `scripts/` klasöründeki `assemble_temperature.py`) ve `scripts/run_matched_delta.py` çalıştır (`53a2d22`, `324457e`).
-> - Natural Stories Julia fazları çakıştırılmaz (~6,4 GB tepe); WSL 24 GB.
+> **Görev 10 Adım 3 durumu (12 Ara).** Tamam: kuyruk taraması 25/25 işlendi, birleştirme ve $\Delta_{\text{matched}}$ testi yapıldı (`53a2d22`, `324457e`), `h3_matrix_report.md` üretildi.
 >
 > **Açık karar ve notlar.**
 > - **Özel token ölçütü.** Ölçülen 8 çıktı kimliği: `<pad>` (128256) + 7 dolgu satırı (128257–128263, `pad_to_multiple_of=8`) (11 Ara düzeltmesi: sohbet işareti değildir). F'nin kararıyla (10 Ara) eşik, token başına **ortalama** < 1e-5 olarak uygulanır.
@@ -34,10 +32,10 @@
 > - **Ertelenen minor bulgular.** Ledger'daki "minor (deferred)" satırları; final review'da ele alınır.
 >
 > **Devam sırası.**
-> 1. Sıcaklık koşusunu bitir (log: `temperature exit=0`) → birleştir → H3 matris raporu.
-> 2. `needs_tail_scan` için kuyruk taraması kararını F'ye sor (GPU maliyeti); sonra H3'ü dokümanlara yaz (`wave2-findings` §4, `project-status` §1/§3/§5, `research-plan` durum satırları).
-> 3. Görev 16: Kilit 2; metni F'ye göster, onay al, tarihli ayrı commit.
-> 4. Görev 17: replikasyon LME/CV (28 hücre, `n_failed_folds == 0`) ve Tülu sıcaklık replikasyonu; sonra kontrastlar.
+> 1. ~~Sıcaklık koşusu, kuyruk taraması, H3 dokümanları~~ ✅ (12 Ara).
+> 2. ~~Görev 16: Kilit 2~~ ✅ (`b4e3dab`).
+> 3. ~~Görev 17 Adım 1–2~~ ✅ (12 Ara). Adım 3: Tülu sıcaklık koşusu ⏳ sürüyor; sonuçlar yalnız betimleyici raporlanır (H3-R tanımsız).
+> 4. F'nin makale kararları (başlık yumuşatma önerisi; hakem riskleri: `project-status.md` §7).
 > 5. Görev 19: kapılar, çift kör grep, notlar, final whole-branch review; `main`'e PR (merge kararı F'nin).
 >
 > **Değişmeyen kurallar.**
@@ -791,8 +789,8 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 
 **Ön koşul:** Görev 10 Adım 3 (H3) tamam ve `outputs/replication/lme_cv/` yok.
 
-- [ ] **Adım 1: Kilit 2 metnini yaz.** `docs/research-plan.md` §4.3'e "Kilit 2 (YYYY-MM-DD)" eklenir. İçerik: H3 bulgusundan türeyen yönlü tahmin, yani kalibrasyonla geri kazanılan pay ile artık yapısal payın beklenen yönü/eşiği. Bu tahmin Tülu 3 için ikincil doğrulama hipotezidir. Test: Görev 17 Adım 3.
-- [ ] **Adım 2: F'ye göster, onay al, commit et.** Commit mesajı: `docs(research-plan): lock replication hypothesis 2 (mechanism) before replication analysis (YYYY-MM-DD)`.
+- [x] **Adım 1: Kilit 2 metnini yaz.** `docs/research-plan.md` §4.3'e "Kilit 2 (YYYY-MM-DD)" eklenir. İçerik: H3 bulgusundan türeyen yönlü tahmin, yani kalibrasyonla geri kazanılan pay ile artık yapısal payın beklenen yönü/eşiği. Bu tahmin Tülu 3 için ikincil doğrulama hipotezidir. Test: Görev 17 Adım 3.
+- [x] **Adım 2: F'ye göster, onay al, commit et.** (`b4e3dab`, 12 Ara) Commit mesajı: `docs(research-plan): lock replication hypothesis 2 (mechanism) before replication analysis (YYYY-MM-DD)`.
 
 ### Görev 17: Replikasyon LME/CV ve Doğrulayıcı Test
 
@@ -802,16 +800,17 @@ git commit -m "docs: record Wave 2 completion and WP4.4 CMCL 2027 schedule updat
 
 **Çıktılar:** `outputs/replication/{lme_cv,contrasts,temperature}/`
 
-- [ ] **Adım 1: LME/CV'yi koş.**
+- [x] **Adım 1: LME/CV'yi koş.**
   - Tülu: `nice -n 10 taskset -c 0-7 <global_venv>/bin/python scripts/run_lme_cv.py --suite primary --family tulu3_8b --corpora provo geco meco_en natural_stories onestop --inference-dir outputs/replication/inference --out-dir outputs/replication/lme_cv --work-dir outputs/replication/lme_cv/runs --skip-minimal-chat --julia-bin <julia>`
   - OLMo × OneStop: aynı komut, `--family all --corpora onestop` ile.
   - Bitiş işaretini SDD `logs/` altına `.end` olarak yaz. Koşu düşerse aynı komutla sürdür.
-  - Doğrula: 28 hücre var ve hepsinde `n_failed_folds == 0`.
-- [ ] **Adım 2: Doğrulayıcı testi koş.**
+  - Doğrula: 28 hücre var ve hepsinde `n_failed_folds == 0`. ✅ Doğrulandı. Yöntem notu: `run_lme_cv.py` özet CSV'yi koşu başına baştan yazdığı için iki koşu ayrı `--out-dir`'e yazıldı (`lme_cv/`, `lme_cv/olmo_onestop/`); Julia `runs` ortaktır.
+- [x] **Adım 2: Doğrulayıcı testi koş.**
   - Komut: `run_contrasts.py --mode confirmatory --runs-root outputs/replication/lme_cv/runs --out-dir outputs/replication/contrasts`
   - Doğrula: `confirmatory_test.csv` var.
   - Sonucu kilitli ölçüte ve 2×2 matrise göre tek cümleyle not et.
-- [ ] **Adım 3 (Kilit 2'ye bağlı): H3 replikasyonu.**
+  - Sonuç: OLMo-2 ve Olmo-3 × OneStop kolları replike etti ($C$ = −0,228 / −0,137 ×10⁻³, $p_{\text{Holm}}$ = 0,0008 / 0,0006), Tülu 3 meta kolu belirsiz ($C$ = −0,331 [−0,717; +0,055], $p$ = 0,072) → 2×2: etki yeni göz takibi korpusuna genelleniyor, ön eğitim genellemesi belirsiz; Kilit 2 ön koşulu sağlanmadığından H3-R tanımsız.
+- [~] **Adım 3 (Kilit 2'ye bağlı): H3 replikasyonu.** Koşu sürüyor; H3-R tanımsız olduğundan sonuçlar yalnız betimleyici raporlanır.
   - Komut: `run_temperature.py --family tulu3_8b --corpora provo geco meco_en onestop --outputs-dir outputs/replication`
   - `needs_tail_scan == True` ise Modal için **sor**.
 - [ ] **Adım 4 (keşifsel, opsiyonel): OneStop `go_past`.** Erken ve geç ölçütün ayrışmasını sınar.
