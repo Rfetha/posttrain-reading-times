@@ -11,8 +11,8 @@
 <span style="color:#2563eb">■ Wave pre-3 işi</span> ·
 <span style="color:#7c3aed">■ Wave 3 (yazım) işi</span> ·
 <span style="color:#6b7280">■ Wave 3 sonrası (v1.x)</span> ·
-<span style="color:#b91c1c">■ Önceden kilitli (ön kayıt; değişmez)</span> ·
-<span style="color:#dc2626">■ F kararı bekleyen / risk</span></sub>
+<span style="color:#0d9488">■ Önceden kilitli (ön kayıt; değişmez)</span> ·
+<span style="color:#db2777">■ F kararı bekleyen / risk</span></sub>
 
 <sub>Not: GitHub web görünümü `style` niteliğini sildiği için renkler orada görünmez; VS Code veya yerel önizlemede görünür.</sub>
 - **Roller:** **F** (ana yürütücü) checkpoint boru hattından yazıma kadar tüm işi uçtan uca yürütür. **E** (opsiyonel dilbilim ve hesaplamalı dilbilim danışmanı) gerektiğinde okuma ölçütü, yapı analizi ve psikodilbilimsel yorum için danışılır; şu an kesin aktif katılımcı değildir, `[E]` işleri varsayılan olarak F'dedir.
@@ -134,12 +134,12 @@ Gözlenen: aşamalar ayrışıyor (H2) ve H3 aileye bağlı (OLMo-2 GECO ilk iki
 
 ---
 
-## <span style="color:#b91c1c">4. Önceden Kilitli Replikasyon (10–12 Ara 2026 kararları, F)</span>
+## <span style="color:#0d9488">4. Önceden Kilitli Replikasyon (10–12 Ara 2026 kararları, F)</span>
 
-<span style="color:#b91c1c">**Ön kayıt kanıtı.**</span> Kilit 1 `a7fce07` (keşif $\theta_{33}$ ek satırı `eeedf9e`, ek not `53059e0`), Kilit 2 `b4e3dab`; hepsi replikasyon PPP'si hesaplanmadan önce commit'lendi. Aşağıdaki **Kilit 1** ve **Kilit 2** blokları, arşivdeki §4.3 madde 1'den kelimesi kelimesine taşındı; sonradan değiştirilmez. İçlerindeki `§` atıfları (ör. §1.4) 12 Ara 2026 öncesi numaralamaya aittir ve arşivdeki dosyaya bakar. Kilitlerden önce, veri görülmeden yazılan doğrulayıcı test tasarımı (kontrast, başarı ölçütü, eş koşullar; `378ec22`, 10 Ara 2026) ve replikasyon iş maddeleri arşivdeki §4.3 madde 2–6'da tam metniyle durur.
+<span style="color:#0d9488">**Ön kayıt kanıtı.**</span> Kilit 1 `a7fce07` (keşif $\theta_{33}$ ek satırı `eeedf9e`, ek not `53059e0`), Kilit 2 `b4e3dab`; hepsi replikasyon PPP'si hesaplanmadan önce commit'lendi. Aşağıdaki **Kilit 1** ve **Kilit 2** blokları, arşivdeki §4.3 madde 1'den kelimesi kelimesine taşındı; sonradan değiştirilmez. İçlerindeki `§` atıfları (ör. §1.4) 12 Ara 2026 öncesi numaralamaya aittir ve arşivdeki dosyaya bakar. Kilitlerden önce, veri görülmeden yazılan doğrulayıcı test tasarımı (kontrast, başarı ölçütü, eş koşullar; `378ec22`, 10 Ara 2026) ve replikasyon iş maddeleri arşivdeki §4.3 madde 2–6'da tam metniyle durur.
 
 
-<span style="color:#b91c1c">**Kilit 1 ve Kilit 2 (kelimesi kelimesine).**</span>
+<span style="color:#0d9488">**Kilit 1 ve Kilit 2 (kelimesi kelimesine).**</span>
 
 <details><summary>🔒 Kilit 1 — birincil replikasyon hipotezi (2026-12-10; F onayı)</summary>
 
@@ -278,7 +278,7 @@ Gözlenen: aşamalar ayrışıyor (H2) ve H3 aileye bağlı (OLMo-2 GECO ilk iki
 
 ---
 
-## <span style="color:#dc2626">5. Kararlar ve Açık Kararlar</span>
+## <span style="color:#db2777">5. Kararlar ve Açık Kararlar</span>
 
 Tam kayıt ve gerekçeler: [project-status.md](notes/project-status.md) §8.
 
@@ -300,7 +300,7 @@ Tam kayıt ve gerekçeler: [project-status.md](notes/project-status.md) §8.
 
 </details>
 
-<span style="color:#dc2626">**Açık kararlar.**</span>
+<span style="color:#db2777">**Açık kararlar.**</span>
 - Resmi CogSci stil dosyası (F koyar, P7).
 - Tülu H3 sınır hücreleri (gerekirse, P8).
 - Wave pre-3 ve Wave 3 kesin tarihleri (F).
