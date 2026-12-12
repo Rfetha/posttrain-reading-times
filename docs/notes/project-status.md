@@ -369,6 +369,7 @@ Karar sahibi aksi yazılmadıkça F. Sonradan değişen kararlar **geçersiz kı
 | 2026-12-12 | Abstract'ta "SFT'de kayıp yok" iki OLMo ailesiyle sınırlanır; Tülu OneStop SFT artığı sınırlılıkta yazılır (geçici; P10/P1 sonrası yeniden bakılır) | Artık betimleyici ve önceden belirtilmemiş; abstract'a taşımak zayıf kanıtı öne çıkarır | F, 12 Ara |
 | 2026-12-12 | Metin örnekleri + göreli etki büyüklüğü (kayıp/Base PPP) P11 olarak pre-3'te; kanıt gücünü artırma (korpus, aile/ölçek, güç hesaplı yeni replikasyon) v1.x/TACL'de | "Küçük etki" hakem itirazını erken karşılamak; Tülu gücü k=4 | F, 12 Ara |
 | 2026-12-12 | GPU bütçe tavanı ~$100–200 (köprü/Makale 2 dahil) | F'nin kişisel bütçe sınırı | F, 12 Ara |
+| 2026-12-12 | **TACL uzun versiyonu = Makale 1 + A1 + A2 + A3** (A3 yalnız ön bulgu); **Makale 2 tam hâli (A4/A5) gelecek makale**, yalnız burs/kredi bulunursa | A1–A3 tek başına yeni makale olmaz (yenilik zayıf, müdahale yalnız 1B); Makale 1'i güçlendirir ve ~$15–80'e sığar | F, 12 Ara |
 
 ---
 
