@@ -6,7 +6,7 @@
 
 ## Dokümanlar
 
-- Araştırma sorusu, H1–H3 hipotezleri, yöntem kalkanı, haftalık iş paketleri (WP1.1–WP8.3), faz yapısı (Wave 2 → Wave pre-3 → Wave 3 → v1.x), karar kapıları, literatür taraması ve gönderim sırası → [docs/research-plan.md](docs/research-plan.md)
+- Hedef ↔ makalenin güncel hali, kalan işler (Wave 2 kapanışı → Wave pre-3 → Wave 3 → v1.x), H1–H3 ve yöntem kalkanı, önceden kilitli replikasyon (Kilit 1/2), kararlar ve literatür (biten haftalık plan arşivde: `docs/archive/2026-12-12-research-plan-pre-restructure.md`) → [docs/research-plan.md](docs/research-plan.md)
 - Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` & gold UD) tasarım dokümanı → [docs/superpowers/specs/2026-12-10-f1-wave2-design.md](docs/superpowers/specs/2026-12-10-f1-wave2-design.md)
 - Projenin sıfırdan bugüne durumu, bulgular, kilitli kararlar ve açık sorular → [docs/notes/project-status.md](docs/notes/project-status.md)
 - Wave 2 (Faz 3–4) uygulama planı → [docs/superpowers/plans/2026-12-10-f1-wave2-implementation.md](docs/superpowers/plans/2026-12-10-f1-wave2-implementation.md)
