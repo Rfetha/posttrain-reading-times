@@ -9,15 +9,15 @@
 >
 > Ayrıntı: wave notları ([wave1-findings.md](wave1-findings.md), [wave2-findings.md](wave2-findings.md)); iş paketleri ve takvim [research-plan.md](../research-plan.md); görev düzeyindeki durum [uygulama planı](../superpowers/plans/2026-12-10-f1-wave2-implementation.md) başındaki "Park / devam promptu". Her iş durumu değişince bu doküman güncellenir.
 >
-> **Son güncelleme:** 12 Aralık 2026 (00:10; iş park edildi).
+> **Son güncelleme:** 12 Aralık 2026 (H3 kesinleşti).
 
-## Şu an neredeyiz (12 Aralık 2026, 00:10 — iş park edildi)
+## Şu an neredeyiz (12 Aralık 2026 — H3 kesin)
 
-**Park durumu.** Makine kapatılıyor; iş yeniden başlatmadan sonra sürer. Kuyruk taraması (Modal, 25 hücre, $T$ = 2.6–4.0) 11 Ara 23:51'de **bitti**. Taranan 25 sınır hücresi için nested $T^*$ birleşik ızgarada (0.50–4.0) yeniden hesaplanıyor: **6/25 hücre tamam** (OLMo-2 Provo base/SFT/DPO/RLVR; OLMo-2 MECO-EN base/RLVR); kalan 19 hücre yeniden başlatmadan sonra sürer. `outputs/temperature/` hâlâ kuyruk öncesi birleştirmeyi tutuyor; **H3 kesin değil.** $\Delta_{\text{matched}}$ kodu ve eşleştirilmiş test yazıldı (`53a2d22`, `324457e`); kuyruk öncesi sonuç §5.2.5'te (OLMo-3 GECO için nihai: sıcaklık kaybı kapatmıyor).
+**H3 kesinleşti (12 Ara).** Kuyruk taraması (Modal, 25 hücre, $T$ = 2.6–4.0) 11 Ara 23:51'de bitti; 25/25 hücrede nested $T^*$ birleşik ızgarada (0.50–4.0) yeniden hesaplandı ve birleştirme 12 Ara'da yapıldı. Birincil H3 ölçütü $\Delta_{\text{matched}}$ (24 hücre) kuyruk sonrası tabloyla yeniden koşuldu; sonuç §5.2.5'te. Özet: **H3 aileye bağlı.** OLMo-2 GECO'da kayıp eşleştirilmiş $T^*$'de kapanıyor (DPO/RLVR $\Delta_{\text{matched}}$ ≈ 0, $p$ 0,87–0,96); OLMo-3 GECO'da DPO/RLVR kaybı sıcaklıkla giderilemiyor ($p$ = 0,0002; sıcaklıkla giderilemeyen artık). Kalan hücrelerde ya ham kayıp yok ya da $T^*$ ızgara üst ucunda (4.0; sekiz hücre, yalnız OLMo-2 MECO-EN ve Natural Stories): bu hücrelere hüküm verilmez, "alt sınır (ızgara üst ucu 4.0)" olarak raporlanır. **Açık karar (F):** kuyruğun 5.0'a uzatılması (yeni Modal maliyeti); karar verilmedi.
 
-Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` ve gold UD) kodu ve LME/CV sonuçları final. 10 Aralık kararlarıyla eklenen genişletmede (Görev 11–19) Kilit 1, doğrulayıcı test kodu, Tülu 3 kaydı, OneStop adaptörü, replikasyon çıkarımı ve keşifsel ekler tamam. Keşif $\theta_{33}$ hesaplandı (Kilit 1'e işlendi) ve iki yan iş düzeltildi. **H3 sıcaklık koşusu park edildi:** kuyruk öncesi nested $T^*$ tüm hücrelerde var (OLMo-3 × Natural Stories dahil); kuyruk sonrası yeniden hesap 6/25 hücrede tamam; $T_{\text{eq}}$ / eşit-PPL takımı 8 (aile, korpus) çiftinde tamam; birleştirme ve `h3_matrix_report.md` bekliyor. **H3 sonucu henüz bilinmiyor.** Ona bağlı Kilit 2 (Görev 16), replikasyon LME/CV ve doğrulayıcı test (Görev 17) ve kapanış (Görev 19) bekliyor. Bilinen sonuç: SFT nötr, kayıp DPO/RLVR'de ve en net GECO'da; H1 kısmen, H2 doğrulandı. Ayrıntı §3 ve §5.
+Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*$/$T_{\text{eq}}$, `spaCy` ve gold UD) kodu, LME/CV sonuçları ve H3 sıcaklık koşusu final. 10 Aralık kararlarıyla eklenen genişletmede (Görev 11–19) Kilit 1, doğrulayıcı test kodu, Tülu 3 kaydı, OneStop adaptörü, replikasyon çıkarımı ve keşifsel ekler tamam. Keşif $\theta_{33}$ hesaplandı (Kilit 1'e işlendi) ve iki yan iş düzeltildi. $T_{\text{eq}}$ / eşit-PPL takımı 8 (aile, korpus) çiftinde tamam; `h3_matrix_report.md` üretildi. **Sırada:** Kilit 2 (Görev 16; taslak F onayı bekliyor, henüz commit edilmedi) → replikasyon LME/CV ve doğrulayıcı test (Görev 17) → kapanış (Görev 19). Bilinen sonuç: SFT nötr, kayıp DPO/RLVR'de ve en net GECO'da; H1 kısmen, H2 doğrulandı, H3 aileye bağlı. Ayrıntı §3 ve §5.
 
-**11 Aralık kararları (F).** Birincil H3 ölçütü $\Delta_{\text{matched}}$ (eşleştirilmiş Base $T^*$ karşılaştırması); sınırdaki 25 hücre için sabit üst sınırlı kuyruk taraması (Modal, $T$ = 2.6–4.0, 11 Ara 23:51'de bitti); OLMo-3 yapısal artığı için sıra tanısı; Kilit 2 bunların bitmesini bekler. İkinci makale (yöntem) planı: [paper2-mitigation-plan.md](paper2-mitigation-plan.md). Ayrıntı §3, §8, §10, §11.
+**11 Aralık kararları (F).** Birincil H3 ölçütü $\Delta_{\text{matched}}$ (eşleştirilmiş Base $T^*$ karşılaştırması); sınırdaki 25 hücre için sabit üst sınırlı kuyruk taraması (Modal, $T$ = 2.6–4.0, 11 Ara 23:51'de bitti); OLMo-3 yapısal artığı için sıra tanısı; Kilit 2 bunların bitmesini bekliyordu, ikisi de bitti. İkinci makale (yöntem) planı: [paper2-mitigation-plan.md](paper2-mitigation-plan.md). Ayrıntı §3, §8, §10, §11.
 
 ---
 
@@ -46,9 +46,9 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 |---|---|---|---|
 | **H1** | Post-training PPP'yi düşürür | **Kısmen doğrulandı** | Kayıp yalnız DPO/RLVR'de; birincil testte yalnız göz takibi (GECO) |
 | **H2** | Düşüşü belirli bir aşama sürükler | **Doğrulandı** | SFT nötr; ana adım SFT → DPO; iki nesilde aynı desen |
-| **H3** | Düşüş kalibrasyon kaymasından gelir, sızıntısız sıcaklık ölçeklemesiyle geri alınır | **Bekleniyor (sonuç henüz bilinmiyor)** | Kuyruk sonrası nested $T^*$ yeniden hesabı park edildi (6/25); tek nihai ön bulgu: OLMo-3 GECO'da sıcaklık kaybı kapatmıyor (§5.2.5; Görev 10 Adım 3, bkz. §3) |
+| **H3** | Düşüş kalibrasyon kaymasından gelir, sızıntısız sıcaklık ölçeklemesiyle geri alınır | **Aileye bağlı, kısmen doğrulandı (kesin, 12 Ara)** | OLMo-2 GECO: DPO/RLVR $\Delta_{\text{matched}}$ −0,005 / −0,016 ($p$ 0,96 / 0,87), kayıp kapanıyor. OLMo-3 GECO: −0,601 / −0,596 ($p$ = 0,0002), sıcaklıkla giderilemeyen artık. MECO-EN ve OLMo-2 Natural Stories: $T^*$ ızgara üst ucunda (4.0), hüküm yok (§5.2.5; Görev 10 Adım 3, bkz. §3) |
 
-Önceden kilitli yorum matrisinde keşif verisi **"Aşamalar ayrışıyor"** satırına düşüyor: etki, taklit öğrenmesine değil tercih/ödül optimizasyonuna izleniyor. H3, ilk iki satırdan (kalibrasyon mu, yapısal mı) hangisinin buna eşlik ettiğini belirleyecek.
+Önceden kilitli yorum matrisinde keşif verisi **"Aşamalar ayrışıyor"** satırına düşüyor: etki, taklit öğrenmesine değil tercih/ödül optimizasyonuna izleniyor. H3 sonucu ilk iki satırdan hangisinin buna eşlik ettiğini aileye göre ayırdı: OLMo-2'de kalibrasyon, OLMo-3'te yapısal artık (§5.2.5).
 ---
 
 ## 2. Başından Bugüne: Fazlar
@@ -57,13 +57,13 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 |---|---|---|---|
 | **Wave 1 / Faz 1–2** | Korpus adaptörleri, kontrollü Modal/Colab çıkarımı (OLMo 2 ve Olmo 3, 4 aşama × 4 korpus), PPL/$H(P)$ tanıları, temizlik denetimi | ✅ kapandı | `dd63f1b`, `654dc76`; 32 çıkarım dosyası, 8 validasyon logit özeti; [wave1-findings.md](wave1-findings.md); arşiv: [Faz 1–2 tasarımı](../archive/2026-12-09-f1-faz1-2-design.md) |
 | **Wave 2 / Faz 3–4, Görev 1–9** | Julia `MixedModels.jl` LME/CV boru hattı, GECO bloklama ve Wave 1 kalkanları, birincil + duyarlılık hücreleri, Kapı 1 tanıları, sıcaklık ölçekleme kodu, `spaCy` + gold UD | ✅ tamam, review'dan geçti | `112b484` … `373c3d7`; `outputs/lme_cv/`, `outputs/diagnostics/`; [wave2-findings.md](wave2-findings.md) |
-| **Görev 10 (H3)** | Adım 1, 2, 4: kod ve testler; Adım 3: sıcaklık koşusu ve H3 raporu | ⏸ Adım 3 park edildi (12 Ara 00:10: kuyruk taraması bitti; kuyruk sonrası nested $T^*$ 6/25 hücre; yeniden başlatmadan sonra sürer; birleştirme ve rapor bekliyor) | `c1ae9d8`, `2b1464c`; `outputs/temperature/runs/` (70 dizin) |
+| **Görev 10 (H3)** | Adım 1, 2, 4: kod ve testler; Adım 3: sıcaklık koşusu ve H3 raporu | ✅ Adım 3 tamam (12 Ara: kuyruk taraması 25/25 işlendi, birleştirme yapıldı, $\Delta_{\text{matched}}$ kuyruk sonrası tabloyla koşuldu, `h3_matrix_report.md` üretildi) | `c1ae9d8`, `2b1464c`; `outputs/temperature/`, `outputs/temperature/runs/` (70 dizin) |
 | **Genişletme, Görev 11** | Kilit 1: birincil replikasyon hipotezi, test, eş koşullar, başarı ölçütü | ✅ | `a7fce07`; ek not `53059e0` |
 | **Görev 12** | Doğrulayıcı test kodu ve ardışık kontrastlar (`contrasts.py`) | ✅ (Adım 6: keşif $\theta_{33}$ 11 Ara'da hesaplandı, `outputs/contrasts/discovery_theta33.json`) | `fa2ba1c`, `f13fee2` |
 | **Görev 13** | Tülu 3 8B kaydı, BOS `128000`, tek-BOS testi | ✅ | `70b861a`, `10ba9c5` |
 | **Görev 14** | OneStop adaptörü (180 okur, 30 makale, 324 metin, 396.343 `first_pass` gözlemi) | ✅ | `67baf4f`, `5e91fbc`, `8d8d5ca` |
 | **Görev 15** | Replikasyon çıkarımı (Modal) | ✅ | 28 Parquet + 4 `val_logits.npz` (`outputs/replication/`); manifest SHA ve satır sayıları eşleşiyor; Wave 1'in 40 dosyası değişmedi; `8208ea9` |
-| **Görev 16** | Kilit 2 (mekanizma ikincil hipotezi) | ⏳ H3 sonrası | |
+| **Görev 16** | Kilit 2 (mekanizma ikincil hipotezi) | ⏳ H3 kesin; taslak F onayı bekliyor | |
 | **Görev 17** | Replikasyon LME/CV (28 hücre) ve doğrulayıcı test | ⏳ Kilit 2 sonrası | `outputs/replication/lme_cv/` Kilit 2 commit'lenmeden oluşturulmaz |
 | **Görev 18** | Keşifsel ekler (meta-tahmin, Base sinyali–kayıp, nesil kalibrasyonu, profil korelasyonu) | ✅ | `6b2c474`, `8ee7b2f`; `outputs/extras/` (4 CSV) |
 | **Görev 19** | Kapanış: kapılar, notlar, çift kör grep, final review, PR | ⏳ | |
@@ -78,16 +78,16 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 - Görev 12 (Adım 6 dahil: keşif $\theta_{33}$ = 1.03e-4 nat/gözlem, 11 Ara).
 - Yan işler: $T_{\text{eq}}$ kök kenar durumu (`bbe1e71`) ve Julia cache anahtarı (`6fcf4fa`) düzeltildi.
 
-**Park edildi (yeniden başlatmadan sonra sürer).**
-- **Kuyruk sonrası nested $T^*$ (6/25 hücre tamam; kalan 19 sürer).** Tamam: OLMo-2 Provo base/SFT/DPO/RLVR, OLMo-2 MECO-EN base/RLVR. `outputs/temperature/` hâlâ kuyruk öncesi birleştirmeyi tutuyor.
-- **H3 sıcaklık koşusu (Görev 10 Adım 3).** Kuyruk öncesi nested $T^*$ 32 hücrenin tümünde var (OLMo-3 × Natural Stories dahil). $T_{\text{eq}}$ / eşit-PPL takımı 8 çiftte tamam. Kalan: birleştirme ve `h3_matrix_report.md`. Birleştirilmiş tabloda 32 hücrenin 25'inde $T^*$ ızgara üst sınırı 2.5'te (`boundary_hit=high`; OLMo-3 × Natural Stories'in sonradan hesaplanan üç hücresi dahil; F 21 yazmıştı, 25 kaydedildi). **Kuyruk taraması (11 Ara, F):** 25 hücre için Modal'da $T$ = 2.6–4.0 taraması F'nin açık onayıyla koşuldu ve **bitti** (11 Ara 23:51; 25/25 dosya; A100-80GB; saf çıkarım 0,027 GPU-saat, duvar saati ~10 dk, 8 model yüklemesi dahil; tahmini maliyet ~0,5 $, A100 2,69 $/sa üzerinden, fiyat sayfası tarihsiz; önceki ~11 $ tahmini kötümserdi). Taranan hücrelerde nested $T^*$ birleşik ızgarayla (0.50–4.0) yeniden hesaplanıyor (6/25 tamam, park); Natural Stories hücreleri Julia bellek tepesi nedeniyle iki paralel kolda ilerleyecek. Üst sınır sabit (4.0 ya da 5.0, karar bekliyor); taban-etkili hücrelerde (MECO-EN) sınır sonsuza uzatılmaz. 5.0'a uzatma yeni maliyet onayı ister; başka GPU/Modal işi onaysız başlamaz. Zero-GPU işler: $\Delta_{\text{matched}}$ eşleştirilmiş testi kodlandı (`53a2d22`, `324457e`); kuyruk öncesi sonuç §5.2.5; OLMo-3 token düzeyi sıra tanısı bitti (§10 madde 1, `c791494`). Soru: nested $T^*$ kaybı geri alıyor mu, eşit PPL'de fark sürüyor mu; toplamsal ayrıştırma ve rapor ↔ yorum matrisi eşlemesi. Kuyruk sonrası birleştirme gelene kadar H3 **bekleniyor**; tek istisna OLMo-3 GECO (§5.2.5: nihai).
+**H3 sıcaklık koşusu (Görev 10 Adım 3) bitti (12 Ara).**
+- Kuyruk taraması: 25 sınır hücresi için Modal'da $T$ = 2.6–4.0 taraması F'nin açık onayıyla koşuldu ve bitti (11 Ara 23:51; 25/25 dosya; A100-80GB; saf çıkarım 0,027 GPU-saat, duvar saati ~10 dk, 8 model yüklemesi dahil; tahmini maliyet ~0,5 $, A100 2,69 $/sa üzerinden, fiyat sayfası tarihsiz).
+- Nested $T^*$ birleşik ızgarada (0.50–4.0) 25/25 hücrede yeniden hesaplandı, birleştirme 12 Ara'da yapıldı. Sınır hücresi sayısı 25'ten 8'e indi: nested tabloda 32 hücrenin 8'i hâlâ `boundary_hit=high` (hepsi OLMo-2 × MECO-EN ve Natural Stories; $T^*$ 3.95–4.0).
+- $\Delta_{\text{matched}}$ eşleştirilmiş testi (`53a2d22`, `324457e`) kuyruk sonrası tabloyla koşuldu (24 hücre; §5.2.5). $T_{\text{eq}}$ / eşit-PPL takımı 8 çiftte tamam; `h3_matrix_report.md` üretildi (mekanik matris tanıları; birincil hüküm $\Delta_{\text{matched}}$ testidir). OLMo-3 token düzeyi sıra tanısı bitti (§10 madde 1, `c791494`).
+- **Açık karar (F):** kalan sekiz sınır hücresi için kuyruğun sabit üst sınırda 5.0'a uzatılması yeni Modal maliyeti ister; karar verilmedi, onaysız GPU/Modal işi başlamaz. Taban etkili MECO-EN'de sınır sonsuza uzatılmaz.
 
 **Bekleyen (sırayla).**
-1. Görev 10 Adım 3: kalan 19 hücrede kuyruk sonrası nested $T^*$'yi sürdür (6/25 tamam); bitince birleştir (`needs_tail_scan` / `boundary_hit` yeniden değerlendirilir) ve $\Delta_{\text{matched}}$ testini kuyruk sonrası tabloyla yeniden koş.
-2. Dokümanları H3 sonucuyla güncelle (bu doküman §1 ve §5; `wave2-findings` §4; `research-plan` durum satırları).
-3. Görev 16: Kilit 2; taslak $\Delta_{\text{matched}}$ eşleştirilmiş testine dayanır; kuyruk taraması ve H3 birleştirmesi bitmeden commit edilmez; metin F'ye gösterilir, onaylanır, tarihli ayrı commit.
-4. Görev 17: replikasyon LME/CV (`n_failed_folds == 0`) ve doğrulayıcı test; sonuç kilitli ölçüt ve 2×2 matrisle tek cümlede yazılır. OneStop'ta Julia belleği izlenir.
-5. Görev 19: kapılar (`pytest`, `pytest -m julia`, `ruff`, `mypy`, `mypy scripts`), çift kör grep, notlar, final whole-branch review.
+1. Görev 16: Kilit 2; taslak $\Delta_{\text{matched}}$ eşleştirilmiş testine dayanır; **taslak F onayı bekliyor**, metin F'ye gösterilir, onaylanır, tarihli ayrı commit.
+2. Görev 17: replikasyon LME/CV (`n_failed_folds == 0`) ve doğrulayıcı test; sonuç kilitli ölçüt ve 2×2 matrisle tek cümlede yazılır. OneStop'ta Julia belleği izlenir.
+3. Görev 19: kapılar (`pytest`, `pytest -m julia`, `ruff`, `mypy`, `mypy scripts`), çift kör grep, notlar, final whole-branch review.
 
 **Alınan kararlar (11 Aralık 2026, F).**
 - Görev 19 ve final review'dan sonra `main`'e PR açılır; merge kararını F verir.
@@ -175,7 +175,7 @@ Wave 1 (Faz 1–2: veri ve çıkarım) kapandı. Wave 2 (Faz 3–4: LME/CV, $T^*
 Ayrıntı: [wave2-findings.md](wave2-findings.md). Altyapı:
 - Görev 1–9 tamamlandı ve review'dan geçti.
 - Kapılar yeşil: 116 + 3 test, `ruff`, `mypy`.
-- H3 (sıcaklık ölçekleme ve eşit-PPL) sonucu henüz yok; §3.
+- H3 (sıcaklık ölçekleme ve eşit-PPL) sonucu kesin (12 Ara); §5.2.5.
 
 #### 5.2.1 PPP ve aşama etkisi (birincil test, `first_pass`)
 
@@ -228,13 +228,18 @@ Değerler Base'e farktır (×10⁻³ nats/gözlem); köşeli parantezde %95 küm
 
 Gold UD uyumu: Spearman ρ = 0.709 (eşik geçildi); Pearson r = 0.683 yalnız raporlanıyor.
 
-#### 5.2.5 $\Delta_{\text{matched}}$ ön sonucu (12 Ara, kuyruk taraması öncesi tablo; H3 birleştirmesi sürüyor)
+#### 5.2.5 $\Delta_{\text{matched}}$ sonucu (12 Ara, kuyruk sonrası; kesin)
 
-$\Delta_{\text{matched}} = \text{PPP}(\text{Aşama},T^*_{\text{Aşama}}) - \text{PPP}(\text{Base},T^*_{\text{Base}})$; küme bootstrap %95 GA (B=2000), işaret çevirme permütasyon $p$ (B=5000, tohum 42); satırlar `row_uid` ile eşleşir; hücre başına $n_{\text{obs}}$ = 305.495, 0 düşen. Kaynak: `outputs/temperature_parts/matched_pretail/matched_delta_results.csv` (kod `53a2d22`, `324457e`). Birimler ×10⁻³ nat/gözlem.
-- **OLMo-3 GECO (nihai):** SFT −0,247 (GA −0,451…−0,025; $p$ = 0,024); DPO −0,601 (−0,837…−0,358; $p$ = 0,0002); RLVR −0,596 (−0,829…−0,352; $p$ = 0,0002). Bu hücrelerde $T^*$ ızgara içinde (1,9–2,1; `bound_note` boş), kuyruk taraması değiştirmez. **Global sıcaklık ölçeklemesi OLMo-3 GECO kaybını kapatmıyor; sıcaklıkla giderilemeyen artık istatistiksel olarak destekleniyor.**
-- **OLMo-2 GECO (geçici):** DPO −0,005 ($p$ = 0,96), RLVR −0,003 ($p$ = 0,98) ≈ 0, ama $T^*$ üst sınırda (`alt sınır`); kuyruk sonrası değişebilir. SFT +0,185 (0,031…0,345; $p$ = 0,025): eşleştirilmiş $T^*$'de Aşama, Base'in üstünde.
-- Diğer hücrelerin çoğu kuyruk öncesi anlamlı değil ve çoğunda `alt sınır` notu var; hüküm kuyruk sonrası tabloya bırakıldı.
-- $\text{Recovery}_{\text{matched}}$ ($1 - L_m/L_1$) tanımı hâlâ F onayı bekliyor.
+$\Delta_{\text{matched}} = \text{PPP}(\text{Aşama},T^*_{\text{Aşama}}) - \text{PPP}(\text{Base},T^*_{\text{Base}})$; küme bootstrap %95 GA (B=2000), işaret çevirme permütasyon $p$ (B=5000, tohum 42); satırlar `row_uid` ile eşleşir. Kaynak: `outputs/temperature/matched_delta_results.csv` (24 hücre; kod `53a2d22`, `324457e`); $T^*$ ve sınır bayrakları `nested_tstar_results.csv`. Birimler ×10⁻³ nat/gözlem. Tam tablo (aile, korpus, aşama, $T^*$ çifti, GA, $p$, Recovery, not): [wave2-findings.md](wave2-findings.md) §4. Natural Stories (SPR) göz takibinden ayrı raporlanır. $\text{Recovery}_{\text{matched}} = 1 - L_m/L_1$ (11 Ara kararı, F; tanım onayı için bkz. §10 madde 9).
+- **OLMo-3 GECO (anlamlı, $T^*$ ızgara içinde 1,9–2,1):** SFT −0,247 (GA −0,451…−0,025; $p$ = 0,024); DPO −0,601 (−0,837…−0,358; $p$ = 0,0002); RLVR −0,596 (−0,829…−0,352; $p$ = 0,0002). **Global sıcaklık ölçeklemesi OLMo-3 GECO kaybını kapatmıyor; sıcaklıkla giderilemeyen artık istatistiksel olarak destekleniyor.** Birincil hipotez yapısal yeniden sıralama, alternatif bağlama bağlı kalibrasyon. DPO/RLVR Recovery −0,347 / −0,085; SFT'nin −2,09 değeri $L_1 \approx 0$ olduğundan tanımsız/kararsız.
+- **OLMo-2 GECO ($T^*$ ızgara içinde, DPO/RLVR 2,5; Base 2,3):** DPO −0,005 ($p$ = 0,958), RLVR −0,016 ($p$ = 0,865) ≈ 0; Recovery 0,970 / 0,921: kayıp eşleştirilmiş $T^*$'de kapanıyor. SFT +0,185 (0,031…0,345; $p$ = 0,025): Aşama, Base'in üstünde; $L_1 < 0$, Recovery tanımsız.
+- **OLMo-2 Provo:** −0,211 / −0,140 / −0,134 (SFT / DPO / RLVR; $p$ = 0,20–0,48), GA sıfırı içeriyor; hüküm yok. Recovery 0,230 / 0,728 / 0,754 betimleyici.
+- **OLMo-2 MECO-EN ve Natural Stories:** altı aşama hücresinde $T^*$ ızgara üst ucunda (4.0; SFT Natural Stories 3,95), `alt sınır`: **hüküm verilmez**, "alt sınır (ızgara üst ucu 4.0)" diye raporlanır. Kuyruğun 5.0'a uzatılması **F'nin açık kararı** (yeni Modal maliyeti); karar verilmedi.
+- **OLMo-3 Provo, MECO-EN, Natural Stories:** $\Delta_{\text{matched}}$ hiçbirinde anlamlı değil ($p$ ≥ 0,26); ham kayıp da yok ya da ≈ 0 olduğundan Recovery tanımsız/kararsız (ör. Natural Stories DPO 9,04, RLVR 1,59; MECO-EN OLMo-2 SFT 11,46). Bu tür değerler yorumlanmaz.
+- **Matris tanıları** (`h3_matrix_report.md` §3; mekanik sınıflama): 5 "tam geri kazanım" (anlamlı okuması yalnız OLMo-2 GECO DPO/RLVR; kalan üçü küçük $L_1$ artefaktı), 0 "kısmi", 6 "yapısal kayma" (OLMo-3 GECO ×3 anlamlı; OLMo-2 Provo ×3 anlamlı değil), 21 "bozulma yok". Birincil hüküm $\Delta_{\text{matched}}$ testidir.
+- **Çoklu karşılaştırma (betimleyici):** 24 test için Bonferroni eşiği 0,05/24 ≈ 0,0021; yalnız OLMo-3 GECO DPO ve RLVR ($p$ = 0,0002) geçiyor.
+- **Kilit 2 taslağı F onayı bekliyor** (metin burada yok; §3).
+
 ---
 
 ## 6. Bilimsel Sentez: Şu An Ne Söyleyebiliyoruz?
@@ -261,7 +266,7 @@ $\Delta_{\text{matched}} = \text{PPP}(\text{Aşama},T^*_{\text{Aşama}}) - \text
 
 ## 7. Makale Planı (CogSci 2027)
 
-- **Başlık adayı:** *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3'e göre kesinleşecek.
+- **Başlık adayı:** *Preference and Reward Optimization, Not Instruction Tuning, Weakens Surprisal's Fit to Eye Movements*. H3 sonucu (§5.2.5) kesin; başlık kararı F'de.
 - **Çerçeve:**
   - Ana iddia göz takibine sınırlı.
   - Bilişsel mekanizma önde: surprisal kuramı, beklenti temelli erken öngörü. "LLM benchmark" dili yok.
@@ -325,7 +330,7 @@ $\Delta_{\text{matched}} = \text{PPP}(\text{Aşama},T^*_{\text{Aşama}}) - \text
 | 2026-12-11 | Keşif $\theta_{33}$ = 1.03e-4 nat/gözlem (= 1.52 × SE, SE = 6.77e-5; rastgele etkili meta tahmin −1.96e-4; $k=6$); kaynak `outputs/contrasts/discovery_theta33.json`, Kilit 1'e işlendi (`eeedf9e`) | *Small telescopes* eşiği keşif verisinden, replikasyon verisine bakmadan |
 | 2026-12-11 | Özel (ek çıktı) kimlik kararı (F): tam softmax korunur; kütle ve üst sınır makalede tek cümle; maskeli yeniden koşu yalnız hakem isterse | Token başına ortalama kütle ≈4e-6, etki ≤ 3.6e-4 nat; ayrıntı [araştırma notu](special-token-mass-research.md) |
 | 2026-12-11 | H3 birincil ölçüt: $\Delta_{\text{matched}} = \text{PPP}(\text{Aşama},T^*_{\text{Aşama}}) - \text{PPP}(\text{Base},T^*_{\text{Base}})$ ve $\text{Recovery}_{\text{matched}} = 1 - L_m/L_1$ ($L_1 = \text{PPP}(\text{Base},1)-\text{PPP}(\text{Aşama},1)$, $L_m = \text{PPP}(\text{Base},T^*_{\text{Base}})-\text{PPP}(\text{Aşama},T^*_{\text{Aşama}})$; $L_1>0$ değilse `NaN`; **tanım F onayı bekliyor**). Eski Recovery (payda Base $T{=}1$) ana metinden ve birincil karardan çıkar; yalnız teknik ek / kod yorumunda eski ölçüt. $\Delta_{\text{matched}}$ için eşleştirilmiş permütasyon/bootstrap testi eklenir (kayıtlı gözlem log-olabilirlikleri, sıfır GPU; kod başka ajanda) | Base kendi $T^*$'ında da kazanıyor; Base($T{=}1$) paydası Recovery'yi abartır |
-| 2026-12-11 | Kuyruk taraması: sınırdaki tüm hücreler (birleştirilmiş tabloda 25/32) **sabit** üst sınırda tam taranır (4.0 ya da 5.0, karar bekliyor); taban-etkili hücrelerde (MECO-EN) sınır sonsuza uzatılmaz. 25 hücre için $T$ = 2.6–4.0 Modal taraması F onayıyla başlatıldı (bitmek üzere); 5.0 için yeni maliyet onayı gerekir; başka GPU/Modal işi F onayı olmadan başlamaz | $T^*$ sınır hücreleri alt sınır; sonsuz uzatma taban etkisinde anlamsız |
+| 2026-12-11 | Kuyruk taraması: sınırdaki tüm hücreler (birleştirilmiş tabloda 25/32) **sabit** üst sınırda tam taranır (4.0 ya da 5.0, karar bekliyor); taban-etkili hücrelerde (MECO-EN) sınır sonsuza uzatılmaz. 25 hücre için $T$ = 2.6–4.0 Modal taraması F onayıyla başlatıldı (11 Ara 23:51'de bitti; nested $T^*$ 12 Ara'da birleştirildi: 25 hücreden 8'i hâlâ 4.0'da); 5.0 için yeni maliyet onayı gerekir; başka GPU/Modal işi F onayı olmadan başlamaz | $T^*$ sınır hücreleri alt sınır; sonsuz uzatma taban etkisinde anlamsız |
 | 2026-12-11 | OLMo-3 yapısal artığı: çerçeve "global sıcaklık ölçeklemesiyle giderilemeyen artık (*temperature-irreducible residual*)"; birincil hipotez yapısal yeniden sıralama, açık alternatif bağlama bağlı (heterojen) kalibrasyon; `val_logits.npz` üzerinde sıfır-GPU token düzeyi sıra tanısı (Spearman/Kendall, top-k örtüşmesi) koşuyor, sonuç sonra eklenecek. Tartışma notu (açık hipotez): OLMo-3 7B DPO tamamen off-policy / delta öğrenme (Qwen3-32B vs Qwen3-0.6B çiftleri, 16K token), OLMo-2 DPO on-policy + karma (2048); daha büyük yapısal artığı açıklayabilir ([dpo-rerun-research.md](dpo-rerun-research.md); doğrulanamayan maddeler orada işaretli) | Hipotez ayrımı, hüküm değil |
 | 2026-12-11 | Kilit 2 taslağı $\Delta_{\text{matched}}$ eşleştirilmiş testine dayanır; 25 hücrelik kuyruk taraması ve H3 birleştirmesi bitmeden commit edilmez (F onayından sonra) | Kilit, kuyruk sonuçlarına ve nihai ölçüte bakıldıktan sonra yazılacak |
 | 2026-12-11 | İkinci makale (yöntem): 8×H100 tam-parametre 7B–8B DPO ($340–$690/koşu) bütçe dışı, iptal; tüm tasarım tek GPU (1×A100/1×H100); üç aile birlikte (OLMo-2 7B, OLMo-3 7B, Tülü 3 8B); kombinasyon tercihi B > C > A; mekan ön test sonuçlarına göre sonra. Ayrıntı: [paper2-mitigation-plan.md](paper2-mitigation-plan.md) | Düşük bütçe bandı; GPU/Modal işi F onayıyla |
@@ -344,7 +349,7 @@ $\Delta_{\text{matched}} = \text{PPP}(\text{Aşama},T^*_{\text{Aşama}}) - \text
 - **Llama 3.1 lisansı ve BOS.** Replikasyon zinciri iki ön koşula bağlı: gated lisans onayı ve aile başına BOS ayarı. OLMo'daki `100257` kilidi değişmez; Lisans onaylandı; `CLAUDE.md` değişmezi güncellendi (Görev 13).
 - **CogSci kuralları.** Resmî Submissions/FAQ sayfalarından doğrulandı (bkz. [research-plan.md](../research-plan.md) §7.2): ekler 6 sayfaya dahil, AI beyanı ayrı bölümde ve sayfa dışı, PCS hesabı son tarihten 2 hafta önce.
 - **CMCL 2027.** Çağrı henüz ilan edilmedi; resmî site 10 Aralık 2026 itibarıyla yalnız 2026 bilgisini gösteriyor. Ocak 2027'de yeniden kontrol edilecek.
-- **$T^*$ sınır hücreleri alt sınırdır.** Biten 28 iç içe hücrenin 21'inde $T^*$ ızgara üst sınırında (2.5; `needs_tail_scan=True`); birleştirilmiş 32 hücrelik tabloda 25 hücre `boundary_hit=high` (11 Ara; OLMo-3 × Natural Stories dahil). Bu hücrelerdeki kazanç ve Recovery gerçek değerin alt sınırıdır; 25 hücre için $T$ = 2.6–4.0 kuyruk taraması bitti (11 Ara 23:51); kuyruk sonrası $T^*$ yeniden hesabı 6/25 hücrede tamam, kalanı yeniden başlatmadan sonra sürer (§3). Kalibrasyon kökleri ($T_{\text{eq}}$, $T_{\text{common}}$) [0.5, 2.5] içinde. Wave 1 manifestlerine göre bu 21 hücre saf çıkarımda 0,10 GPU-saati tutuyor (32 geçişin tümü 0,23 GPU-saati); maliyeti model yükleme belirliyor, dolar tahmini bekliyor.
+- **$T^*$ sınır hücreleri alt sınırdır.** Kuyruk öncesi birleştirilmiş 32 hücrelik tabloda 25 hücre `boundary_hit=high` idi (OLMo-3 × Natural Stories dahil); 25 hücre için $T$ = 2.6–4.0 kuyruk taraması bitti (11 Ara 23:51) ve nested $T^*$ 12 Ara'da birleşik ızgarada (0.50–4.0) yeniden hesaplandı. Kuyruk sonrası 8 hücre hâlâ `boundary_hit=high` (OLMo-2 × MECO-EN ve Natural Stories; $T^*$ 3.95–4.0): bu hücrelerdeki kazanç ve Recovery gerçek değerin alt sınırıdır, hüküm verilmez; 5.0'a uzatma F'nin açık kararı. Kalibrasyon kökleri ($T_{\text{eq}}$, $T_{\text{common}}$) [0.5, 2.5] içinde. Kuyruk taraması maliyeti ~0,5 $ (§3).
 
 ### Ertelenen minor bulgular (Wave 2 SDD)
 
@@ -407,17 +412,17 @@ Wave 2 görev incelemelerinde çıkan, bloklamayan ve ertelenen bulgular. Hepsi 
 4. SPR null'ı modaliteye mi, metin türüne mi bağlı?
 5. Kayıp büyüklüğü Wave 1 aşırı güven açığıyla ilişkili mi? Ön ipucu: benzer açıkta zıt PPP farkları görülüyor.
 6. Önceden kilitlenen hipotez Tülu 3 8B ve OneStop'ta tutacak mı?
-7. Kuyruk taraması: 25 sınır hücresi için $T$ = 2.6–4.0 taraması F onayıyla koşuldu ve bitti (~0,5 $; §3). Açık: sabit üst sınır 4.0 mı 5.0 mı? 5.0'a uzatma yeni maliyet onayı ister.
-8. Kilit 2 metni: $\Delta_{\text{matched}}$ testine dayanır; kuyruk taraması ve H3 birleştirmesi sonrası yazılır, F onayıyla tarihli ayrı commit olur.
-9. ~~Recovery paydası Base($T{=}1$) kalsın mı?~~ **Karara bağlandı (11 Ara, F):** birincil ölçüt $\Delta_{\text{matched}}$ ve $\text{Recovery}_{\text{matched}}$ (§8). Açık kalanlar: $\text{Recovery}_{\text{matched}}$ tanımının F onayı; eşleştirilmiş testin sonucu. Eşleştirilmiş testin kuyruk öncesi sonucu §5.2.5'te (OLMo-3 GECO nihai; kalan hücreler kuyruk sonrası yeniden koşulacak). Eski betimleyici ön sayılar (kısmi, 28/32 hücre; ×10⁻³ nat/gözlem; sonuç hüküm değildir): PPP(Aşama, $T^*$) − PPP(Base, $T^*_{\text{Base}}$): OLMo-2 GECO SFT +0,185, DPO −0,005, RLVR −0,003 (özgün kayıp −0,161 / −0,196; DPO/RLVR'de $T^*$ 2.5 sınırında, kazanç alt sınır); OLMo-3 GECO ($T^*$≈1,9–2,1) SFT −0,247, DPO −0,601, RLVR −0,596 (özgün kayıp −0,447 / −0,550; kapanmıyor). Provo sınırda ($p_{\text{perm}}$ 0,08–0,14). Eski Recovery formülü (`temperature.py:607–621`, payda Base $T{=}1$) yalnız teknik ekte / kod yorumunda eski ölçüt olarak kalır.
+7. Kuyruk taraması: 25 sınır hücresi için $T$ = 2.6–4.0 taraması F onayıyla koşuldu, bitti ve nested $T^*$ birleştirildi (~0,5 $; §3). Açık: kalan sekiz hücre (OLMo-2 × MECO-EN ve Natural Stories) için sabit üst sınır 5.0'a uzatılsın mı? Yeni maliyet onayı ister; karar F'nin.
+8. Kilit 2 metni: $\Delta_{\text{matched}}$ testine dayanır; H3 kesinleşti, taslak F onayı bekliyor; onayla tarihli ayrı commit olur.
+9. ~~Recovery paydası Base($T{=}1$) kalsın mı?~~ **Karara bağlandı (11 Ara, F):** birincil ölçüt $\Delta_{\text{matched}}$ ve $\text{Recovery}_{\text{matched}}$ (§8). Açık kalan: $\text{Recovery}_{\text{matched}}$ tanımının F onayı. Eşleştirilmiş testin kuyruk sonrası kesin sonucu §5.2.5'te. Eski Recovery formülü (`temperature.py:607–621`, payda Base $T{=}1$) yalnız teknik ekte / kod yorumunda eski ölçüt olarak kalır.
 10. Gelecek iş: DPO adımını SFT checkpoint'inden kayıp-koruyucu terimle yeniden koşma. Birincil kaynak taraması: [dpo-rerun-research.md](dpo-rerun-research.md); ikinci makale planı: [paper2-mitigation-plan.md](paper2-mitigation-plan.md) (tek GPU'lu düşük bütçe, 8×H100 iptal). CogSci 2027 kapsamı dışı (gönderimden sonra / TACL hattı); pilot H3 sonucunu bekler; GPU/Modal işi F onayı olmadan başlamaz.
 
 ---
 
 ## 11. Sonraki Adımlar
 
-Sıra ve ayrıntı §3'te. Özet (yeniden başlatmadan sonra): kuyruk sonrası nested $T^*$'yi bitir (6/25 tamam) → birleştir → $\Delta_{\text{matched}}$ testini kuyruk sonrası tabloyla yeniden koş (kod ve sıra tanısı hazır) → H3'ü dokümanlara yaz → Kilit 2 → replikasyon LME/CV ve doğrulayıcı test → kapanış, final review, `main`'e PR (merge kararı F'nin). Kapı 2 (12 Oca) ve Wave 3 için bkz. §7 takvimi ve [research-plan.md](../research-plan.md) §4.
+Sıra ve ayrıntı §3'te. Özet: H3 kesin (12 Ara) → Kilit 2 (taslak F onayı bekliyor) → replikasyon LME/CV ve doğrulayıcı test (Görev 17) → kapanış (Görev 19), final review, `main`'e PR (merge kararı F'nin). Açık karar: kuyruğun 5.0'a uzatılması (yeni Modal maliyeti). Kapı 2 (12 Oca) ve Wave 3 için bkz. §7 takvimi ve [research-plan.md](../research-plan.md) §4.
 
-H3 sonrası: $\Delta_{\text{matched}}$ testi kuyruk sonrası tabloyla yeniden koşulur (`run_matched_delta`, `324457e`).
+H3 sonrası: $\Delta_{\text{matched}}$ testi kuyruk sonrası tabloyla koşuldu (`run_matched_delta`, `324457e`; §5.2.5).
 
-**Dış danışma (Gemini) cevabı:** proje dokümanları ve bir araştırma istemi dış bir modele verildi. Cevap metni H3 kesinleşince tek seferde hazırlanacak: nested $T^*$ yeniden hesabı (kuyruk ızgarası) + birleştirme, $\Delta_{\text{matched}}$ eşleştirilmiş testi ve token-düzeyi sıra tanısı bittikten sonra; içerik: $\Delta_{\text{matched}}$ tablosu (Base($T^*_{\text{Base}}$) karşılaştırması), OLMo-3 artığı ve sıra tanısı, 11 Ara kararları, Makale 2 planı ve veri katmanları. Sayısız ara mesaj gönderilmez (yanlış yönlendirme riski). İkinci makale: ucuz ön kontroller (1B GECO PPP; 7B/8B merging) için süre ve Modal maliyeti F'ye ayrıca raporlanır, onaysız başlamaz; bkz. [paper2-mitigation-plan.md](paper2-mitigation-plan.md) ve [dpo-rerun-research.md](dpo-rerun-research.md).
+**Dış danışma (Gemini) cevabı:** proje dokümanları ve bir araştırma istemi dış bir modele verildi. H3 kesinleşti (nested $T^*$ yeniden hesabı + birleştirme, $\Delta_{\text{matched}}$ testi ve token-düzeyi sıra tanısı bitti); cevap metni tek seferde hazırlanabilir; içerik: $\Delta_{\text{matched}}$ tablosu (Base($T^*_{\text{Base}}$) karşılaştırması), OLMo-3 artığı ve sıra tanısı, 11 Ara kararları, Makale 2 planı ve veri katmanları. Sayısız ara mesaj gönderilmez (yanlış yönlendirme riski). İkinci makale: ucuz ön kontroller (1B GECO PPP; 7B/8B merging) için süre ve Modal maliyeti F'ye ayrıca raporlanır, onaysız başlamaz; bkz. [paper2-mitigation-plan.md](paper2-mitigation-plan.md) ve [dpo-rerun-research.md](dpo-rerun-research.md).
