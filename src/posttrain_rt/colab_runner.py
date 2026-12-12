@@ -10,6 +10,7 @@ import os
 import re
 import signal
 import subprocess
+import sys
 import tarfile
 import tempfile
 import threading
@@ -32,7 +33,8 @@ from posttrain_rt.config import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_COLAB_BIN: str = "/home/ersoy/code/global_venv/bin/colab"
+# Why: resolved from the running venv so no home path is hard-coded (double-blind).
+DEFAULT_COLAB_BIN: str = str(Path(sys.prefix) / "bin" / "colab")
 REMOTE_WORK_ROOT: str = "/content/f1_work"
 REMOTE_CODE_DIR: str = f"{REMOTE_WORK_ROOT}/code"
 REMOTE_INPUTS_DIR: str = f"{REMOTE_WORK_ROOT}/inputs"

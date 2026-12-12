@@ -399,7 +399,7 @@ def test_synthetic_loaders_provo_geco_meco_natural_stories_and_dundee_fallback(
     loaded_manifest = json.loads(manifest_text)
     assert loaded_manifest["fourth_corpus_mode"] == "natural_stories_fallback"
     assert "/home/" not in manifest_text
-    assert "ersoy" not in manifest_text
+    assert Path.home().name not in manifest_text
     assert (processed_root / "validation_subset.parquet").exists()
     assert (processed_root / "validation_passages.parquet").exists()
     assert (diagnostics_root / "corpora_summary.csv").exists()

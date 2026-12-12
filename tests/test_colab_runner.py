@@ -375,7 +375,7 @@ def test_is_valid_manifest_output_detects_corruption_and_prompt_mismatch(
 
     manifest_text = mf_path.read_text(encoding="utf-8")
     assert "/home/" not in manifest_text
-    assert "ersoy" not in manifest_text
+    assert Path.home().name not in manifest_text
     assert is_valid_manifest_output(pq_path, mf_path, "raw") is True
     assert is_valid_manifest_output(pq_path, mf_path, "minimal_chat") is False
 
@@ -505,8 +505,8 @@ def test_colab_worker_cli_writes_atomic_outputs_manifests_and_purges_cache(
 
     mf_text = mf_path.read_text(encoding="utf-8")
     val_mf_text = val_mf_path.read_text(encoding="utf-8")
-    assert "/home/" not in mf_text and "ersoy" not in mf_text
-    assert "/home/" not in val_mf_text and "ersoy" not in val_mf_text
+    assert "/home/" not in mf_text and Path.home().name not in mf_text
+    assert "/home/" not in val_mf_text and Path.home().name not in val_mf_text
 
     mf = json.loads(mf_text)
     expected_corpus_keys = {
